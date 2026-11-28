@@ -19,3 +19,15 @@ The 1008 × 1133 PNG stages 3 clips / 32 samples: `ready`, `bell_rise`, `wave`. 
 - Packaged PNG SHA-256: `f7989b8c4ae82725aeb71680a4759086e1df2a27c6285125f5ed901b0f5eb826`
 
 See [the approved cohort and stock rebake commands](../../concepts/road-enemy-cast/README.md). Atlas validity does not establish which cues play in the running game.
+
+## Grunt Strike revision
+
+Ronald approved the exact revised native model for integration on November 28,
+2026, for `olr-mjx`. It retains the previously accepted actions and adds
+`Skeleton | Grunt Strike`, with contact at source frame 13 (500 ms). The current
+stock recipe and atlas include that action alongside Ready, Bell Rise and Wave.
+The hashes above identify the earlier approved publication; the current revised
+native model SHA-256 is
+`574d4baa06fee6843bbc03839deaacf083e73f2ad9fe886b755882204d212618`
+and its packaged atlas SHA-256 is
+`51c4540b8db5c4c04c3f5998d68d63a004b0e45d388971144c1a21f3a9e9ee7e`.

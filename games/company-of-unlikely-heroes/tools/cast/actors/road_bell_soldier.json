@@ -2,7 +2,7 @@
   "role": "road_bell_soldier",
   "master": {
     "source": "models/road_bell_soldier/road_bell_soldier.blend",
-    "sha256": "88ab2a1dd011391b66ce0e45108c00c6f707662e17c9e6e8e2f7053ea7c04d92",
+    "sha256": "574d4baa06fee6843bbc03839deaacf083e73f2ad9fe886b755882204d212618",
     "rig_name": "Skeleton_Rig",
     "action_prefix": "Skeleton",
     "capture_size": 512,
@@ -63,6 +63,24 @@
         46
       ],
       54,
+      false
+    ],
+    "grunt_strike": [
+      "Grunt Strike",
+      [
+        1,
+        5,
+        8,
+        10,
+        12,
+        13,
+        15,
+        18,
+        21,
+        24,
+        28
+      ],
+      29,
       false
     ]
   }

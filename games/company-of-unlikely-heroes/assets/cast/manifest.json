@@ -10677,7 +10677,7 @@
             56,
             203
           ],
-          "action": "Wizard | Mending Blast \u00b7 Self",
+          "action": "Wizard | Mending Blast · Self",
           "path": "res://assets/cast/wizard.png"
         },
         "send_off": {
@@ -28439,7 +28439,7 @@
     },
     "road_bell_soldier": {
       "source": "art/models/road_bell_soldier/road_bell_soldier.blend",
-      "sha256": "88ab2a1dd011391b66ce0e45108c00c6f707662e17c9e6e8e2f7053ea7c04d92",
+      "sha256": "574d4baa06fee6843bbc03839deaacf083e73f2ad9fe886b755882204d212618",
       "clips": {
         "ready": {
           "frames": [
@@ -28447,8 +28447,8 @@
               "source_frame": 1,
               "duration_ms": 250,
               "rect": [
-                366,
-                470,
+                612,
+                688,
                 143,
                 214
               ]
@@ -28457,8 +28457,8 @@
               "source_frame": 7,
               "duration_ms": 167,
               "rect": [
-                509,
-                470,
+                755,
+                688,
                 143,
                 214
               ]
@@ -28467,8 +28467,8 @@
               "source_frame": 11,
               "duration_ms": 166,
               "rect": [
-                652,
-                470,
+                898,
+                688,
                 143,
                 214
               ]
@@ -28477,8 +28477,8 @@
               "source_frame": 15,
               "duration_ms": 125,
               "rect": [
-                795,
-                470,
+                1041,
+                688,
                 143,
                 214
               ]
@@ -28488,7 +28488,7 @@
               "duration_ms": 125,
               "rect": [
                 0,
-                705,
+                906,
                 143,
                 214
               ]
@@ -28497,8 +28497,8 @@
               "source_frame": 21,
               "duration_ms": 125,
               "rect": [
-                795,
-                470,
+                1041,
+                688,
                 143,
                 214
               ]
@@ -28508,7 +28508,7 @@
               "duration_ms": 209,
               "rect": [
                 0,
-                705,
+                906,
                 143,
                 214
               ]
@@ -28518,7 +28518,7 @@
               "duration_ms": 166,
               "rect": [
                 143,
-                705,
+                906,
                 143,
                 214
               ]
@@ -28527,8 +28527,8 @@
               "source_frame": 33,
               "duration_ms": 500,
               "rect": [
-                366,
-                470,
+                612,
+                688,
                 143,
                 214
               ]
@@ -28549,7 +28549,7 @@
               "duration_ms": 125,
               "rect": [
                 286,
-                705,
+                906,
                 127,
                 214
               ]
@@ -28559,7 +28559,7 @@
               "duration_ms": 125,
               "rect": [
                 413,
-                705,
+                906,
                 127,
                 214
               ]
@@ -28569,7 +28569,7 @@
               "duration_ms": 125,
               "rect": [
                 540,
-                705,
+                906,
                 127,
                 214
               ]
@@ -28579,7 +28579,7 @@
               "duration_ms": 125,
               "rect": [
                 667,
-                705,
+                906,
                 127,
                 214
               ]
@@ -28589,7 +28589,7 @@
               "duration_ms": 125,
               "rect": [
                 794,
-                705,
+                906,
                 127,
                 214
               ]
@@ -28598,8 +28598,8 @@
               "source_frame": 16,
               "duration_ms": 167,
               "rect": [
-                0,
-                919,
+                921,
+                906,
                 127,
                 214
               ]
@@ -28608,8 +28608,8 @@
               "source_frame": 20,
               "duration_ms": 166,
               "rect": [
-                127,
-                919,
+                1048,
+                906,
                 127,
                 214
               ]
@@ -28618,8 +28618,8 @@
               "source_frame": 24,
               "duration_ms": 167,
               "rect": [
-                254,
-                919,
+                0,
+                1120,
                 127,
                 214
               ]
@@ -28628,8 +28628,8 @@
               "source_frame": 28,
               "duration_ms": 167,
               "rect": [
-                381,
-                919,
+                127,
+                1120,
                 127,
                 214
               ]
@@ -28638,8 +28638,8 @@
               "source_frame": 32,
               "duration_ms": 166,
               "rect": [
-                508,
-                919,
+                254,
+                1120,
                 127,
                 214
               ]
@@ -28648,8 +28648,8 @@
               "source_frame": 36,
               "duration_ms": 42,
               "rect": [
-                635,
-                919,
+                381,
+                1120,
                 127,
                 214
               ]
@@ -28719,8 +28719,8 @@
               "source_frame": 18,
               "duration_ms": 84,
               "rect": [
+                915,
                 0,
-                235,
                 183,
                 235
               ]
@@ -28729,7 +28729,7 @@
               "source_frame": 20,
               "duration_ms": 125,
               "rect": [
-                183,
+                0,
                 235,
                 183,
                 235
@@ -28739,7 +28739,7 @@
               "source_frame": 23,
               "duration_ms": 125,
               "rect": [
-                366,
+                183,
                 235,
                 183,
                 235
@@ -28749,7 +28749,7 @@
               "source_frame": 26,
               "duration_ms": 208,
               "rect": [
-                549,
+                366,
                 235,
                 183,
                 235
@@ -28759,7 +28759,7 @@
               "source_frame": 31,
               "duration_ms": 292,
               "rect": [
-                732,
+                549,
                 235,
                 183,
                 235
@@ -28769,8 +28769,8 @@
               "source_frame": 38,
               "duration_ms": 333,
               "rect": [
-                0,
-                470,
+                732,
+                235,
                 183,
                 235
               ]
@@ -28779,8 +28779,8 @@
               "source_frame": 46,
               "duration_ms": 333,
               "rect": [
-                183,
-                470,
+                915,
+                235,
                 183,
                 235
               ]
@@ -28792,6 +28792,127 @@
             214
           ],
           "action": "Skeleton | Wave",
+          "path": "res://assets/cast/road_bell_soldier.png"
+        },
+        "grunt_strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                153,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 83,
+              "rect": [
+                306,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 83,
+              "rect": [
+                459,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 42,
+              "rect": [
+                612,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 83,
+              "rect": [
+                765,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 125,
+              "rect": [
+                918,
+                470,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                688,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 125,
+              "rect": [
+                153,
+                688,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 167,
+              "rect": [
+                306,
+                688,
+                153,
+                218
+              ]
+            },
+            {
+              "source_frame": 28,
+              "duration_ms": 42,
+              "rect": [
+                459,
+                688,
+                153,
+                218
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            58,
+            197
+          ],
+          "action": "Skeleton | Grunt Strike",
           "path": "res://assets/cast/road_bell_soldier.png"
         }
       }

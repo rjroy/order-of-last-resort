@@ -31,7 +31,8 @@ const CLIPS := {
 	"skeleton": {"wave": ["sweep", "wave"], "dont_go": ["stop_target", "dont_go"]},
 	"zombie": {"say_hello": ["repel", "say_hello"], "offer_flower": ["attack", "offer_flower"]},
 	"alchemist": {"alchemist_potion": ["healing_potion", "potion"],
-		"alchemist_acid": ["acid", "acid"], "alchemist_etching_paste": ["acid", "etching_paste"],
+		"alchemist_acid": ["acid", "acid"], "alchemist_shared_sample": ["acid", "acid"],
+		"alchemist_etching_paste": ["acid", "etching_paste"],
 		"alchemist_plain_tonic": ["plain_tonic", "potion"],
 		"alchemist_repeat_batch": ["repeat_batch", "potion"], "wizard_pull": ["pull", "pull"]},
 	"harpooner": {"move": ["move", "pursue"], "enemy_attack": ["attack", "close_thrust"],
@@ -1228,7 +1229,19 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 			elif clip == "ring_sparks" and event.get("source_id") == actor:
 				_recipient(cue, id, cell, "hit")
 		"alchemy_reaction":
-			if own_action and (clip in ["potion", "acid"] \
+			var use: Dictionary = cue.get("performance", {})
+			var shared_sample: bool = cue.get("cast_key") == "alchemist" \
+				and use.get("form_id") == "alchemist_shared_sample" \
+				and use.get("source_ability_id") == "alchemist_shared_sample" \
+				and use.get("branch") in ["ordinary", "fallback"]
+			if own_action and shared_sample and clip == "acid":
+				# Performance collection runs first; the first reaction is the
+				# selected primary, even if another event preceded it.
+				var reactions: Array = use.get("effects", []).filter(func(effect):
+					return effect.get("kind") == "alchemy_reaction" and effect.get("source_id") == actor)
+				if reactions.size() == 1:
+					_aim(cue, id, event.get("position", cell))
+			elif own_action and not shared_sample and (clip in ["potion", "acid"] \
 					or (clip == "etching_paste" and not cue.has("target_cell"))):
 				_aim(cue, id, event.get("position", cell))
 		"shield_drop":

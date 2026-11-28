@@ -23,6 +23,7 @@ func _run() -> void:
 	await _summons_and_restart()
 	await _heal_case("healer", "self_heal")
 	await _heal_case("necromancer", "ally_heal")
+	await _through_shot()
 	await _bard_repeat()
 	_finish()
 
@@ -107,6 +108,55 @@ func _heal_case(wounded: String, clip: String) -> void:
 	_check(scene.battle_snapshot() == plan.get("result"), "Heal commit preserves forecast outcome")
 	_check(_has_cue(board, "healer", "healer", clip) and _has_recipient(board, "healer", clip, wounded, "heal"),
 		"Committed heal plays %s for healer with recipient %s" % [clip, wounded])
+
+
+func _through_shot() -> void:
+	if is_instance_valid(scene):
+		scene.queue_free()
+		await process_frame
+	scene = load("res://main.tscn").instantiate()
+	scene.configure_launch(PackedStringArray(["--mission=bridge_patrol", "--party=wizard,knight,healer",
+		"--loadout=wizard:offense=wizard_through_shot"]))
+	root.add_child(scene)
+	current_scene = scene
+	await process_frame
+	await process_frame
+	var opening: Dictionary = scene.battle_snapshot()
+	var units: Array = opening.get("units", [])
+	var wizard: Array = units.filter(func(unit): return unit.get("id") == "wizard")
+	var targets: Array = units.filter(func(unit): return unit.get("id") in ["raider_one", "raider_two"])
+	if wizard.size() != 1 or targets.size() != 2:
+		_check(false, "Stock Through Shot fixture has its caster and both raiders")
+		return
+	opening.units = [wizard[0], targets[0], targets[1]]
+	opening.width = 8
+	opening.height = 8
+	opening.default_tile = "stone"
+	opening.terrain = []
+	opening.obstacles = []
+	wizard[0].position = Vector2i(2, 2)
+	targets[0].position = Vector2i(3, 2)
+	targets[1].position = Vector2i(4, 2)
+	scene.call("_show_battle", opening)
+	await process_frame
+	var board := _node("BridgeBoard")
+	if not await _command("wizard", "wizard_through_shot", targets[0].id):
+		return
+	var plan: Dictionary = scene.get("_plan").duplicate(true)
+	for target in targets:
+		_check(plan.get("events", []).any(func(event):
+			return event.get("type") == "damage" and event.get("source_id") == "wizard" \
+				and event.get("target_id") == target.id and int(event.get("amount", 0)) > 0),
+			"Through Shot forecasts real damage to " + str(target.id))
+	_check(_playback(board).is_empty(), "Through Shot preview does not start playback")
+	if not await _press("Commit"):
+		return
+	_check(scene.battle_snapshot() == plan.get("result"), "Through Shot commit preserves forecast outcome")
+	_check(_has_cue(board, "wizard", "wizard", "blast", targets[0].id),
+		"Committed Through Shot plays Wizard Blast aimed at its primary")
+	for target in targets:
+		_check(_has_recipient(board, "wizard", "blast", target.id, "hit"),
+			"Through Shot playback retains hit contact for " + str(target.id))
 
 
 func _bard_repeat() -> void:

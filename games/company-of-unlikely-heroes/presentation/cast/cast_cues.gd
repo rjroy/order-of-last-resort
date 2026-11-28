@@ -20,7 +20,8 @@ const CLIPS := {
 		"wizard_pull": ["pull", "pull"],
 		"wizard_ring_sparks": ["sweep", "ring_sparks"], "rogue_confusing_dodge": ["swap_furthest", "dodge"]},
 	"rogue": {"move": ["move", "retreat"], "rogue_confusing_dodge": ["swap_furthest", "swap"],
-		"rogue_wasnt_me": ["misdirect", "misdirect"], "rogue_tripwire": ["stop_target", "tripwire"],
+		"rogue_wasnt_me": ["misdirect", "misdirect"],
+		"rogue_blame_furniture": ["misdirect", "misdirect"], "rogue_tripwire": ["stop_target", "tripwire"],
 		"alchemist_potion": ["healing_potion", "potion"]},
 	"bard": {"inspiring_melody": ["perform", "inspiring_melody"], "healing_sonnet": ["perform", "healing_sonnet"],
 		"bard_take_the_stage": ["perform", "healing_sonnet"], "knight_push": ["push", "push"]},
@@ -1259,7 +1260,12 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				_aim(cue, id, cell)
 				_recipient(cue, id, event.target_position, "shift")
 		"misdirect":
-			if own_action and clip == "misdirect" and event.has("victim_id"):
+			var use: Dictionary = cue.get("performance", {})
+			var furniture_mark: bool = cue.get("cast_key") == "rogue" \
+				and use.get("form_id") == "rogue_blame_furniture" \
+				and use.get("branch") in ["ordinary", "fallback"] \
+				and event.get("status_id") == "furniture_misdirected"
+			if own_action and clip == "misdirect" and (event.has("victim_id") or furniture_mark):
 				_aim(cue, id, cell)
 				_recipient(cue, id, cell, "status")
 		"status":

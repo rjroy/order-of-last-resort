@@ -165,7 +165,7 @@ The groupings below identify missions by their former practice outings; they are
 | | The Odd Couple (`odd_couple`) | The Trickster can swap with the hard-hitting Ogre once. Watch where that leaves exposed heroes. |
 | **Night Duty** (`night_duty`) | The Unfortunate Healer (`unfortunate_healer`) | The enemy Healer can repeatedly restore 3 HP to a wounded ally within 2 tiles. Separate the Bruisers from their support or finish one before it can be healed. |
 | | Don't Wake the Giant (`dont_wake_the_giant`) | Reach G3 and finish the round at 6 noise or less. Moves and holds are silent; hero abilities add 2, performances 3, and enemy abilities 1. A round without hero noise reduces noise by 1 to a minimum of 0. A goblin enters G1 every third round if clear. |
-| | Hold the Line (`hold_the_line`) | Keep one hero standing through round 6. Enemies close in from both sides, but you do not have to defeat them. |
+| | Hold the Line (`hold_the_line`) | Keep one hero standing through round 8. Goblins and Archers attack from both sides; Bruisers arrive in round 3, Archers and a War Drummer in round 5, and War Drummers in round 7. Blocked entries wait. You do not have to defeat the attackers. |
 | **Rival Claims** (`rival_claims`) | The Last One Standing (`last_one_standing`) | Kill order matters: surviving Bandits gain damage, movement, or damage reduction, depending on which Bandit remains. |
 | | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap at round's end resets progress. |
 | | The Mirror Company (`mirror_company`) | Watch the rival Knight's pushes and the Wizard's nearest-target blast. Decide when to go after their Healer. |
@@ -286,7 +286,7 @@ From the repository root, try this stock opening without a guild purchase:
 godot --path games/company-of-unlikely-heroes -- --mission=hold_the_line --party=blacksmith,knight,healer
 ```
 
-Leave the default orders alone. Select the Anxious Knight, choose the visible **Push → Pull** ability, and target the Bruiser at **G3**. The forecast shows the Smith fitting the Knight first, then the Knight pulling the Bruiser one tile closer to **F3**. Before committing, clear the command and compare: the Knight's standing **Guard** now becomes **Clear the Floor**, which shoves nearby allies as well as enemies instead of shielding them.
+Leave the default orders alone. Select the Anxious Knight, choose the visible **Push → Pull** ability, and target the Archer at **G3**. The forecast shows the Smith fitting the Knight first, then the Knight pulling the Archer one tile closer to **F3**. Before committing, clear the command and compare: the Knight's standing **Guard** now becomes **Clear the Floor**, which shoves nearby allies as well as enemies instead of shielding them.
 
 The game collects no playtest telemetry. The question to take away: **Did you enjoy trusting two of these people while you took charge of the third?**
 
@@ -294,7 +294,7 @@ The game collects no playtest telemetry. The question to take away: **Did you en
 
 Stock battles use Blender-rendered sprites for the heroes, the undead summons, and the field cast. The Hobby Smith and the Supply Wagon have their own sprite sheets. A flock shares one Sheep model; the three bandit siblings and the three rival heroes each have their own. The [cast inventory](../../.lore/work/games/company-of-unlikely-heroes/art/non-hero-cast.md) links models to missions. The [runtime manifest](assets/cast/manifest.json) maps performances to packaged sprite sheets; playing them needs neither Blender nor historical renders. The packaged audio assets need the first-launch import described above.
 
-From the repository root, try `godot --path games/company-of-unlikely-heroes -- --mission=hold_the_line` and commit through round four to see the reserve Archer and War Drummer. Other showcases are `mirror_company` for the rival trio, `great_sheep_escape` for the flock and shepherd, and `last_wagon` for the loaded wagon advancing, stalling, and breaking down. For the Ferryman, launch `--mission=company_rescue --party=knight,healer,wizard`.
+From the repository root, try `godot --path games/company-of-unlikely-heroes -- --mission=hold_the_line` and play until round five to see reserve Archers and a War Drummer enter if their tiles are clear. Other showcases are `mirror_company` for the rival trio, `great_sheep_escape` for the flock and shepherd, and `last_wagon` for the loaded wagon advancing, stalling, and breaking down. For the Ferryman, launch `--mission=company_rescue --party=knight,healer,wizard`.
 
 The [stock scene verification guide](tools/cast/verify_stock_scenes.md) describes how to run checks for stock openings and supported committed-action cases. The earlier heroes and summons retain their prior battle artwork; the original [static summon sources](assets/summons/README.md) are also preserved.
 

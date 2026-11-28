@@ -168,12 +168,24 @@ static func progress(state: Dictionary) -> Dictionary:
 			var text := "%d / %d rounds survived" % [completed, objective.turns]
 			var reserves: Array = objective.get("reserves", [])
 			if state.outcome == "ongoing" and not reserves.is_empty():
-				var entries := PackedStringArray()
+				var waiting := PackedStringArray()
+				var upcoming := PackedStringArray()
+				var next_round: int = objective.turns + 1
 				for reserve in reserves:
-					entries.append(Board.coordinate(reserve.position))
-				text += " · Enemy reserves: round %d at %s if clear" % [objective.reserve_round, ", ".join(entries)] \
-					if state.round < objective.reserve_round \
-					else " · Enemy reserves waiting for %s to clear" % ", ".join(entries)
+					if reserve.reserve_round <= state.round:
+						waiting.append(Board.coordinate(reserve.position))
+					elif reserve.reserve_round < next_round:
+						next_round = reserve.reserve_round
+				for reserve in reserves:
+					if reserve.reserve_round == next_round:
+						upcoming.append(Board.coordinate(reserve.position))
+				if not waiting.is_empty() and not upcoming.is_empty():
+					text += " · Blocked: %s · Next R%d: %s" % [
+						", ".join(waiting), next_round, ", ".join(upcoming)]
+				elif not waiting.is_empty():
+					text += " · Enemy reserves waiting for %s to clear" % ", ".join(waiting)
+				elif not upcoming.is_empty():
+					text += " · Enemy reserves: round %d at %s if clear" % [next_round, ", ".join(upcoming)]
 			return {"text": text}
 		"herd_sheep":
 			return {"text": "%d / %d living sheep penned" % [_penned_count(state), objective.subjects.size()]}
@@ -283,13 +295,12 @@ static func _crossing_possible(state: Dictionary) -> bool:
 static func _admit_reserves(state: Dictionary, events: Array) -> void:
 	var objective: Dictionary = state.objective
 	var reserves: Array = objective.get("reserves", [])
-	if reserves.is_empty() or state.round < objective.reserve_round:
-		return
 	# Join the next round's initiative only; an occupied entry does not displace its occupant.
 	var waiting: Array = []
 	var arriving: Array = []
 	for reserve in reserves:
-		if Board.is_vacant(state, reserve.position):
+		if reserve.reserve_round <= state.round and Board.is_vacant(state, reserve.position):
+			reserve.erase("reserve_round")
 			state.units.append(reserve)
 			arriving.append(reserve)
 			var profile := Board.profile(state, reserve)

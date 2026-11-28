@@ -176,8 +176,10 @@ func _swap_and_reinforcement() -> void:
 		and moved.get("after_cue", -1) == cues.find(_cue(cues, "trick", "action")),
 		"Partner's swap reaction follows the owning action with both timeline positions")
 	state = _state([_unit("hero", "healer", 0, 0)])
-	state.objective = {"handler": "survive", "turns": 6, "reserve_round": 2, "subject": "hero",
-		"reserves": [_unit("reserve", "ogre", 8, 8)]}
+	var reserve := _unit("reserve", "ogre", 8, 8)
+	reserve.reserve_round = 2
+	state.objective = {"handler": "survive", "turns": 6, "subject": "hero",
+		"reserves": [reserve]}
 	plan = rules.preview_round(state)
 	cues = Cues.build(state, plan.result, plan.events)
 	var arrival := _cue(cues, "reserve", "reserve_arrival")

@@ -12,8 +12,9 @@ var failures: Array[String] = []
 
 func _initialize() -> void:
 	var definitions: Dictionary = Catalog.read_default()
-	_test_passive_trio(definitions)
+	_test_stock_waves(definitions)
 	_test_reserve_lifecycle(definitions)
+	_test_mixed_reserve_progress(definitions)
 	for failure in failures:
 		push_error("FAIL: " + failure)
 	if failures.is_empty():
@@ -21,34 +22,69 @@ func _initialize() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
-func _test_passive_trio(definitions: Dictionary) -> void:
-	# No manual commands or order changes: this deployment used to end the fight in round three.
+func _test_stock_waves(definitions: Dictionary) -> void:
 	var state := Rules.open_mission(definitions, "hold_the_line", PASSIVE_TRIO)
-	_check(not state.is_empty(), "Hold the Line opens with the passive trio")
+	_check(not state.is_empty(), "Hold the Line opens with the stock party")
 	if state.is_empty():
 		return
-	var opening_ids: Array = Board.occupants(state, {"teams": ["enemies"]}).map(
-		func(unit: Dictionary) -> String: return unit.id)
-	for round_number in range(1, 7):
+	var opening := _lineup(Board.occupants(state, {"teams": ["enemies"]}), state.width)
+	_check(opening == {"west:goblin": 2, "west:archer": 1,
+		"east:goblin": 2, "east:archer": 1}, "Stock opening has two goblins and one archer per side: %s" % opening)
+	var expected := {
+		3: {"west:bruiser": 1, "east:bruiser": 1},
+		5: {"west:archer": 2, "east:frontier_war_drummer": 1},
+		7: {"west:frontier_war_drummer": 1, "east:frontier_war_drummer": 1},
+	}
+	var seen := {}
+	for unit in Board.occupants(state, {"teams": ["enemies"]}):
+		seen[unit.id] = true
+	# Clear the field and hold the company in the middle before every round.
+	# This tests authored scheduling and entry sides rather than combat balance.
+	state.orders = {}
+	for round_number in range(1, 9):
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies":
+				unit.hp = 0
+		for index in range(state.party.size()):
+			var hero := Board.entity(state, state.party[index])
+			hero.position = Vector2i(3, index + 1)
+			hero.hp = 1000
+			hero.max_hp = 1000
 		var plan := rules.preview_round(state)
 		_check(plan.valid, "Valid forecast for round %d" % round_number)
 		if not plan.valid:
 			return
 		var next := rules.commit_round(state, plan)
-		if round_number == 3:
-			_check(opening_ids.all(func(id: String) -> bool: return not Board.alive(Board.entity(next, id))),
-				"This standing-orders trio still clears the initial attackers by round three")
-		if round_number >= 4:
-			_check(plan.events.any(func(event: Dictionary) -> bool:
-				return event.type == "damage" and event.get("amount", 0) > 0 \
-					and Board.team(next, Board.entity(next, event.get("source_id", ""))) == "enemies" \
-					and event.get("target_id") in PASSIVE_TRIO),
-				"An enemy actually damages the company in round %d" % round_number)
-		_check(next.outcome == ("victory" if round_number == 6 else "ongoing"),
-			"The passive trio survives to round six, not ending early (round %d)" % round_number)
+		var arrivals := []
+		var arrival_ids: Array = _arrivals(plan)
+		for id in arrival_ids:
+			var unit := Board.entity(next, id)
+			_check(not unit.is_empty() and Board.alive(unit), "Arrival %s enters the board" % id)
+			_check(not seen.has(id), "Arrival %s happens only once" % id)
+			seen[id] = true
+			if not unit.is_empty():
+				arrivals.append(unit)
+		for unit in Board.occupants(next, {"teams": ["enemies"]}):
+			_check(seen.has(unit.id) and unit.id in arrival_ids,
+				"Every newly living enemy is announced as an arrival: %s" % unit.id)
+		var actual := _lineup(arrivals, state.width)
+		_check(actual == expected.get(round_number + 1, {}),
+			"Arrivals preparing round %d match the requested sides and counts: %s" % [round_number + 1, actual])
+		_check(next.outcome == ("victory" if round_number == 8 else "ongoing"),
+			"Survival remains ongoing through round seven and wins after eight (round %d)" % round_number)
 		if next.outcome != "ongoing":
 			return
 		state = next
+
+
+func _lineup(units: Array, width: int) -> Dictionary:
+	var counts := {}
+	for unit in units:
+		var side := "west" if unit.position.x * 2 < width - 1 else (
+			"east" if unit.position.x * 2 > width - 1 else "center")
+		var key: String = side + ":" + unit.character_id
+		counts[key] = counts.get(key, 0) + 1
+	return counts
 
 
 func _test_reserve_lifecycle(definitions: Dictionary) -> void:
@@ -59,6 +95,7 @@ func _test_reserve_lifecycle(definitions: Dictionary) -> void:
 		{"id": "unblocked_archer", "character": "archer", "at": [4, 3]},
 	]
 	var objective: Dictionary = custom.missions.hold_the_line.objective
+	objective.erase("reserve_waves")
 	objective.reserve_placements = ["necromancer_skeleton", "unblocked_archer"]
 	objective.reserve_round = 2
 	var state := Rules.open_mission(custom, "hold_the_line", ["necromancer", "knight", "wizard"])
@@ -109,6 +146,37 @@ func _test_reserve_lifecycle(definitions: Dictionary) -> void:
 	plan = rules.preview_round(wipe)
 	_check(plan.result.outcome == "defeat" and _arrivals(plan).is_empty(),
 		"Party wipe resolves without announcing reserves for a round that never starts")
+
+
+func _test_mixed_reserve_progress(definitions: Dictionary) -> void:
+	var custom := definitions.duplicate(true)
+	custom.encounters.frontier_line.placements = [
+		{"id": "blocked", "character": "archer", "at": [2, 1]},
+		{"id": "later_west", "character": "archer", "at": [0, 0]},
+		{"id": "later_east", "character": "archer", "at": [6, 4]},
+	]
+	custom.missions.hold_the_line.objective.reserve_waves = [
+		{"round": 2, "placements": ["blocked"]},
+		{"round": 5, "placements": ["later_west", "later_east"]},
+	]
+	var state := Rules.open_mission(custom, "hold_the_line", PASSIVE_TRIO)
+	_check(not state.is_empty(), "Mixed reserve progress encounter opens")
+	if state.is_empty():
+		return
+	state.orders = {}
+	Board.entity(state, "knight").position = Vector2i(2, 1)
+	for round_number in range(1, 3):
+		var plan := rules.preview_round(state)
+		_check(plan.valid and _arrivals(plan).is_empty(),
+			"Occupied early entry waits while future wave remains scheduled in round %d" % round_number)
+		if not plan.valid:
+			return
+		state = rules.commit_round(state, plan)
+	_check(state.outcome == "ongoing" and state.round == 3 and state.objective.reserves.size() == 3,
+		"One blocked and two future reserves remain after round two")
+	var text := str(rules.objective_progress(state).get("text", ""))
+	_check(text == "2 / 8 rounds survived · Blocked: C2 · Next R5: A1, G5",
+		"Mixed progress compactly identifies the blocked cell and next wave: " + text)
 
 
 func _arrivals(plan: Dictionary) -> Array:

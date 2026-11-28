@@ -1601,6 +1601,9 @@ func _render_storybook() -> void:
 		headline = _rules.mission_result_text(_state)
 	elif _ongoing() and _state.objective.handler == "pressure_gate":
 		headline = "Get a hero to the exit at %s." % BridgeArt.coordinate(_state.objective.exit)
+	elif _ongoing() and _state.objective.handler == "survive":
+		# Prioritize the changing reserve status in the limited header space.
+		headline = ""
 	elif _ongoing() and _state.objective.handler != "pressure_gate":
 		var first_sentence := headline.find(". ")
 		if first_sentence >= 0:

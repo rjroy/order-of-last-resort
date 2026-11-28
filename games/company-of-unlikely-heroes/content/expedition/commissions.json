@@ -375,12 +375,12 @@
     "hold_the_line": {
       "kind": "holdout",
       "descriptors": [
-        "Goblins close in from both sides with a Bruiser to the east. Keep one hero alive through round six, when help arrives.",
-        "From round four, an Archer and a War Drummer join the attack when their entry tiles are clear. You don't need to defeat them to hold the line."
+        "Goblins and Archers close in from both sides. Keep one hero alive through round eight, when help arrives.",
+        "Bruisers arrive in round three, more Archers and a War Drummer in round five, and two War Drummers in round seven. Blocked entries wait."
       ],
       "destination_descriptors": [
-        "Relief is six rounds away and the line is under attack from both sides. Keep someone standing until help arrives.",
-        "The attackers have an Archer and a War Drummer in reserve. Hold long enough for your own relief to arrive."
+        "Relief is eight rounds away and the line is under attack from both sides. Keep someone standing until help arrives.",
+        "The attackers have Bruisers, Archers and War Drummers in reserve. Hold long enough for your own relief to arrive."
       ]
     },
     "great_sheep_escape": {

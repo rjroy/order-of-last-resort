@@ -246,7 +246,12 @@ static func build(defs: Dictionary, mission_id: String, chosen_ids: Array = [], 
 	var encounter: Dictionary = defs.encounters[mission.encounter]
 	var board: Dictionary = defs.boards[encounter.board]
 	var objective := Objectives.build(mission.objective, board)
-	var reserve_ids: Array = mission.objective.get("reserve_placements", []) if objective.handler == "survive" else []
+	var reserve_rounds := {}
+	if objective.handler == "survive":
+		for wave in objective.reserve_waves:
+			for id in wave.placements:
+				reserve_rounds[id] = int(wave.round)
+		objective.erase("reserve_waves")
 	var reserves: Array = []
 	var units: Array = []
 	var obstacles: Array = []
@@ -282,7 +287,8 @@ static func build(defs: Dictionary, mission_id: String, chosen_ids: Array = [], 
 			var maximum := int(mission.get("enemy_max_hp", {}).get(placement.id, unit_profile.max_hp))
 			instance.merge({"character_id": placement.character,
 				"hp": int(placement.get("hp", maximum)), "max_hp": maximum})
-			if placement.id in reserve_ids:
+			if reserve_rounds.has(placement.id):
+				instance["reserve_round"] = reserve_rounds[placement.id]
 				reserves.append(instance)
 				continue
 			units.append(instance)
@@ -1423,22 +1429,39 @@ class Validator:
 	func _check_survival_reserves(objective: Dictionary, encounter: Dictionary, path: String) -> void:
 		var has_round := objective.has("reserve_round")
 		var has_placements := objective.has("reserve_placements")
+		if objective.has("reserve_waves"):
+			if has_round or has_placements:
+				_error(path + ".reserve_waves", "cannot combine reserve_waves with legacy reserve fields")
+			var waves := _array(objective.reserve_waves, path + ".reserve_waves")
+			if waves.is_empty():
+				_error(path + ".reserve_waves", "requires at least one wave")
+			var seen := {}
+			for i in waves.size():
+				var wave_path := "%s.reserve_waves[%d]" % [path, i]
+				var wave := _dictionary(waves[i], wave_path)
+				_check_reserve_wave(wave.get("round"), wave.get("placements"), objective, encounter,
+					wave_path + ".round", wave_path + ".placements", seen, true)
+			return
 		if not has_round and not has_placements:
 			return
 		var round_path := path + ".reserve_round"
 		var placements_path := path + ".reserve_placements"
 		if not has_round:
 			_error(round_path, "required with reserve_placements")
-		else:
-			var reserve_round: Variant = objective.reserve_round
-			var turns: Variant = objective.get("turns")
-			_integer(reserve_round, round_path, 2)
-			if _is_integer(reserve_round, 2) and _is_integer(turns, 1) and reserve_round > turns:
-				_error(round_path, "cannot exceed the survival turn count")
 		if not has_placements:
 			_error(placements_path, "required with reserve_round")
 			return
-		var ids := _id_list(objective.reserve_placements, placements_path)
+		_check_reserve_wave(objective.get("reserve_round"), objective.reserve_placements,
+			objective, encounter, round_path, placements_path, {})
+
+	func _check_reserve_wave(reserve_round: Variant, placements: Variant, objective: Dictionary,
+			encounter: Dictionary, round_path: String, placements_path: String, seen: Dictionary,
+			require_living := false) -> void:
+		var turns: Variant = objective.get("turns")
+		_integer(reserve_round, round_path, 2)
+		if _is_integer(reserve_round, 2) and _is_integer(turns, 1) and reserve_round > turns:
+			_error(round_path, "cannot exceed the survival turn count")
+		var ids := _id_list(placements, placements_path)
 		if ids.is_empty():
 			_error(placements_path, "requires at least one enemy placement ID")
 		for i in ids.size():
@@ -1446,12 +1469,17 @@ class Validator:
 			if id is not String or id.strip_edges().is_empty():
 				continue
 			var id_path := "%s[%d]" % [placements_path, i]
+			if seen.has(id):
+				_error(id_path, "reserve '%s' is already scheduled" % id)
+			seen[id] = true
 			var placement := _check_objective_subject(id, encounter, id_path)
 			var character: Variant = placement.get("character")
 			if character is String and _defs.characters.has(character):
 				var reserve_profile := _effective_profile(_defs.characters[character])
 				if not is_same(reserve_profile.get("team"), "enemies"):
 					_error(id_path, "reserve '%s' must be an enemy character placement" % id)
+				elif require_living and _is_integer(placement.get("hp"), 0) and placement.hp == 0:
+					_error(id_path, "reserve '%s' must start alive" % id)
 
 	func _check_collapse_schedule(value: Variant, board: Dictionary, path: String) -> void:
 		if _ref("void", "tiles", path) and not _blocked("void"):

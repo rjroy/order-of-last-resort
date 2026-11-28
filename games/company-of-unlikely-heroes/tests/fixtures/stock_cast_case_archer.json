@@ -1,7 +1,7 @@
 {
   "actor": "archer",
   "case": {
-    "automatic_rounds": 6,
+    "automatic_rounds": 5,
     "cast_key": "archer",
     "minimum_opening": 0,
     "triggers": [

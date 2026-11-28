@@ -137,6 +137,35 @@ func _test_survival_reserves() -> void:
 		var bad := defs.duplicate(true)
 		bad.missions.fixture.objective.reserve_placements = ids
 		_invalid(bad, "missions.fixture.objective.reserve_placements", "invalid reserve placements %s" % str(ids))
+	var waves := defs.duplicate(true)
+	waves.missions.fixture.objective.erase("reserve_round")
+	waves.missions.fixture.objective.erase("reserve_placements")
+	waves.missions.fixture.objective.reserve_waves = [
+		{"round": 2, "placements": ["harpooner"]},
+		{"round": 5, "placements": ["enemy_two"]},
+	]
+	_valid(waves, "survival with multiple reserve waves")
+	var fallen_wave := waves.duplicate(true)
+	for placement in fallen_wave.encounters.fixture.placements:
+		if placement.id == "harpooner":
+			placement["hp"] = 0
+	_invalid(fallen_wave, "missions.fixture.objective.reserve_waves",
+		"A new wave cannot schedule an enemy authored with zero HP")
+	var fallen_legacy := defs.duplicate(true)
+	for placement in fallen_legacy.encounters.fixture.placements:
+		if placement.id == "harpooner":
+			placement["hp"] = 0
+	_valid(fallen_legacy, "Legacy reserve input still accepts a zero-HP placement")
+	for bad_waves in [
+		[{"round": 1, "placements": ["harpooner"]}],
+		[{"round": 6, "placements": ["harpooner"]}],
+		[{"round": 2, "placements": ["missing"]}],
+		[{"round": 2, "placements": ["civilian"]}],
+		[{"round": 2, "placements": ["harpooner"]}, {"round": 3, "placements": ["harpooner"]}],
+	]:
+		var bad := waves.duplicate(true)
+		bad.missions.fixture.objective.reserve_waves = bad_waves
+		_invalid(bad, "missions.fixture.objective.reserve_waves", "invalid reserve waves %s" % str(bad_waves))
 
 
 func _test_traits() -> void:

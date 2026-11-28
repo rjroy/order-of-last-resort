@@ -247,7 +247,10 @@ func _run() -> void:
 
 func _inventory_check(defs: Dictionary, opening: Dictionary, board: Node) -> void:
 	var encounter: Dictionary = defs.encounters[defs.missions[mission].encounter]
-	var reserve_ids: Array = defs.missions[mission].objective.get("reserve_placements", [])
+	var objective: Dictionary = defs.missions[mission].objective
+	var reserve_ids: Array = objective.get("reserve_placements", []).duplicate()
+	for wave: Dictionary in objective.get("reserve_waves", []):
+		reserve_ids.append_array(wave.get("placements", []))
 	var figure_map: Dictionary = board.get("_units_by_id")
 	var roles := {}
 	await _capture("inventory-opening.png")

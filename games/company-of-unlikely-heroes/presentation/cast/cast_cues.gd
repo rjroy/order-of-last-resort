@@ -15,6 +15,7 @@ const CLIPS := {
 	"knight": {"knight_aura": ["apply_status", "guard"], "knight_shield_throw": ["attack", "shield_throw"],
 		"knight_rescue_line": ["hook", "rescue_line"], "healer_bonk": ["bonk", "bonk"]},
 	"healer": {"healer_heal": ["heal", "ally_heal"], "healer_field_dressing": ["heal", "ally_heal"],
+		"healer_apply_padding": ["padding", "ally_heal"],
 		"healer_bonk": ["bonk", "bonk"], "wizard_blast": ["blast", "blast"]},
 	"wizard": {"wizard_blast": ["blast", "blast"], "wizard_through_shot": ["blast", "blast"],
 		"wizard_pull": ["pull", "pull"],
@@ -1282,7 +1283,20 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				_aim(cue, id, cell)
 				_recipient(cue, id, cell, "status")
 		"status":
-			if own_action and clip in ["dont_go", "tripwire"]:
+			var use: Dictionary = cue.get("performance", {})
+			var padding_mark: bool = own_action and cue.get("cast_key") == "healer" \
+				and clip == "ally_heal" and use.get("form_id") == "healer_apply_padding" \
+				and use.get("source_ability_id") == "healer_apply_padding" \
+				and use.get("branch") in ["ordinary", "fallback"] \
+				and event.get("status_id") == "padding" \
+				and not event.get("consumed", false) and not event.get("removed", false) \
+				and int(event.get("amount", 0)) > 0 and not id.is_empty() and positions.get(id) is Vector2i
+			if padding_mark:
+				if id == actor:
+					cue["clip"] = "self_heal"
+				_aim(cue, id, positions.get(id))
+				_recipient(cue, id, positions.get(id), "guard")
+			elif own_action and clip in ["dont_go", "tripwire"]:
 				_aim(cue, id, cell)
 				_recipient(cue, id, cell, "status")
 			elif clip in ["rescue_line", "grave_bell", "push", "pull"] and event.get("reaction_id") == "cork_soles":

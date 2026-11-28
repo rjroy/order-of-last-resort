@@ -22,7 +22,7 @@ const ACTION_BEATS := {
 	"nominate": 13,
 }
 const ACTOR_BEATS := {
-	"blacksmith": {"try_this": 13, "hammer_time": 17, "pursue": 28,
+	"blacksmith": {"try_this": 13, "hammer_time": 17, "sweep": 17, "pursue": 28,
 		"bonk": 15, "acid": 18, "hit": 5, "down": 16, "recover": 22, "defeat": 16},
 	"knight": {"bonk": 13, "bonk_unshielded": 13},
 	"healer": {"blast": 12},

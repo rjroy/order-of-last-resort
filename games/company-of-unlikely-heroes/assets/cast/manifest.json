@@ -11,13 +11,7 @@
   "actors": {
     "blacksmith": {
       "source": "art/models/hobby-smith/hobby-smith-candidate.blend",
-      "sha256": "a9d1113d0fb555accd4e0817890e3050d147bf45e2bf448a0fbe8f3b6e0da361",
-      "supplements": [
-        {
-          "source": "art/models/hobby-smith/supplementary/motion.blend",
-          "sha256": "eabc37bbbcc11f999e5a342d125bdc1400426840d597ad73fa1aa2faff207db2"
-        }
-      ],
+      "sha256": "ea58f1387a860da88f87445b916c2bf2f82bf39ae71771549ca53f0566148b4a",
       "clips": {
         "ready": {
           "frames": [
@@ -25,8 +19,8 @@
               "source_frame": 1,
               "duration_ms": 167,
               "rect": [
-                1278,
-                1622,
+                1113,
+                1849,
                 143,
                 227
               ]
@@ -35,8 +29,8 @@
               "source_frame": 5,
               "duration_ms": 166,
               "rect": [
-                1421,
-                1622,
+                1256,
+                1849,
                 143,
                 227
               ]
@@ -45,8 +39,8 @@
               "source_frame": 9,
               "duration_ms": 167,
               "rect": [
-                1564,
-                1622,
+                1399,
+                1849,
                 143,
                 227
               ]
@@ -55,7 +49,7 @@
               "source_frame": 13,
               "duration_ms": 167,
               "rect": [
-                0,
+                1542,
                 1849,
                 143,
                 227
@@ -65,8 +59,8 @@
               "source_frame": 17,
               "duration_ms": 166,
               "rect": [
-                1564,
-                1622,
+                1399,
+                1849,
                 143,
                 227
               ]
@@ -75,8 +69,8 @@
               "source_frame": 21,
               "duration_ms": 167,
               "rect": [
-                1421,
-                1622,
+                1256,
+                1849,
                 143,
                 227
               ]
@@ -96,7 +90,7 @@
               "source_frame": 1,
               "duration_ms": 125,
               "rect": [
-                1431,
+                1113,
                 937,
                 174,
                 228
@@ -106,7 +100,7 @@
               "source_frame": 4,
               "duration_ms": 83,
               "rect": [
-                1605,
+                1287,
                 937,
                 174,
                 228
@@ -116,8 +110,8 @@
               "source_frame": 6,
               "duration_ms": 125,
               "rect": [
-                0,
-                1167,
+                1461,
+                937,
                 174,
                 228
               ]
@@ -126,8 +120,8 @@
               "source_frame": 9,
               "duration_ms": 84,
               "rect": [
-                174,
-                1167,
+                1635,
+                937,
                 174,
                 228
               ]
@@ -136,8 +130,8 @@
               "source_frame": 11,
               "duration_ms": 83,
               "rect": [
-                348,
-                1167,
+                1809,
+                937,
                 174,
                 228
               ]
@@ -146,7 +140,7 @@
               "source_frame": 13,
               "duration_ms": 83,
               "rect": [
-                522,
+                0,
                 1167,
                 174,
                 228
@@ -156,7 +150,7 @@
               "source_frame": 15,
               "duration_ms": 125,
               "rect": [
-                696,
+                174,
                 1167,
                 174,
                 228
@@ -166,7 +160,7 @@
               "source_frame": 18,
               "duration_ms": 84,
               "rect": [
-                870,
+                348,
                 1167,
                 174,
                 228
@@ -176,7 +170,7 @@
               "source_frame": 20,
               "duration_ms": 125,
               "rect": [
-                1044,
+                522,
                 1167,
                 174,
                 228
@@ -186,7 +180,7 @@
               "source_frame": 23,
               "duration_ms": 125,
               "rect": [
-                1218,
+                696,
                 1167,
                 174,
                 228
@@ -196,7 +190,7 @@
               "source_frame": 26,
               "duration_ms": 125,
               "rect": [
-                1392,
+                870,
                 1167,
                 174,
                 228
@@ -206,7 +200,7 @@
               "source_frame": 29,
               "duration_ms": 166,
               "rect": [
-                1566,
+                1044,
                 1167,
                 174,
                 228
@@ -216,7 +210,7 @@
               "source_frame": 33,
               "duration_ms": 42,
               "rect": [
-                1431,
+                1113,
                 937,
                 174,
                 228
@@ -237,7 +231,7 @@
               "source_frame": 1,
               "duration_ms": 125,
               "rect": [
-                1026,
+                855,
                 707,
                 159,
                 230
@@ -247,7 +241,7 @@
               "source_frame": 4,
               "duration_ms": 167,
               "rect": [
-                1185,
+                1014,
                 707,
                 159,
                 230
@@ -257,7 +251,7 @@
               "source_frame": 8,
               "duration_ms": 83,
               "rect": [
-                1344,
+                1173,
                 707,
                 159,
                 230
@@ -267,7 +261,7 @@
               "source_frame": 10,
               "duration_ms": 83,
               "rect": [
-                1503,
+                1332,
                 707,
                 159,
                 230
@@ -277,7 +271,7 @@
               "source_frame": 12,
               "duration_ms": 84,
               "rect": [
-                1662,
+                1491,
                 707,
                 159,
                 230
@@ -287,8 +281,8 @@
               "source_frame": 14,
               "duration_ms": 41,
               "rect": [
-                0,
-                937,
+                1650,
+                707,
                 159,
                 230
               ]
@@ -297,8 +291,8 @@
               "source_frame": 15,
               "duration_ms": 42,
               "rect": [
-                159,
-                937,
+                1809,
+                707,
                 159,
                 230
               ]
@@ -307,7 +301,7 @@
               "source_frame": 16,
               "duration_ms": 42,
               "rect": [
-                318,
+                0,
                 937,
                 159,
                 230
@@ -317,7 +311,7 @@
               "source_frame": 17,
               "duration_ms": 83,
               "rect": [
-                477,
+                159,
                 937,
                 159,
                 230
@@ -327,7 +321,7 @@
               "source_frame": 19,
               "duration_ms": 83,
               "rect": [
-                636,
+                318,
                 937,
                 159,
                 230
@@ -337,7 +331,7 @@
               "source_frame": 21,
               "duration_ms": 125,
               "rect": [
-                795,
+                477,
                 937,
                 159,
                 230
@@ -347,7 +341,7 @@
               "source_frame": 24,
               "duration_ms": 167,
               "rect": [
-                954,
+                636,
                 937,
                 159,
                 230
@@ -357,7 +351,7 @@
               "source_frame": 28,
               "duration_ms": 125,
               "rect": [
-                1113,
+                795,
                 937,
                 159,
                 230
@@ -367,7 +361,7 @@
               "source_frame": 31,
               "duration_ms": 125,
               "rect": [
-                1272,
+                954,
                 937,
                 159,
                 230
@@ -377,7 +371,7 @@
               "source_frame": 34,
               "duration_ms": 42,
               "rect": [
-                1026,
+                855,
                 707,
                 159,
                 230
@@ -513,6 +507,167 @@
           "action": "Hobby Smith | Pursue Step",
           "path": "res://assets/cast/blacksmith.png"
         },
+        "sweep": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                1218,
+                1167,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                1398,
+                1167,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                1578,
+                1167,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 83,
+              "rect": [
+                1758,
+                1167,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 84,
+              "rect": [
+                0,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 41,
+              "rect": [
+                180,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 42,
+              "rect": [
+                360,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 42,
+              "rect": [
+                540,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                720,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 42,
+              "rect": [
+                900,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 83,
+              "rect": [
+                1080,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 125,
+              "rect": [
+                1260,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 167,
+              "rect": [
+                1440,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 28,
+              "duration_ms": 167,
+              "rect": [
+                1620,
+                1395,
+                180,
+                227
+              ]
+            },
+            {
+              "source_frame": 32,
+              "duration_ms": 41,
+              "rect": [
+                1800,
+                1395,
+                180,
+                227
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            98,
+            209
+          ],
+          "action": "Hobby Smith | Sweep",
+          "path": "res://assets/cast/blacksmith.png"
+        },
         "bonk": {
           "frames": [
             {
@@ -640,8 +795,8 @@
               "source_frame": 14,
               "duration_ms": 83,
               "rect": [
-                0,
-                707,
+                1678,
+                476,
                 171,
                 230
               ]
@@ -650,7 +805,7 @@
               "source_frame": 16,
               "duration_ms": 83,
               "rect": [
-                171,
+                0,
                 707,
                 171,
                 230
@@ -660,7 +815,7 @@
               "source_frame": 18,
               "duration_ms": 125,
               "rect": [
-                342,
+                171,
                 707,
                 171,
                 230
@@ -670,7 +825,7 @@
               "source_frame": 21,
               "duration_ms": 167,
               "rect": [
-                513,
+                342,
                 707,
                 171,
                 230
@@ -680,7 +835,7 @@
               "source_frame": 25,
               "duration_ms": 292,
               "rect": [
-                684,
+                513,
                 707,
                 171,
                 230
@@ -690,7 +845,7 @@
               "source_frame": 32,
               "duration_ms": 125,
               "rect": [
-                855,
+                684,
                 707,
                 171,
                 230
@@ -719,7 +874,7 @@
               "source_frame": 18,
               "duration_ms": 42,
               "rect": [
-                143,
+                1685,
                 1849,
                 39,
                 30
@@ -741,7 +896,7 @@
               "duration_ms": 83,
               "rect": [
                 1068,
-                1395,
+                1622,
                 165,
                 227
               ]
@@ -751,7 +906,7 @@
               "duration_ms": 84,
               "rect": [
                 1233,
-                1395,
+                1622,
                 165,
                 227
               ]
@@ -761,7 +916,7 @@
               "duration_ms": 125,
               "rect": [
                 1398,
-                1395,
+                1622,
                 165,
                 227
               ]
@@ -771,7 +926,7 @@
               "duration_ms": 166,
               "rect": [
                 1563,
-                1395,
+                1622,
                 165,
                 227
               ]
@@ -780,7 +935,7 @@
               "source_frame": 12,
               "duration_ms": 209,
               "rect": [
-                0,
+                1728,
                 1622,
                 165,
                 227
@@ -791,7 +946,7 @@
               "duration_ms": 83,
               "rect": [
                 1068,
-                1395,
+                1622,
                 165,
                 227
               ]
@@ -812,7 +967,7 @@
               "duration_ms": 125,
               "rect": [
                 0,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -822,7 +977,7 @@
               "duration_ms": 167,
               "rect": [
                 178,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -832,7 +987,7 @@
               "duration_ms": 166,
               "rect": [
                 356,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -842,7 +997,7 @@
               "duration_ms": 167,
               "rect": [
                 534,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -852,7 +1007,7 @@
               "duration_ms": 167,
               "rect": [
                 712,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -862,7 +1017,7 @@
               "duration_ms": 166,
               "rect": [
                 890,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -872,7 +1027,7 @@
               "duration_ms": 167,
               "rect": [
                 890,
-                1395,
+                1622,
                 178,
                 227
               ]
@@ -892,8 +1047,8 @@
               "source_frame": 1,
               "duration_ms": 167,
               "rect": [
-                165,
-                1622,
+                0,
+                1849,
                 159,
                 227
               ]
@@ -902,8 +1057,8 @@
               "source_frame": 5,
               "duration_ms": 166,
               "rect": [
-                324,
-                1622,
+                159,
+                1849,
                 159,
                 227
               ]
@@ -912,8 +1067,8 @@
               "source_frame": 9,
               "duration_ms": 209,
               "rect": [
-                483,
-                1622,
+                318,
+                1849,
                 159,
                 227
               ]
@@ -922,8 +1077,8 @@
               "source_frame": 14,
               "duration_ms": 166,
               "rect": [
-                642,
-                1622,
+                477,
+                1849,
                 159,
                 227
               ]
@@ -932,8 +1087,8 @@
               "source_frame": 18,
               "duration_ms": 167,
               "rect": [
-                801,
-                1622,
+                636,
+                1849,
                 159,
                 227
               ]
@@ -942,8 +1097,8 @@
               "source_frame": 22,
               "duration_ms": 167,
               "rect": [
-                960,
-                1622,
+                795,
+                1849,
                 159,
                 227
               ]
@@ -952,8 +1107,8 @@
               "source_frame": 26,
               "duration_ms": 125,
               "rect": [
-                1119,
-                1622,
+                954,
+                1849,
                 159,
                 227
               ]
@@ -1048,7 +1203,13 @@
           "action": "Hobby Smith | Defeat",
           "path": "res://assets/cast/blacksmith.png"
         }
-      }
+      },
+      "supplements": [
+        {
+          "source": "art/models/hobby-smith/supplementary/motion.blend",
+          "sha256": "eabc37bbbcc11f999e5a342d125bdc1400426840d597ad73fa1aa2faff207db2"
+        }
+      ]
     },
     "ferryman": {
       "source": "art/models/ferryman/ferryman.blend",

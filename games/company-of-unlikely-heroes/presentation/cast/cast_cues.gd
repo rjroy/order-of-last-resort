@@ -10,7 +10,8 @@ const FittedCastBindings = preload("res://presentation/cast/fitted_cast_bindings
 # [expected rules handler, clip]. Catalog authors can redefine an ability ID.
 const CLIPS := {
 	"blacksmith": {"blacksmith_try_this": ["fit", "try_this"],
-		"blacksmith_hammer_time": ["attack", "hammer_time"], "move": ["move", "pursue"],
+		"blacksmith_hammer_time": ["attack", "hammer_time"], "blacksmith_sweep": ["attack", "sweep"],
+		"move": ["move", "pursue"],
 		"healer_bonk": ["bonk", "bonk"], "alchemist_acid": ["acid", "acid"]},
 	"knight": {"knight_aura": ["apply_status", "guard"], "knight_shield_throw": ["attack", "shield_throw"],
 		"knight_rescue_line": ["hook", "rescue_line"], "healer_bonk": ["bonk", "bonk"]},
@@ -1215,7 +1216,13 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				var original: String = event.get("unit_id", "")
 				_aim(cue, original, positions.get(original))
 		"damage":
-			if clip in ["close_thrust", "ranged_cast"] \
+			if cue.get("cast_key") == "blacksmith" and clip == "sweep" \
+					and cue.get("performance", {}).get("form_id") == "blacksmith_sweep" \
+					and event.get("source_id") == actor and int(event.get("amount", 0)) > 0:
+				# Performance aim keeps the chosen primary, even when armor
+				# absorbs that hit and only a secondary takes damage.
+				_recipient(cue, id, cell, "hit")
+			elif clip in ["close_thrust", "ranged_cast"] \
 					and event.get("source_id") == actor:
 				if not cue.has("target_cell"):
 					_aim(cue, id, cell)

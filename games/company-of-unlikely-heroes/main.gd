@@ -2243,6 +2243,9 @@ func _refresh_board() -> void:
 	elif _state.objective.handler == "pressure_gate":
 		var gate: Vector2i = _state.objective.gate
 		overlay["pressure_gate"] = {"cell": gate, "open": _rules.tile_definition(_state, gate).passable}
+	elif _state.objective.handler == "sabotaged_bridge":
+		overlay["cracked_bridge_cells"] = _state.objective.hits.keys().filter(
+			func(cell: Vector2i) -> bool: return Board.passable(_state, cell))
 	if native_exit:
 		overlay["exit"] = _state.objective.destination
 		if not _objective_markers.has(overlay.exit):
@@ -2272,18 +2275,20 @@ func _refresh_board() -> void:
 		var hits: Array = []
 		var paths: Array = []
 		var displaced: Dictionary = {}
-		var windup_impacts := _windup_impact_cells()
+		var event_impacts := _event_impact_cells()
 		for event in _plan.events:
 			if event.type in ["pull", "push", "repel"] and event.has("from_position"):
 				displaced[event.target_id] = true
 			elif event.type == "windup_strike" and event.get("position") is Vector2i:
 				hits.append(event.position)
+			elif event.type == "collapse_fall" and event.get("position") is Vector2i:
+				hits.append(event.position)
 		for entity in _state.units + _state.obstacles:
 			var predicted := _find(entity.id, _plan.result)
 			if predicted.is_empty():
 				continue
-			if windup_impacts.has(entity.id):
-				for cell in windup_impacts[entity.id]:
+			if event_impacts.has(entity.id):
+				for cell in event_impacts[entity.id]:
 					if cell not in hits:
 						hits.append(cell)
 			elif predicted.hp <= 0 and entity.hp > 0:
@@ -2346,9 +2351,10 @@ func _forecast_obstacle_cells() -> Array[Vector2i]:
 	return cells
 
 
-func _windup_impact_cells() -> Dictionary:
+func _event_impact_cells() -> Dictionary:
 	# Replay movement before the smash rather than assigning its damage to the
-	# victim's opening tile. Other attacks retain the existing HP-delta overlay.
+	# victim's opening tile. Track damage to fall victims too, independently of
+	# the fall itself. Other attacks retain the existing HP-delta overlay.
 	var positions := {}
 	for entity in _state.units + _state.obstacles:
 		positions[entity.id] = entity.position
@@ -2361,6 +2367,8 @@ func _windup_impact_cells() -> Dictionary:
 		match event.type:
 			"windup_strike":
 				windup_source = event.get("unit_id", "")
+			"collapse_fall":
+				impacts[event.get("unit_id", "")] = true
 			"move":
 				positions[event.unit_id] = event.position
 			"summon":
@@ -2381,7 +2389,7 @@ func _windup_impact_cells() -> Dictionary:
 					if not windup_source.is_empty() and event.get("source_id", "") == windup_source:
 						impacts[id] = true
 	for id in impacts:
-		impacts[id] = damage_cells[id]
+		impacts[id] = damage_cells.get(id, [])
 	return impacts
 
 

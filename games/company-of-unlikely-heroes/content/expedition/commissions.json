@@ -90,8 +90,8 @@
     "collapsing_bridge": {
       "label": "Collapsing crossing",
       "descriptors": [
-        "The bridge is losing its spans in stages. The scout marked which go first.",
-        "The far bank is still reachable, but the planks won't wait for everyone."
+        "Raiders keep coming to break the bridge. Slow them down long enough to cross.",
+        "The far bank is still reachable, but each section of the near span will fall after two hits."
       ]
     },
     "quiet_retrieval": {
@@ -397,12 +397,12 @@
     "bridge_is_out": {
       "kind": "collapsing_bridge",
       "descriptors": [
-        "The C span drops at the end of round four and the E span at the end of round six. Don't be standing on either when it goes.",
-        "Get a living hero to G3 by the end of round eight. You can leave the raider behind; reaching the bank is what matters."
+        "Raiders keep coming to break the C span. Each tile cracks on the first hit and drops on the second, taking anyone on it with it.",
+        "Get a living hero to the far bank at G3. There's no fixed deadline, but you'll need to slow the saboteurs long enough to cross."
       ],
       "destination_descriptors": [
-        "The bridge is coming down in sections. Get a hero to the far bank before the last of it goes.",
-        "A raider is on the failing bridge. You don't have to win that fight; you have to get across."
+        "Get a hero to the far bank. Saboteurs keep coming, and each bridge tile they target falls after two hits.",
+        "There is no fixed deadline, but the raiders won't stop breaking the bridge. Slow them down and get someone across."
       ]
     },
     "dont_wake_the_giant": {

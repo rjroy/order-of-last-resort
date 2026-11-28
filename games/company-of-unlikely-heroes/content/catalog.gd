@@ -1360,6 +1360,23 @@ class Validator:
 				_check_pen_capacity(objective, board, path + ".pen")
 			"survive":
 				_check_survival_reserves(objective, encounter, path)
+			"sabotaged_bridge":
+				var character: Variant = subject.get("character")
+				if character is not String or not _defs.characters.has(character) \
+						or _effective_profile(_defs.characters[character]).get("team") != "enemies":
+					_error(path + ".subject", "expected an enemy character placement")
+				var subjects: Variant = objective.get("subjects", [])
+				if subjects is Array:
+					if objective.get("subject") not in subjects:
+						_error(path + ".subjects", "must include the spawning template")
+					for id in subjects:
+						var placement := _check_objective_subject(id, encounter, path + ".subjects")
+						var member: Variant = placement.get("character")
+						if member is not String or not _defs.characters.has(member) \
+								or _effective_profile(_defs.characters[member]).get("team") != "enemies":
+							_error(path + ".subjects", "expected enemy character placements")
+				if _ref("void", "tiles", path) and not _blocked("void"):
+					_error(path, "collapse tile 'void' must be impassable")
 
 	func _check_pressure_gate_cells(objective: Dictionary, board: Dictionary, path: String) -> void:
 		var locations := _record(board, "locations")

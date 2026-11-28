@@ -9,19 +9,14 @@
         "wizard"
       ],
       "objective": {
-        "handler": "collapsing_bridge",
+        "handler": "sabotaged_bridge",
         "exit": "far_bank",
-        "collapses": [
-          {
-            "round": 4,
-            "cells": "first_span"
-          },
-          {
-            "round": 6,
-            "cells": "second_span"
-          }
-        ],
-        "text": "Get any living hero to the far bank at G3 by the end of round 8. C2–C4 collapse at the end of round 4; E2–E4 collapse at the end of round 6. Occupants of collapsing tiles are defeated, and fallen sections cannot be crossed. If no hero reaches G3 by round 8, the remaining bridge collapses and the mission is lost. The raider need not be defeated.",
+        "subject": "bridge_raider",
+        "subjects": ["bridge_raider", "bridge_raider_south", "bridge_raider_north"],
+        "cells": "first_span",
+        "entry": "raider_entry",
+        "interval": 4,
+        "text": "Get any living hero to the far bank at G3. Raiders keep arriving at G4 and rush to sabotage C2–C4. Each section cracks on the first hit and drops on the second, defeating anyone on it. Stop or delay the raiders to make your crossing; there is no round limit.",
         "victory_text": "A hero reaches the far bank as the bridge comes apart.",
         "defeat_text": "The company did not make the crossing.",
         "victory_event": "A hero reaches the far bank."
@@ -30,10 +25,6 @@
         {
           "handler": "party_wiped",
           "event": "The company has fallen."
-        },
-        {
-          "handler": "deadline",
-          "event": "The remaining bridge collapses before a hero reaches the far bank."
         }
       ],
       "tier": 2
@@ -42,7 +33,6 @@
   "encounters": {
     "frontier_bridge": {
       "board": "frontier_bridge_board",
-      "deadline": 8,
       "party_slots": [
         [
           0,
@@ -64,6 +54,22 @@
           "at": [
             4,
             2
+          ]
+        },
+        {
+          "id": "bridge_raider_south",
+          "character": "goblin",
+          "at": [
+            4,
+            3
+          ]
+        },
+        {
+          "id": "bridge_raider_north",
+          "character": "goblin",
+          "at": [
+            4,
+            1
           ]
         }
       ]
@@ -255,6 +261,10 @@
         "far_bank": [
           6,
           2
+        ],
+        "raider_entry": [
+          6,
+          3
         ]
       },
       "zones": {

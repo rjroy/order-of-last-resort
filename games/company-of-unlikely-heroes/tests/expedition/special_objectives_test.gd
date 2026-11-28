@@ -4,6 +4,7 @@ extends SceneTree
 # Controlled boards test rules, not the coordinates or balance of authored encounters.
 const Fixture = preload("res://tests/fixtures/rules_catalog.gd")
 const Catalog = preload("res://content/catalog.gd")
+const Board = preload("res://rules/board.gd")
 const IDS := ["wrong_side_of_the_door", "hold_the_line", "great_sheep_escape",
 	"bridge_is_out", "dont_wake_the_giant", "unfortunate_ritual", "last_wagon"]
 var rules = preload("res://rules/rules.gd").new()
@@ -16,7 +17,11 @@ func _initialize() -> void:
 	_test_survival()
 	_test_sheep()
 	_test_bridge()
-	_test_authored_bridge_deadline()
+	_test_authored_bridge_pressure()
+	_test_bridge_sabotage()
+	_test_bridge_stranded_company()
+	_test_saboteur_stop_move()
+	_test_stranded_spent_swap()
 	_test_combat_untimed()
 	_test_noise()
 	_test_ritual()
@@ -315,41 +320,190 @@ func _test_bridge() -> void:
 		_check(won.outcome == "victory", "Living hero reaching far side wins")
 
 
-func _test_authored_bridge_deadline() -> void:
+func _bridge_opening() -> Dictionary:
 	var defs: Dictionary = Catalog.read_default()
 	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["necromancer", "rogue", "bard"])
-	_check(not state.is_empty(), "Authored bridge opens for the waiting company")
+	_check(not state.is_empty(), "Authored bridge opens for the test company")
+	if not state.is_empty():
+		for id in state.party:
+			_entity(state, id).hp = 1000
+			_entity(state, id).max_hp = 1000
+	return state
+
+
+func _remove_bridge_enemies(state: Dictionary) -> void:
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			unit.hp = 0
+
+
+func _bridge_hits(events: Array) -> Array:
+	return events.filter(func(event: Dictionary) -> bool:
+		return event.get("type") == "bridge_hit")
+
+
+func _test_saboteur_stop_move() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock bridge opens for stopped saboteur test")
 	if state.is_empty():
 		return
-	var deadline: int = rules.deadline(state)
-	_check(deadline >= 6 and deadline <= 30, "Bridge has a bounded authored crossing deadline after both collapses")
-	if deadline > 0:
-		_check(str(rules.mission_definition(state).objective.text).to_lower().contains("round %d" % deadline),
-			"Bridge objective explains the crossing deadline")
-	# Still exercise the actual softlock when no deadline has been authored yet.
-	var final_round := deadline if deadline >= 6 and deadline <= 30 else 6
-	for turn in range(1, final_round + 1):
-		if turn == final_round:
-			var crossing := state.duplicate(true)
-			_entity(crossing, "necromancer").position = crossing.objective.exit
-			var won := _round(crossing, "Bridge exit on deadline")
-			if not won.is_empty():
-				_check(won.outcome == "victory", "A living hero at the exit on the deadline wins")
-		state = _round(state, "Authored bridge waiting round %d" % turn)
+	var start: Vector2i = _entity(state, "bridge_raider").position
+	var free := _round(state.duplicate(true), "Unrestrained saboteur approaches")
+	if free.is_empty():
+		return
+	_check(_entity(free, "bridge_raider").position != start,
+		"Unrestrained saboteur would move toward the crossing")
+	var stopped := state.duplicate(true)
+	_entity(stopped, "bridge_raider").statuses["held_in_place"] = {"source_id": "knight"}
+	var result := _round(stopped, "Saboteur held in place")
+	if not result.is_empty():
+		_check(_entity(result, "bridge_raider").position == start,
+			"Ordinary stop_move prevents the saboteur's voluntary approach")
+
+
+func _test_stranded_spent_swap() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	# Give only the Knight a one-use swap, already spent. No deployed hero has
+	# another nonlocal movement ability.
+	defs.classes.knight.abilities.append("ogre_swap")
+	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock bridge opens with the controlled one-use swap")
+	if state.is_empty():
+		return
+	_entity(state, "knight")["ability_uses"] = {"ogre_swap": 1}
+	for cell in [Vector2i(2, 1), Vector2i(2, 2), Vector2i(2, 3)]:
+		Board.set_tile(state, cell, "void")
+	_check(not rules.tile_definition(state, Vector2i(2, 2)).get("passable", true),
+		"Controlled stranded company has a severed center lane")
+	var result := _round(state, "Severed bridge with only a spent swap")
+	if not result.is_empty():
+		_check(result.outcome == "defeat",
+			"A spent one-use swap cannot keep a stranded company in an ongoing mission")
+
+
+func _test_bridge_stranded_company() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock company opens for the stranded-crossing test")
+	if state.is_empty():
+		return
+	var spans := [Vector2i(2, 1), Vector2i(2, 2), Vector2i(2, 3)]
+	var severed := false
+	for turn in range(1, 31):
+		var before := state.duplicate(true)
+		state = _round(state, "Stock company waits for bridge sabotage round %d" % turn)
 		if state.is_empty():
 			return
-		for id in state.party:
-			var hero := _entity(state, id)
-			_check(hero.get("hp", 0) > 0 and hero.get("position", Vector2i(99, 99)).x < 2,
-				"Waiting company remains alive on the west side in round %d" % turn)
-		for span in state.objective.collapses:
-			for cell in span.cells:
-				_check(rules.tile_definition(state, cell).get("passable", false) == (turn < span.round),
-					"Authored span changes passability on its scheduled round")
-		_check(state.outcome == ("defeat" if turn == final_round else "ongoing"),
-			"Unaided bridge waiting resolves as defeat at the crossing deadline, not earlier")
+		var closed := true
+		for cell in spans:
+			closed = closed and not rules.tile_definition(state, cell).get("passable", true)
+		if closed:
+			severed = true
+			for id in state.party:
+				var hero := _entity(state, id)
+				_check(hero.get("hp", 0) > 0 and hero.position.x < 2,
+					"Stranded stock company remains living on the west side")
+			_check(state.outcome == "defeat",
+				"A living company with no crossing or gap bypass loses when all lanes are severed")
+			# The same final sabotage must not defeat a living hero already beyond the gap.
+			_entity(before, "knight").position = Vector2i(6, 3)
+			var far_bank := _round(before, "Final bridge cut with a hero on the far bank")
+			if not far_bank.is_empty():
+				_check(far_bank.outcome != "defeat",
+					"A hero on the far bank retains a viable route to the exit")
+			break
 		if state.outcome != "ongoing":
 			break
+	_check(severed, "Uninterrupted saboteurs sever all three stock crossing lanes")
+
+
+func _test_authored_bridge_pressure() -> void:
+	var state := _bridge_opening()
+	if state.is_empty():
+		return
+	_check(rules.deadline(state) <= 0, "Authored bridge has no fixed round deadline")
+	var late := state.duplicate(true)
+	_remove_bridge_enemies(late)
+	late.round = 100
+	var late_result := _round(late, "Bridge with enemies cleared at a late round")
+	if not late_result.is_empty():
+		_check(late_result.outcome == "ongoing",
+			"Neither the late round nor clearing enemies ends the crossing")
+	var crossing := late.duplicate(true)
+	_entity(crossing, "necromancer").position = crossing.objective.exit
+	var won := _round(crossing, "Bridge exit at a late round")
+	if not won.is_empty():
+		_check(won.outcome == "victory", "A living hero reaching the far bank wins")
+
+	# Clear attackers between rounds to observe new arrivals independently of combat.
+	var seen: Dictionary = {}
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			seen[unit.id] = true
+	var arrivals := 0
+	for turn in range(1, 21):
+		_remove_bridge_enemies(state)
+		state = _round(state, "Bridge reinforcement round %d" % turn)
+		if state.is_empty():
+			return
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies" and unit.get("hp", 0) > 0 and not seen.has(unit.id):
+				seen[unit.id] = true
+				arrivals += 1
+		if state.outcome != "ongoing":
+			break
+	_check(arrivals >= 2, "Cleared bridge attackers are replaced repeatedly")
+
+
+func _test_bridge_sabotage() -> void:
+	var state := _bridge_opening()
+	if state.is_empty():
+		return
+	var hit_counts: Dictionary = {}
+	var saw_crack := false
+	var saw_drop := false
+	var checked_interruption := false
+	for turn in range(1, 31):
+		var forecast: Dictionary = rules.preview_round(state)
+		_check(forecast.get("valid", false), "Bridge sabotage forecast is valid")
+		if not forecast.get("valid", false):
+			return
+		var hits := _bridge_hits(forecast.get("events", []))
+		if not hits.is_empty() and not checked_interruption:
+			var interrupted := state.duplicate(true)
+			_remove_bridge_enemies(interrupted)
+			var interrupted_plan: Dictionary = rules.preview_round(interrupted)
+			_check(interrupted_plan.get("valid", false), "Clearing attackers still forecasts")
+			if interrupted_plan.get("valid", false):
+				_check(_bridge_hits(interrupted_plan.get("events", [])).is_empty(),
+					"Removing attackers prevents their forecast sabotage")
+			checked_interruption = true
+		var result := _round(state, "Bridge sabotage round %d" % turn)
+		if result.is_empty():
+			return
+		for hit in hits:
+			var cell: Variant = hit.get("position")
+			_check(cell is Vector2i, "Each observable bridge hit identifies its cell")
+			if not cell is Vector2i:
+				continue
+			hit_counts[cell] = hit_counts.get(cell, 0) + 1
+			if hit_counts[cell] == 1:
+				_check(rules.tile_definition(state, cell).get("passable", false),
+					"First hit targets a still-passable bridge cell")
+				_check(rules.tile_definition(result, cell).get("passable", false),
+					"First observable hit cracks rather than drops its bridge cell")
+				saw_crack = true
+			elif hit_counts[cell] == 2:
+				_check(not rules.tile_definition(result, cell).get("passable", true),
+					"Second hit on the same bridge cell drops it")
+				saw_drop = true
+		state = result
+		if saw_drop or state.outcome != "ongoing":
+			break
+	_check(saw_crack, "An attacker produces an observable bridge hit")
+	_check(saw_drop, "Repeated sabotage can drop a previously hit bridge cell")
+	_check(checked_interruption, "A forecast sabotage attempt can be interrupted")
 
 
 func _test_combat_untimed() -> void:

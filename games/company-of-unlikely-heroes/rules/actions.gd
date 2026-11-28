@@ -211,13 +211,17 @@ static func _uses(actor: Dictionary, ability_id: String) -> int:
 	return actor.get("ability_uses", {}).get(ability_id, 0)
 
 
+static func has_uses_remaining(actor: Dictionary, ability: Dictionary, ability_id: String) -> bool:
+	var limit := _use_limit(ability)
+	return limit < 0 or _uses(actor, ability_id) < limit
+
+
 # The picker, behaviors and action execution all use these exact choices.
 static func _legal_choices(state: Dictionary, actor: Dictionary, ability: Dictionary, ability_id: String) -> Array:
 	var result: Array = []
 	if ability.is_empty() or not can_act(state, actor):
 		return result
-	var limit := _use_limit(ability)
-	if limit >= 0 and _uses(actor, ability_id) >= limit:
+	if not has_uses_remaining(actor, ability, ability_id):
 		return result
 	if ability.handler == "summon":
 		return _summon_choices(state, actor, ability)

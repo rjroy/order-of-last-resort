@@ -17,7 +17,7 @@ func _run() -> void:
 		_check_marker("plate", "plate")
 	await _launch("bridge_is_out")
 	if scene != null and scene.has_method("current_screen") and scene.current_screen() == "battle":
-		_check_bridge_marker()
+		_check_marker("exit", "exit")
 		await _check_bridge_forecast()
 	if failures.is_empty():
 		print("PASS: objective cues scene")
@@ -49,20 +49,6 @@ func _check_marker(field: String, expected_kind: String) -> void:
 	var state: Dictionary = scene.battle_snapshot()
 	var cell: Vector2i = state.objective[field]
 	_check_cell_marker(state, cell, expected_kind)
-
-
-func _check_bridge_marker() -> void:
-	var state: Dictionary = scene.battle_snapshot()
-	var collapses: Array = state.objective.get("collapses", [])
-	if collapses.is_empty() or collapses[0].get("cells", []).is_empty():
-		_check(false, "Bridge mission has a scheduled collapse cell")
-		return
-	var cell: Vector2i = collapses[0].cells[0]
-	var markers: Dictionary = rules.objective_markers(state)
-	if not markers.has(cell):
-		_check(false, "Scheduled bridge cell has an objective marker")
-		return
-	_check_cell_marker(state, cell, str(markers[cell].get("kind", "")))
 
 
 func _check_cell_marker(state: Dictionary, cell: Vector2i, expected_kind: String) -> void:
@@ -99,35 +85,47 @@ func _check_bridge_forecast() -> void:
 		return
 	forecast_button.pressed.emit()
 	await process_frame
-	var found_change := false
-	# Advance only until a forecast predicts changed objective progress or an outcome.
+	var saw_crack := false
+	var saw_drop := false
+	# Observe the authored saboteur's forecast, then the committed bridge state.
 	for attempt in range(6):
 		var before: Dictionary = scene.battle_snapshot()
-		var plan: Dictionary = rules.preview_round(before)
+		var plan: Dictionary = scene.get("_plan")
 		if not plan.get("valid", false):
 			_check(false, "Bridge forecast is valid")
 			return
-		var result: Dictionary = plan.get("result", {})
-		var current_text := str(rules.objective_progress(before).get("text", ""))
-		var predicted_text := str(rules.objective_progress(result).get("text", ""))
-		var outcome := str(result.get("outcome", ""))
-		if (not predicted_text.is_empty() and predicted_text != current_text) or outcome in ["victory", "defeat"]:
-			found_change = true
-			var visible := _visible_text()
-			_check(current_text.to_lower() in visible,
-				"Current objective progress remains visible before commitment")
-			_check((not predicted_text.is_empty() and predicted_text.to_lower() in visible)
-				or (outcome in ["victory", "defeat"] and outcome in visible),
-				"Visible forecast describes the changed progress or terminal outcome")
-			_check(scene.battle_snapshot() == before, "Forecast does not commit the round")
-			break
+		var hits: Array = plan.get("events", []).filter(func(event: Dictionary) -> bool:
+			return event.get("type") == "bridge_hit")
+		for hit: Dictionary in hits:
+			_check(str(hit.get("text", "")).to_lower() in _visible_text()
+				and not str(hit.get("text", "")).is_empty(),
+				"Visible forecast names the attacked bridge cell and its result")
+		_check(scene.battle_snapshot() == before, "Forecast does not commit the round")
 		if commit.disabled or not commit.is_visible_in_tree():
 			break
 		commit.pressed.emit()
 		await process_frame
+		var after: Dictionary = scene.battle_snapshot()
+		for hit: Dictionary in hits:
+			var cell: Vector2i = hit.position
+			if hit.get("dropped", false):
+				_check(not rules.tile_definition(after, cell).get("passable", true),
+					"Committed dropped cell is impassable")
+				var tile: Dictionary = rules.tile_definition(after, cell)
+				_check(scene.get("_painted_cells").get(cell) == tile.get("art_key")
+					and scene.get("_tile_labels").get(cell) == tile.get("label"),
+					"Board displays the dropped cell's terrain and inspection label")
+				saw_drop = true
+			else:
+				_check(rules.tile_definition(after, cell).get("passable", false),
+					"Committed cracked cell remains passable")
+				_check_cell_marker(after, cell, "collapse")
+				saw_crack = true
 		if scene.current_screen() != "battle":
 			break
-	_check(found_change, "Bridge opening produces an observable changed objective forecast")
+		if saw_crack and saw_drop:
+			break
+	_check(saw_crack and saw_drop, "Bridge opening forecasts and commits a crack and a drop")
 
 
 func _visible_text() -> String:

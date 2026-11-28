@@ -395,16 +395,16 @@
       },
       {
         "command": {
-          "ability": "move",
-          "actor": "healer",
-          "target": "2,2"
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "bridge_raider"
         }
       },
       {
         "command": {
           "actor": "healer",
-          "ability": "healer_bonk",
-          "target": "bridge_raider"
+          "ability": "move",
+          "target": "2,2"
         }
       },
       {
@@ -439,7 +439,7 @@
     "party": [
       "knight",
       "healer",
-      "bard"
+      "wizard"
     ]
   },
   "dont_wake_the_giant": {

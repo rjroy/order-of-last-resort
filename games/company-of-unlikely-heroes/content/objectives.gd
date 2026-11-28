@@ -9,6 +9,8 @@ const FIELDS := {
 	"survive": {"turns": "positive_integer"},
 	"herd_sheep": {"subjects": "subjects", "pen": "zone"},
 	"collapsing_bridge": {"exit": "location", "collapses": "collapse_schedule"},
+	"sabotaged_bridge": {"exit": "location", "subject": "subject", "subjects": "subjects", "cells": "zone",
+		"entry": "location", "interval": "positive_integer"},
 	"treasure_noise": {"treasure": "location", "threshold": "nonnegative_integer"},
 	"ritual": {"circles": "zone", "required_turns": "positive_integer"},
 	"wagon": {"subject": "subject", "destination": "location"},
@@ -46,6 +48,9 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 			# The catalog resolves reserve placement IDs into off-board actors.
 			if objective.has("reserve_round"):
 				result["reserve_round"] = int(objective.reserve_round)
+		"sabotaged_bridge":
+			result["hits"] = {}
+			result["next_attacker"] = 1
 		"treasure_noise":
 			result["noise"] = 0
 		"ritual":

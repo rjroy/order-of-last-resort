@@ -394,6 +394,8 @@ func _resolve_turn(state: Dictionary, actor: Dictionary, events: Array) -> void:
 		return
 	if _windup_turn(state, actor, events):
 		return
+	if FrontierObjectives.sabotage_turn(state, actor, events):
+		return
 
 	var name := Board.display_name(state, actor)
 	var action := _intent(state, actor)

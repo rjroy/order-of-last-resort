@@ -156,6 +156,9 @@ func _bridge_summon_fall_forecast() -> void:
 	if not await driver.order("wizard", "order_cautious"):
 		_check(false, "Caster can hold for the summon fall forecast: " + driver.error)
 		return
+	if not await driver.order("necromancer", "order_hold"):
+		_check(false, "Crypter can hold until the summon fall forecast: " + driver.error)
+		return
 	if not await driver.command("necromancer", "move", "1,2"):
 		_check(false, "Crypter can move to B3: " + driver.error)
 		return

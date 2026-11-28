@@ -37,7 +37,11 @@ func _launch(mission: String) -> void:
 		scene.free()
 		scene = null
 		return
-	scene.configure_launch(PackedStringArray(["--mission=" + mission]))
+	var args := PackedStringArray(["--mission=" + mission])
+	if mission == "bridge_is_out":
+		# Let the saboteur reach the bridge instead of the Caster blasting it.
+		args.append("--loadout=wizard:order=order_cautious")
+	scene.configure_launch(args)
 	root.add_child(scene)
 	current_scene = scene
 	await process_frame

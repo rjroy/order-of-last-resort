@@ -27,7 +27,9 @@ func _run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	scene = load("res://main.tscn").instantiate()
-	scene.configure_launch(PackedStringArray(["--mission=bridge_is_out"]))
+	# Preserve the saboteur's route to the bridge for the crack-stamp check.
+	scene.configure_launch(PackedStringArray([
+		"--mission=bridge_is_out", "--loadout=wizard:order=order_cautious"]))
 	viewport.add_child(scene)
 	await process_frame
 	await process_frame

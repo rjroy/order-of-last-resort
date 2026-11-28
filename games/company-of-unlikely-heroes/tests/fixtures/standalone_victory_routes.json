@@ -445,6 +445,11 @@
   "dont_wake_the_giant": {
     "rounds": [
       {
+        "orders": {
+          "healer": "order_hold",
+          "wizard": "order_cautious",
+          "bard": "order_hold"
+        },
         "command": {
           "ability": "move",
           "actor": "healer",

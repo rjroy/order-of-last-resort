@@ -213,11 +213,20 @@ func _standalone_setup(mission_id: String, party: Array, overrides: Dictionary) 
 		var errors := Catalog.validate_playtest_progression(_definitions)
 		if not errors.is_empty():
 			return {"error": "Cannot use --loadout with this content: " + "; ".join(errors)}
-		for id in overrides:
-			var result := Progression.playtest_kit(_definitions, id, overrides[id], _uses_builtin_catalog)
+	var authored_kits: Dictionary = {}
+	if _uses_builtin_catalog:
+		authored_kits = _definitions.get("guild_progression", {}).get("kits", {})
+	for id in party:
+		if overrides.has(id):
+			var result := Progression.playtest_kit(_definitions, id, overrides[id])
 			if result.has("error"):
 				return result
 			kits[id] = result.kit
+		elif _uses_builtin_catalog and authored_kits.has(id):
+			var kit := Progression.fresh_kit(_definitions, id)
+			if kit.is_empty():
+				return {"error": "Hero '%s' has no valid starting guild kit." % id}
+			kits[id] = kit
 	var state := Rules.open_mission(_definitions, mission_id, party)
 	if state.is_empty():
 		return {"error": "Mission '%s' could not be set up with that party. Check the content." % mission_id}

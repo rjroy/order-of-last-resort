@@ -4,6 +4,7 @@ extends SceneTree
 # godot --headless --path games/company-of-unlikely-heroes --script res://tests/presentation/road_standalone_launch_test.gd -- --mission=<id>
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
+const Progression = preload("res://guild/guild_progression.gd")
 
 
 func _initialize() -> void:
@@ -41,10 +42,21 @@ func _run() -> void:
 	if opening.get("mission_id") != id or opening.get("party") != party:
 		_fail("Wrong mission or authored party for " + id)
 		return
-	for key in ["units", "obstacles", "orders", "objective", "terrain", "width", "height"]:
+	for key in ["units", "obstacles", "objective", "terrain", "width", "height"]:
 		if opening.get(key) != expected.get(key):
 			_fail(id + ": opening differs from authored mission in " + key)
 			return
+	var profile := {"recruited_ids": party, "purchased_ids": [], "preferred_loadouts": {}}
+	for hero in party:
+		var loadout: Dictionary = Progression.default_loadout(defs, profile, hero)
+		var kit: Dictionary = Progression.effective_kit(defs, profile, hero, loadout)
+		if kit.is_empty():
+			_fail(id + ": " + hero + " has no fresh guild kit")
+			return
+		expected.orders[hero] = kit.default_order
+	if opening.get("orders") != expected.get("orders"):
+		_fail(id + ": opening orders differ from fresh guild orders")
+		return
 	scene.call("_commit")
 	var advanced: Dictionary = scene.battle_snapshot()
 	if advanced.get("round") == opening.get("round") or advanced == opening:

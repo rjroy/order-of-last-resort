@@ -519,8 +519,12 @@ func _execute_action(state: Dictionary, actor: Dictionary, action: Dictionary, e
 		"pressure_gate":
 			FrontierObjectives.report_gate_change(state, actor, gate_was_open, events)
 		"treasure_noise":
-			if Board.deployed_hero(state, actor):
-				FrontierObjectives.add_noise(state, actor, form.base.handler, events)
+			# Fitted descriptors usually omit a handler. Clear Jump replaces a swap
+			# with movement alone; fitted performances remain performances.
+			var noise_handler: String = ability.get("handler", form.base.handler)
+			if form.converted and ability.id == "clear_jump":
+				noise_handler = "move"
+			FrontierObjectives.add_noise(state, actor, noise_handler, events)
 	return ActionResult.PERFORMED
 
 

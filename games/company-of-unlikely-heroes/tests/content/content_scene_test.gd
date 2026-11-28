@@ -123,6 +123,7 @@ func _run_child() -> void:
 	data.objects.supply_crate.label = "Supply crate"
 	data.objects.relic_chest = data.objects.crate.duplicate(true)
 	data.objects.relic_chest.label = "Relic chest"
+	data.encounters.company_crossing.erase("reinforcements")
 	data.encounters.company_crossing.party_slots = [[2, 2], [5, 3], [0, 1]]
 	data.encounters.company_crossing.placements = [
 		{"id": "passenger", "character": "courier", "at": [0, 3]},

@@ -1,18 +1,23 @@
 extends RefCounted
 ## Self-contained definitions for the rules unit tests, not game tuning.
 
-## Add a fixed, test-only encounter based on the current company deployment.
+## Add a fixed, test-only encounter independent of stock encounter tuning.
 ## Custom catalogs still support fixed placements independently of shipped outings.
 static func add_fixed_escort(defs: Dictionary) -> Dictionary:
 	var mission: Dictionary = defs.missions.company_rescue.duplicate(true)
-	var encounter: Dictionary = defs.encounters.company_crossing.duplicate(true)
-	var slots: Array = encounter.party_slots
-	encounter.erase("party_slots")
-	for index in range(3):
-		var id: String = ["knight", "healer", "wizard"][index]
-		encounter.placements.insert(index, {"id": id, "character": id, "at": slots[index]})
+	var encounter := {"board": "bridge", "placements": [
+		{"id": "knight", "character": "knight", "at": [1.0, 1.0]},
+		{"id": "healer", "character": "healer", "at": [0.0, 2.0]},
+		{"id": "wizard", "character": "wizard", "at": [0.0, 1.0]},
+		{"id": "harpooner", "character": "harpooner", "at": [5.0, 1.0]},
+		{"id": "civilian", "character": "ferryman", "at": [1.0, 2.0]},
+		{"id": "crate", "object": "crate", "at": [2.0, 2.0]}
+	]}
 	mission.encounter = "test_escort"
-	mission.failures = mission.failures.filter(func(failure): return failure.handler != "party_wiped")
+	mission.objective.text = "Escort the {subject} to {destination}."
+	mission.failures = [{"handler": "subject_dead", "event": "The {subject} falls."}]
+	defs.behaviors["test_fixture_escort"] = {"handler": "escort", "params": {"move_ability": "move"}}
+	defs.characters.ferryman.behavior = "test_fixture_escort"
 	defs.missions.test_escort = mission
 	defs.encounters.test_escort = encounter
 	return defs

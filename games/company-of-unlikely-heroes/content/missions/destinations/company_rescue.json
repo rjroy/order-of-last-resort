@@ -7,19 +7,15 @@
         "handler": "escort",
         "subject": "civilian",
         "destination": "safe_bank",
-        "text": "Get the {subject} to {destination} before the bridge fails.   ·   {subject_label} {hp}/{max_hp} HP at {position}",
+        "text": "Get the {subject} to {destination}. Harpooners return at the near corners every fourth round when clear.   ·   {subject_label} {hp}/{max_hp} HP at {position}",
         "victory_text": "Rescued! The {subject} reached the safe bank.",
-        "defeat_text": "Rescue failed. The {subject} fell or the ferry departed.",
+        "defeat_text": "Rescue failed. The {subject} or the company fell.",
         "victory_event": "The {subject} reaches the ferry!"
       },
       "failures": [
         {
           "handler": "subject_dead",
           "event": "The {subject} falls."
-        },
-        {
-          "handler": "deadline",
-          "event": "The ferry departs as the bridge fails."
         },
         {
           "handler": "party_wiped",
@@ -32,7 +28,10 @@
   "encounters": {
     "company_crossing": {
       "board": "bridge",
-      "deadline": 10,
+      "reinforcements": {
+        "interval": 4,
+        "placements": ["near_north", "near_south"]
+      },
       "party_slots": [
         [
           1,
@@ -48,6 +47,16 @@
         ]
       ],
       "placements": [
+        {
+          "id": "near_north",
+          "character": "harpooner",
+          "at": [0, 0]
+        },
+        {
+          "id": "near_south",
+          "character": "harpooner",
+          "at": [0, 4]
+        },
         {
           "id": "harpooner",
           "character": "harpooner",

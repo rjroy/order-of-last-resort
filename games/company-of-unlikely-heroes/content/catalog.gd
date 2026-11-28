@@ -790,7 +790,7 @@ class Validator:
 	func _check_behavior(behavior: Dictionary, path: String) -> void:
 		var handler: Variant = behavior.get("handler")
 		var params := _dictionary(behavior.get("params"), path + ".params")
-		if not _choice(handler, ["use_ability", "pursue", "hold", "rescue", "threat", "escort",
+		if not _choice(handler, ["use_ability", "pursue", "hold", "rescue", "threat", "escort", "covered_escort",
 				"retreat", "greet", "hook_and_seek", "follow_party", "retreat_attack",
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
@@ -827,7 +827,7 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
-		if handler in ["pursue", "threat", "escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["pursue", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):
@@ -1252,6 +1252,28 @@ class Validator:
 				if _blocked(terrain.get(at, board.get("default_tile"))):
 					_error(slot_path, "slot is on impassable terrain")
 				occupied[at] = "party slot"
+		if encounter.has("reinforcements"):
+			var waves := _dictionary(encounter.reinforcements, path + ".reinforcements")
+			_integer(waves.get("interval"), path + ".reinforcements.interval", 2)
+			var templates := _id_list(waves.get("placements"), path + ".reinforcements.placements")
+			if templates.is_empty():
+				_error(path + ".reinforcements.placements", "expected at least one character placement")
+			for template_id in templates:
+				var found := false
+				for placement in placements:
+					if placement is Dictionary and placement.get("id") == template_id and placement.has("character"):
+						found = true
+				if not found:
+					_error(path + ".reinforcements.placements", "unknown character placement '%s'" % template_id)
+			if waves.has("entries"):
+				var entries := _dictionary(waves.entries, path + ".reinforcements.entries")
+				for template_id in entries:
+					var entry_path := path + ".reinforcements.entries." + str(template_id)
+					if template_id not in templates:
+						_error(entry_path, "entry must refer to a reinforcement placement")
+					var at: Variant = _board_position(entries[template_id], board, entry_path)
+					if at != null and _blocked(terrain.get(at, board.get("default_tile"))):
+						_error(entry_path, "entry is on impassable terrain")
 
 	func _check_starting_hp(hp: Variant, maximum: Variant, path: String) -> void:
 		if _is_integer(maximum, 1) and hp > maximum:

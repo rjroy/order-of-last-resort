@@ -123,6 +123,7 @@ func _test_escort() -> void:
 		{"id": "passenger", "character": "ferryman", "at": [5, 4]},
 		{"id": "harpooner", "character": "harpooner", "at": [4, 4]}
 	]
+	_check(catalog.validate(definitions).is_empty(), "Relocated fixed escort fixture validates")
 	var initial: Dictionary = rules.call("new_game", definitions, "test_escort")
 	if initial.is_empty():
 		failures.append("Escort fixture failed to build")
@@ -154,6 +155,8 @@ func _test_escort() -> void:
 func _test_authored_deadline() -> void:
 	var definitions: Dictionary = preload("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(catalog.read_default())
 	definitions.encounters.test_escort.deadline = 1
+	definitions.missions.test_escort.failures.append({"handler": "deadline", "event": "Fixture deadline"})
+	_check(catalog.validate(definitions).is_empty(), "Deadline fixture validates")
 	var state: Dictionary = rules.new_game(definitions, "test_escort")
 	_check(not state.has("bridge_deadline") and not state.has("exit") \
 		and not state.has("victory") and not state.has("defeat"), "Opening has no duplicate authorities")

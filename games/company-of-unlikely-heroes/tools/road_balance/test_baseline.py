@@ -80,10 +80,31 @@ class BaselineTest(unittest.TestCase):
         self.assertEqual(len({row["setup"] for row in rows.values()}), 3)
         self.assertEqual(rows["victory"]["starting_wounds"], "2")
         self.assertEqual(rows["victory"]["ending_wounds"], "5")
+        self.assertEqual(json.loads(rows["victory"]["ending_hp"]), {"a": 1, "b": 4})
+        self.assertEqual(rows["victory"]["ending_kind"], "projected_carryover")
         # Non-wins may report raw terminal wounds (6), or leave them blank;
         # neither may present the post-victory projection (5).
         for status in ("defeat", "round_limit"):
             self.assertIn(rows[status]["ending_wounds"], ("", "6"))
+
+    def test_destination_victory_reports_terminal_hp(self):
+        victory = case("victory")
+        victory["result"]["metrics"].update({
+            "ending_hp": {"a": 0, "b": 0},
+            "carryover_hp": {"a": 1, "b": 1},
+            "fallen_heroes": ["a", "b"],
+        })
+        result, output = self.run_report({
+            "suite": "destination", "round_limit": 1, "cases": [victory],
+        })
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with (output / "cases.tsv").open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream, delimiter="\t"))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["result"], "victory")
+        self.assertEqual(json.loads(rows[0]["ending_hp"]), {"a": 0, "b": 0})
+        self.assertEqual(rows[0]["ending_wounds"], "10")
+        self.assertEqual(rows[0]["ending_kind"], "terminal_hp")
 
     def test_missing_telemetry_fails_loudly(self):
         legacy = case("victory")

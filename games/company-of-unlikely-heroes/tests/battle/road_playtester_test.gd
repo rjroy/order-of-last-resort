@@ -27,6 +27,7 @@ func _initialize() -> void:
 				_test_invalid_policy()
 				_test_staged_opening()
 				_test_late_enemy()
+				_test_destination_scorecard()
 	if failures.is_empty():
 		print("PASS: deterministic road playtester contract")
 	else:
@@ -292,3 +293,96 @@ func _test_late_enemy() -> void:
 	var actions: Variant = metrics.get("enemy_actions_by_round")
 	_check(actions is Array and actions.size() == 2 and actions[0] == 0 and actions[1] == 1,
 		"bell: newly raised hostile's first action counts as enemy pressure")
+
+
+func _test_destination_scorecard() -> void:
+	# Use the public CLI, and compare against the same plain standalone setup
+	# used by the game rather than against legacy authored character defaults.
+	var directory := "user://destination-contract-%s" % str(Time.get_ticks_usec())
+	if DirAccess.make_dir_absolute(ProjectSettings.globalize_path(directory)) != OK:
+		failures.append("destination: cannot create isolated report directory")
+		return
+	var paths := [directory.path_join("first.json"), directory.path_join("repeat.json")]
+	var reports: Array = []
+	for path in paths:
+		var output: Array = []
+		var code := OS.execute(OS.get_executable_path(), PackedStringArray([
+			"--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"--script", "res://tools/road_balance/road_balance_cli.gd", "--",
+			"--suite=destination", "--round-limit=1",
+			"--report=" + ProjectSettings.globalize_path(path)]), output, true)
+		if code != 0:
+			failures.append("destination: CLI must accept --suite=destination --round-limit=1: " + str(output))
+			break
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if not parsed is Dictionary:
+			failures.append("destination: CLI must write a JSON object")
+			break
+		reports.append(parsed)
+	for path in paths:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(directory))
+	if reports.size() != 2:
+		return
+	_check(reports[0] == reports[1], "destination: repeated reports must be deterministic")
+	var report: Dictionary = reports[0]
+	_check(report.get("suite") == "destination" and report.get("round_limit") == 1,
+		"destination: report identifies suite and bounded round limit")
+	if not report.get("cases") is Array:
+		failures.append("destination: report needs a cases array")
+		return
+	var defs: Dictionary = load("res://content/catalog.gd").read_default()
+	var destinations: Array = []
+	for id in defs.mission_reports:
+		if defs.mission_reports[id].has("destination_descriptors"):
+			destinations.append(id)
+	destinations.sort()
+	_check(not destinations.is_empty(), "destination: stock catalog must contain destinations")
+	var expected := {}
+	for id in destinations:
+		for roster in [["knight", "healer", "wizard"], ["knight", "alchemist", "bard"]]:
+			for wounded in [false, true]:
+				for policy in (["wizard_first", "forecast_first"] if "wizard" in roster else ["forecast_first"]):
+					expected[JSON.stringify([id, roster, wounded, policy])] = true
+	var scene: Node = load("res://main.gd").new()
+	scene.set("_definitions", defs)
+	scene.set("_uses_builtin_catalog", true)
+	for case in report.cases:
+		if not case is Dictionary:
+			failures.append("destination: each case must be an object")
+			continue
+		var id: String = case.get("mission", "")
+		var roster: Array = case.get("roster", [])
+		var wounded: bool = case.get("wounded", false)
+		var policy: String = case.get("policy", "")
+		var key := JSON.stringify([id, roster, wounded, policy])
+		if not expected.has(key):
+			failures.append("destination: unexpected or duplicate case " + key)
+			continue
+		expected.erase(key)
+		var setup: Dictionary = scene.call("_standalone_setup", id, roster, {})
+		if setup.has("error") or not setup.get("state") is Dictionary:
+			failures.append("destination: standalone opening failed for " + key)
+			continue
+		var state: Dictionary = setup.state
+		if wounded:
+			for unit in state.units:
+				if unit.id in roster:
+					unit.hp = maxi(1, unit.hp - 2)
+		_check(case.get("orders") == state.orders, "destination: standalone orders for " + key)
+		var opening := []
+		for unit in state.units:
+			opening.append({"id": unit.id, "character_id": unit.character_id,
+				"position": unit.position, "hp": unit.hp, "max_hp": unit.max_hp})
+		_check(case.get("opening") == JSON.parse_string(JSON.stringify(opening)),
+			"destination: standalone opening for " + key)
+		var result: Dictionary = runner.run_case(rules, state, policy, 1)
+		_check(not result.has("error"), "destination: standalone run succeeds for " + key)
+		_check(case.get("result") == JSON.parse_string(JSON.stringify(result)),
+			"destination: bounded forecast matches fresh-kit standalone for " + key)
+		_check(result.get("status") in ["victory", "defeat", "round_limit"] \
+			and result.get("rounds", []).size() <= 1,
+			"destination: bounded run reports an outcome or round limit for " + key)
+	scene.free()
+	_check(expected.is_empty(), "destination: missing descriptor cases: " + str(expected.keys()))

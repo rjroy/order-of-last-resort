@@ -342,11 +342,11 @@
     "company_rescue": {
       "kind": "ferryman_escort",
       "descriptors": [
-        "A crate sits in the ferryman's path to the narrow bridge. A Harpooner waits across the gap.",
-        "Get the ferryman to the far bank by the end of round ten. Clearing the Harpooner alone won't get him to the ferry."
+        "A crate blocks the narrow bridge. Harpooners wait on both banks and return at the near corners every fourth round when clear.",
+        "Lead the ferryman to the far bank. He follows hero cover; clearing the Harpooners alone won't get him to the ferry."
       ],
       "destination_descriptors": [
-        "The last ferryman is stranded on the wrong bank. Get him to his ferry before the crossing gives way.",
+        "The last ferryman is stranded on the wrong bank. Lead him to his ferry.",
         "The ferryman can't get past a crate and a Harpooner on his own. Bring him across alive."
       ]
     },
@@ -408,12 +408,12 @@
     "dont_wake_the_giant": {
       "kind": "quiet_retrieval",
       "descriptors": [
-        "The treasure is at E3. Each hero move adds one noise, another ability adds two, and a performance adds three.",
-        "Holding is silent. Even if a hero reaches the treasure early, the round has to end at twelve noise or less."
+        "The treasure is at G3. Moves and holds are silent; hero abilities add two noise, performances three, and enemy abilities one.",
+        "A round without hero noise reduces noise by one, to a minimum of zero. An enemy enters G1 every third round if clear. Finish the whole round at six noise or less, even if a hero reaches the treasure early."
       ],
       "destination_descriptors": [
-        "The treasure is within reach of a light-footed hero. Get to it without waking the giant.",
-        "A goblin is near the treasure and a giant is asleep. Take what you came for without making a full fight of it."
+        "Reach the treasure at G3 and finish the round at six noise or less. Movement and holding are silent; hero abilities add two, performances three, and enemy abilities one.",
+        "If heroes make no noise in a round, noise falls by one, to zero at least. A goblin enters at G1 every third round if clear; finish the whole round within the limit."
       ]
     },
     "unfortunate_ritual": {
@@ -430,12 +430,12 @@
     "last_wagon": {
       "kind": "wagon_defense",
       "descriptors": [
-        "Two raiders are coming for the wagon. A living enemy next to it stops it from moving that round.",
+        "Two raiders start on the road. Another comes from the north every fourth round if the entry is clear.",
         "Keep the route clear and the wagon can take one step at round's end. It has to reach the village intact."
       ],
       "destination_descriptors": [
-        "The village is waiting on its last supply wagon. See it safely down the road while raiders close in.",
-        "Raiders are after the supplies. Keep them away from the wagon so it can reach the village under its own power."
+        "Escort the village's last supply wagon. Another raider arrives every fourth round if the north entry is clear.",
+        "Raiders are after the supplies and more will come. Keep them away from the wagon so it can reach the village under its own power."
       ]
     }
   }

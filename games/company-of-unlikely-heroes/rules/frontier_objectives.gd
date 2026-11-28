@@ -30,14 +30,61 @@ static func finish_round(state: Dictionary, events: Array) -> void:
 			_hold_circles(state, events)
 		"wagon":
 			_advance_wagon(state, events)
+		"treasure_noise":
+			if not state.objective.get("hero_noise_this_round", false):
+				var before: int = state.objective.noise
+				state.objective.noise = maxi(0, before - 1)
+				if before != state.objective.noise:
+					Board.event(events, "objective_noise", "A quiet hero round lowers noise to %d / %d." % [
+						state.objective.noise, state.objective.threshold],
+						{"amount": -1, "noise": state.objective.noise, "threshold": state.objective.threshold})
+			state.objective.erase("hero_noise_this_round")
 
 
 ## Only an ongoing battle prepares the upcoming round.
 static func prepare_next_round(state: Dictionary, events: Array) -> void:
+	_admit_encounter_reinforcements(state, events)
 	if state.objective.handler == "survive":
 		_admit_reserves(state, events)
 	elif state.objective.handler == "sabotaged_bridge":
 		_admit_saboteur(state, events)
+
+
+## Each scheduled wave gets one attempt per entry. Blocked entries do not queue.
+static func _admit_encounter_reinforcements(state: Dictionary, events: Array) -> void:
+	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
+	var waves: Dictionary = encounter.get("reinforcements", {})
+	if waves.is_empty() or state.round % int(waves.interval) != 0 \
+			or state.get("reinforcement_round", 0) == state.round:
+		return
+	state["reinforcement_round"] = state.round
+	for template_id in waves.placements:
+		var placement: Dictionary = {}
+		for candidate in encounter.placements:
+			if candidate.id == template_id:
+				placement = candidate
+				break
+		var entry: Array = waves.get("entries", {}).get(template_id, placement.at)
+		var position := Vector2i(int(entry[0]), int(entry[1]))
+		if not Board.is_vacant(state, position):
+			continue
+		var id := "%s_wave_%d" % [template_id, state.round]
+		var suffix := 0
+		while not Board.entity(state, id).is_empty() or state.objective.get("reserves", []).any(
+				func(unit: Dictionary) -> bool: return unit.id == id):
+			suffix += 1
+			id = "%s_wave_%d_%d" % [template_id, state.round, suffix]
+		var profile: Dictionary = state.catalog.defs.characters[placement.character]
+		var effective: Dictionary = state.catalog.defs.classes[profile.class].merged(profile, true)
+		var maximum := int(effective.max_hp)
+		var unit := {"id": id, "character_id": placement.character, "position": position,
+			"statuses": {}, "hp": maximum, "max_hp": maximum}
+		state.units.append(unit)
+		if effective.has("default_order"):
+			state.orders[id] = effective.default_order
+		Board.event(events, "reserve_arrival", "%s enters at %s for round %d." % [
+			Board.display_name(state, unit), Board.coordinate(position), state.round],
+			{"unit_id": id, "position": position, "round": state.round})
 
 
 ## Outcome queries are read-only so a commit can recheck the forecast result.
@@ -96,15 +143,15 @@ static func report_gate_change(state: Dictionary, actor: Dictionary, was_open: b
 
 
 static func add_noise(state: Dictionary, actor: Dictionary, handler: String, events: Array) -> void:
-	if handler == "hold":
+	if handler in ["hold", "move", "quick_release"]:
 		return
-	var amount := 2
-	match handler:
-		"move", "quick_release":
-			amount = 1
-		"perform":
-			amount = 3
+	var hero := Board.deployed_hero(state, actor)
+	if not hero and Board.team(state, actor) != "enemies":
+		return
+	var amount := (3 if handler == "perform" else 2) if hero else 1
 	var objective: Dictionary = state.objective
+	if hero:
+		objective["hero_noise_this_round"] = true
 	objective.noise += amount
 	Board.event(events, "objective_noise", "%s makes %d noise (%d / %d)." % [
 		Board.display_name(state, actor), amount, objective.noise, objective.threshold],
@@ -137,7 +184,7 @@ static func progress(state: Dictionary) -> Dictionary:
 		"sabotaged_bridge":
 			return {"text": "Saboteurs keep coming · Exit %s" % Board.coordinate(objective.exit)}
 		"treasure_noise":
-			return {"text": "Noise %d / %d · Treasure %s" % [
+			return {"text": "Noise %d / %d · Treasure %s · Move/hold silent; hero ability +2, performance +3, enemy ability +1 · No hero noise: -1 at round end" % [
 				objective.noise, objective.threshold, Board.coordinate(objective.treasure)]}
 		"ritual":
 			return {"text": "%d / %d circles occupied · %d / %d consecutive rounds" % [

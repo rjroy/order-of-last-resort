@@ -43,6 +43,9 @@ def carry_and_opening(case):
 
 
 def summarize(report, baseline=None):
+    if report.get("suite") == "destination" or (
+            baseline is not None and baseline.get("suite") == "destination"):
+        raise ValueError("destination reports are not supported by this road carryover brief; use the scorecard")
     cases = index_report(report)
     old = index_report(baseline) if baseline is not None else None
     if old is not None and set(cases) != set(old):

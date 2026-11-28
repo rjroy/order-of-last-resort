@@ -8,14 +8,15 @@ const PULL_RESCUE: Array = [
 	{}, {}, {}
 ]
 const NO_PULL_RESCUE: Array = [
-	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "crate"}},
-	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "crate"}},
 	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "harpooner"}},
+	{"action": {"unit": "wizard", "ability": "move", "target": "5,2"}},
+	{"action": {"unit": "wizard", "ability": "move", "target": "5,3"}},
 	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "harpooner"}},
-	{"action": {"unit": "wizard", "ability": "move", "target": "4,3"}},
-	{}, {}, {}, {}
+	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "near_south"}},
+	{"action": {"unit": "wizard", "ability": "move", "target": "6,3"}},
+	{}
 ]
-const LOSS: Array = [{}, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+const LOSS: Array = [{}, {}, {}, {}, {}, {}]
 
 var failures: Array[String] = []
 var rules: RefCounted
@@ -67,9 +68,94 @@ func _run() -> void:
 	_play("pull rescue", initial, PULL_RESCUE, "victory", true)
 	_play("no-pull rescue", initial, NO_PULL_RESCUE, "victory", false)
 	_play("loss", initial, LOSS, "defeat", false)
+	_check_new_rescue_contract()
 	var restart = rules.call("open_mission", defs, "company_rescue", party)
 	if _mutable_facts(restart) != _mutable_facts(initial):
 		_fail("Restart must reproduce the clean initial state, including orders and overrides")
+
+
+func _check_new_rescue_contract() -> void:
+	var defs: Dictionary = preload("res://content/catalog.gd").read_default()
+	var opening: Dictionary = rules.call("open_mission", defs, "company_rescue", ["knight", "healer", "wizard"])
+	var corners := [Vector2i(0, 0), Vector2i(0, opening.height - 1)]
+	for corner: Vector2i in corners:
+		var found := false
+		for unit: Dictionary in opening.units:
+			if unit.get("character_id") == "harpooner" and unit.get("hp", 0) > 0 and unit.position == corner:
+				found = true
+		if not found or not rules.call("tile_definition", opening, corner).get("passable", false):
+			_fail("A living Harpooner must start on the legal hero-side corner %s" % corner)
+
+	# Hold everyone in place so neither combat nor the rescue masks the deadline.
+	for character in ["knight", "healer", "wizard", "ferryman", "harpooner"]:
+		defs.characters[character].behavior = "hold"
+	var quiet: Dictionary = rules.call("open_mission", defs, "company_rescue", ["knight", "healer", "wizard"])
+	quiet.orders.clear()
+	quiet.round = 10
+	var after: Dictionary = _commit_checked(quiet, "deadline")
+	if not after.is_empty() and after.outcome != "ongoing":
+		_fail("A living company and Ferryman must not lose when the old round-10 deadline passes")
+
+	# Defeat all current harpooners between rounds; count fresh living arrivals
+	# in windows around rounds 4 and 8 rather than requiring a particular phase.
+	var wave: Dictionary = rules.call("open_mission", defs, "company_rescue", ["knight", "healer", "wizard"])
+	wave.orders.clear()
+	var arrivals := [0, 0]
+	for index in range(9):
+		for unit: Dictionary in wave.units:
+			if unit.get("character_id") == "harpooner":
+				unit.hp = 0
+		wave = _commit_checked(wave, "reinforcements")
+		if wave.is_empty() or wave.outcome != "ongoing":
+			break
+		for unit: Dictionary in wave.units:
+			if unit.get("character_id") == "harpooner" and unit.get("hp", 0) > 0:
+				if index >= 2 and index <= 4:
+					arrivals[0] += 1
+				elif index >= 6 and index <= 8:
+					arrivals[1] += 1
+	if arrivals[0] < 2 or arrivals[1] < 2:
+		_fail("Both corner Harpooners must be replaced on recurring fourth-round waves, got %s" % [arrivals])
+
+	# Restore the real civilian behavior and arrange a clear crossing with the
+	# living heroes behind him and an enemy on the far side.
+	defs = preload("res://content/catalog.gd").read_default()
+	for character in ["knight", "healer", "wizard", "harpooner"]:
+		defs.characters[character].behavior = "hold"
+	var cover: Dictionary = rules.call("open_mission", defs, "company_rescue", ["knight", "healer", "wizard"])
+	cover.orders.clear()
+	for unit: Dictionary in cover.units:
+		if unit.get("character_id") == "harpooner" and unit.id != "harpooner":
+			unit.hp = 0
+	_unit(cover, "knight").position = Vector2i(1, 2)
+	_unit(cover, "healer").position = Vector2i(0, 2)
+	_unit(cover, "wizard").position = Vector2i(0, 1)
+	_unit(cover, "civilian").position = Vector2i(2, 2)
+	_unit(cover, "harpooner").position = Vector2i(5, 1)
+	for obstacle: Dictionary in cover.obstacles:
+		obstacle.hp = 0
+	var held: Dictionary = _commit_checked(cover, "civilian cover")
+	if not held.is_empty() and _unit(held, "civilian").position.x > 2:
+		_fail("The Ferryman must not advance past every living hero toward hostile pressure")
+
+	# A hero already leading at the far bank leaves the actual destination open.
+	_unit(cover, "knight").position = Vector2i(6, 1)
+	_unit(cover, "civilian").position = Vector2i(5, 2)
+	var led: Dictionary = _commit_checked(cover, "hero-led arrival")
+	if not led.is_empty() and (led.outcome != "victory" or not _civilian_at_exit(led)):
+		_fail("The Ferryman must still reach the ferry when a living hero leads")
+
+
+func _commit_checked(state: Dictionary, label: String) -> Dictionary:
+	var before := state.duplicate(true)
+	var plan: Dictionary = rules.call("preview_round", state)
+	if state != before or not plan.get("valid", false):
+		_fail("%s forecast must be valid and not mutate the board" % label)
+		return {}
+	var result: Dictionary = rules.call("commit_round", state, plan)
+	if not _matches_preview(result, plan):
+		_fail("%s commit must match its forecast" % label)
+	return result
 
 
 func _check_wizard_orders(state: Dictionary) -> void:
@@ -173,6 +259,8 @@ func _play(name: String, initial: Dictionary, route: Array, outcome: String, req
 		_fail("%s did not end on its expected round" % name)
 	if outcome == "victory" and not _civilian_at_exit(state):
 		_fail("%s victory did not transport a civilian to the exit" % name)
+	if name == "loss" and _unit(state, state.objective.subject).get("hp", 0) > 0:
+		_fail("Loss route must show the Ferryman falling, not a deadline")
 	if require_pull and not pulled_civilian:
 		_fail("%s did not successfully pull a civilian to the wizard's former cell" % name)
 	if name == "no-pull rescue" and used_pull:

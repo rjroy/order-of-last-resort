@@ -12,6 +12,9 @@ func _initialize() -> void:
 		var defs: Dictionary = loaded.definitions
 		_check(defs.missions.bridge_patrol.encounter == "road_patrol", "mission references assembled encounter")
 		_check(defs.encounters.company_crossing.board == "bridge", "encounter references shared board")
+		_check(not defs.encounters.company_crossing.has("deadline") \
+			and not defs.missions.company_rescue.failures.any(func(failure): return failure.handler == "deadline"),
+			"stock Ferryman rescue has no deadline")
 		_check(defs.commission_settings.recruitment_roster == [
 			"knight", "healer", "wizard", "alchemist", "rogue", "necromancer", "bard", "blacksmith"],
 			"assembled commission eligibility retains all eight heroes in order")
@@ -140,6 +143,7 @@ func _test_invalid_full_catalogs(defs: Dictionary) -> void:
 	invalid.encounters.road_patrol.party_slots.append([0, 0])
 	_check_full_error(path, invalid, "must have exactly 3 party slots", "inconsistent commission slots")
 	invalid = defs.duplicate(true)
+	invalid.missions.company_rescue.failures.append({"handler": "deadline", "event": "Fixture deadline"})
 	invalid.encounters.company_crossing.deadline = 0
 	_check_full_error(path, invalid, "deadline failure requires a positive encounter deadline", "zero deadline failure")
 	invalid.encounters.company_crossing.erase("deadline")

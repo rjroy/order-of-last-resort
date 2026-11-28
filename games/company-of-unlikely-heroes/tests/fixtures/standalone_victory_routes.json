@@ -476,6 +476,27 @@
           "actor": "healer",
           "target": "4,2"
         }
+      },
+      {
+        "command": {
+          "ability": "move",
+          "actor": "healer",
+          "target": "5,2"
+        }
+      },
+      {
+        "command": {
+          "ability": "healer_bonk",
+          "actor": "healer",
+          "target": "treasure_guard_wave_3"
+        }
+      },
+      {
+        "command": {
+          "ability": "move",
+          "actor": "healer",
+          "target": "6,2"
+        }
       }
     ],
     "party": [

@@ -150,7 +150,7 @@ The groupings below identify missions by their former practice outings; they are
 | Former grouping | Mission | What to watch for |
 |---|---|---|
 | **The company's first outing** | Trouble on the Road (`bridge_patrol`) | The patrol has no round limit. |
-| | The Last Ferryman (`company_rescue`) | Get the ferryman to the landing before the bridge fails. |
+| | The Last Ferryman (`company_rescue`) | Lead the ferryman to the landing; Harpooners return at the near corners every fourth round when clear. |
 | **Village Troubles** | The Goblin Mob (`goblin_mob`) | Watch for the skeleton's friendly fire. |
 | | The Harpoon Squad (`harpoon_squad`) | Prevent Hookhand from setting up a Bruiser's strike. |
 | | The Unwelcome Guest (`unwelcome_guest`) | Get the troll outside the village square alive. |
@@ -159,12 +159,12 @@ The groupings below identify missions by their former practice outings; they are
 | | The Cowardly Captain (`cowardly_captain`) | Grunts hit harder next to the Captain. Split them up or cut off the Captain's retreat. |
 | **Powder Run** (`powder_run`) | The Explosive Situation (`explosive_situation`) | A dying Bomber hurts anyone adjacent. Set off a chain reaction without catching your own company in it. |
 | | The Bridge Is Out (`bridge_is_out`) | Get one hero to the far bank. Raiders keep coming to destroy the crossing; each section takes two hits to fall. Delay them long enough to get across. |
-| | The Last Wagon (`last_wagon`) | Raiders target the wagon. Clear adjacent enemies to keep it moving, or intercept the next attacker. |
+| | The Last Wagon (`last_wagon`) | Raiders target the wagon. Clear adjacent enemies to keep it moving. Another raider enters at F1 every fourth round if the entry is clear. |
 | **Fairground Fracas** (`fairground_fracas`) | The Duelists (`duelists`) | A surviving Duelist retaliates if the attacker is still adjacent after the hit. Use range or end the attack out of reach. |
 | | The Great Sheep Escape (`great_sheep_escape`) | Get all three living sheep into the east pen at once. Unpenned sheep flee nearby characters, including the opposing shepherd. |
 | | The Odd Couple (`odd_couple`) | The Trickster can swap with the hard-hitting Ogre once. Watch where that leaves exposed heroes. |
 | **Night Duty** (`night_duty`) | The Unfortunate Healer (`unfortunate_healer`) | The enemy Healer can repeatedly restore 3 HP to a wounded ally within 2 tiles. Separate the Bruisers from their support or finish one before it can be healed. |
-| | Don't Wake the Giant (`dont_wake_the_giant`) | Reach the treasure without exceeding 12 noise. Holding is silent; moves, other abilities, and songs cost 1, 2, and 3 respectively. |
+| | Don't Wake the Giant (`dont_wake_the_giant`) | Reach G3 and finish the round at 6 noise or less. Moves and holds are silent; hero abilities add 2, performances 3, and enemy abilities 1. A round without hero noise reduces noise by 1 to a minimum of 0. A goblin enters G1 every third round if clear. |
 | | Hold the Line (`hold_the_line`) | Keep one hero standing through round 6. Enemies close in from both sides, but you do not have to defeat them. |
 | **Rival Claims** (`rival_claims`) | The Last One Standing (`last_one_standing`) | Kill order matters: surviving Bandits gain damage, movement, or damage reduction, depending on which Bandit remains. |
 | | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap at round's end resets progress. |
@@ -235,7 +235,7 @@ These examples use the standalone missions' authored parties and fresh opening p
 
 ### Company and combat
 
-Your deployment order stays fixed for the commission. In Trouble on the Road, the patrol has no round limit. In The Last Ferryman, get the ferryman to the marked landing before the bridge fails. Clearing the bridge of enemies does not by itself win the rescue.
+Your deployment order stays fixed for the commission. In Trouble on the Road, the patrol has no round limit. In The Last Ferryman, lead the ferryman to the marked landing. He follows hero cover, and clearing the bridge of enemies does not by itself win the rescue.
 
 Give each hero a standing order. Each round you may replace **one** hero's order with a direct command. Select a hero to see their named equipped abilities, including unavailable abilities and their reasons. For a quick Move, click a legal destination without choosing an ability. To use a targeted ability, choose its button, then click a marked legal target; if several valid occupants share a cell, choose the intended occupant. Abilities that do not need a chosen target stage immediately.
 

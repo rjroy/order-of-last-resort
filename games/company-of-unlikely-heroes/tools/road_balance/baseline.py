@@ -53,7 +53,8 @@ def rows_for(report):
         opening = {unit["id"]: unit for unit in case["opening"] if unit["id"] in roster}
         if len(opening) != len(roster) or len(set(roster)) != len(roster):
             raise ValueError("opening hero IDs do not match roster")
-        final = metrics["carryover_hp"] if status == "victory" else metrics["ending_hp"]
+        projected = status == "victory" and report.get("suite") != "destination"
+        final = metrics["carryover_hp"] if projected else metrics["ending_hp"]
         if set(final) != set(roster):
             raise ValueError("ending hero IDs do not match roster")
         for hero, unit in opening.items():
@@ -62,7 +63,7 @@ def rows_for(report):
                 raise ValueError("non-numeric hero HP")
             if not 0 < unit["hp"] <= unit["max_hp"] or not 0 <= final[hero] <= unit["max_hp"]:
                 raise ValueError("invalid hero HP")
-            if status == "victory" and final[hero] == 0:
+            if projected and final[hero] == 0:
                 raise ValueError("victory carryover must be positive")
         rows.append({
             "mission": case["mission"], "variant": case["variant"],
@@ -77,7 +78,7 @@ def rows_for(report):
             "opening_hp": compact({hero: [opening[hero]["hp"], opening[hero]["max_hp"]]
                                    for hero in roster}),
             "ending_hp": compact(final),
-            "ending_kind": "projected_carryover" if status == "victory" else "terminal_hp",
+            "ending_kind": "projected_carryover" if projected else "terminal_hp",
             "tier": case.get("tier") if case.get("tier") is not None else "",
         })
     if not rows:
@@ -88,7 +89,7 @@ def rows_for(report):
 def source_digest():
     # A conservative snapshot of the runner, rules, and stock content, not Git history.
     paths = [PROJECT / "project.godot"]
-    for directory in ("content", "rules", "tools/road_balance"):
+    for directory in ("content", "guild", "rules", "tools/road_balance"):
         paths.extend(path for path in (PROJECT / directory).rglob("*")
                      if path.is_file() and path.suffix in (".gd", ".json", ".godot", ".py"))
     digest = hashlib.sha256()
@@ -115,19 +116,21 @@ def provenance(mode, source):
     return {
         "mode": mode, "input": source, "checkout_head": head, "checkout_dirty": dirty,
         "snapshot_sha256": source_digest(),
-        "snapshot_scope": "project.godot and .gd/.json/.godot/.py files under content, rules, tools/road_balance",
+        "snapshot_scope": "project.godot and .gd/.json/.godot/.py files under content, guild, rules, tools/road_balance",
         "note": "Snapshot is the adapter checkout, not proof of the input's origin." if mode == "input"
                 else "Dirty checkout is not reproducible from HEAD alone.",
     }
 
 
-def run_godot(suite, output):
+def run_godot(suite, output, round_limit=None):
     godot = shutil.which("godot")
     if not godot:
         raise ValueError("godot executable not found on PATH")
     command = [godot, "--headless", "--path", str(PROJECT), "--script",
                "res://tools/road_balance/road_balance_cli.gd", "--",
                f"--suite={suite}", f"--report={output / 'raw.json'}"]
+    if round_limit is not None:
+        command.append(f"--round-limit={round_limit}")
     with tempfile.TemporaryDirectory(prefix="olr-road-xdg-") as temporary:
         env = os.environ.copy()
         for name, subdir in (("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "data"),
@@ -144,10 +147,13 @@ def run_godot(suite, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--suite", choices=("catalog", "pilot"))
+    source.add_argument("--suite", choices=("catalog", "pilot", "destination"))
     source.add_argument("--input", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--round-limit", type=int, help="positive simulation round cap (suite runs only)")
     args = parser.parse_args()
+    if args.round_limit is not None and (args.round_limit < 1 or args.input):
+        parser.error("--round-limit requires a suite and a positive integer")
     try:
         output = args.out.parent.resolve(strict=True) / args.out.name
         output.mkdir()
@@ -157,7 +163,7 @@ def main():
             (output / "run.log").write_text("Offline normalization; Godot was not run.\n",
                                             encoding="utf-8")
         else:
-            run_godot(args.suite, output)
+            run_godot(args.suite, output, args.round_limit)
         with (output / "raw.json").open(encoding="utf-8") as stream:
             report = json.load(stream)
         if args.suite and report["suite"] != args.suite:

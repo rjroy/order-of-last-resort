@@ -13,7 +13,7 @@ const CLIPS := {
 		"blacksmith_hammer_time": ["attack", "hammer_time"], "blacksmith_sweep": ["attack", "sweep"],
 		"move": ["move", "pursue"],
 		"healer_bonk": ["bonk", "bonk"], "alchemist_acid": ["acid", "acid"]},
-	"knight": {"knight_aura": ["apply_status", "guard"], "knight_shield_throw": ["attack", "shield_throw"],
+	"knight": {"knight_push": ["push", "push"], "knight_aura": ["apply_status", "guard"], "knight_shield_throw": ["attack", "shield_throw"],
 		"knight_rescue_line": ["hook", "rescue_line"], "healer_bonk": ["bonk", "bonk"]},
 	"healer": {"healer_heal": ["heal", "ally_heal"], "healer_field_dressing": ["heal", "ally_heal"],
 		"healer_apply_padding": ["padding", "ally_heal"],
@@ -595,6 +595,8 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 		var aim: Dictionary = cue.get("performance", {}).get("aim", {})
 		if cue.get("cast_key") == "blacksmith" and not aim.is_empty() and not cue.has("target_cell"):
 			_aim(cue, aim.id, aim.cell)
+		if _ordinary_knight_push(cue) and not aim.is_empty():
+			_aim(cue, aim.id, aim.cell)
 		var parent_index := -1
 		if not cue.is_empty():
 			if not prelude.is_empty():
@@ -1170,6 +1172,13 @@ static func _set_aim(use: Dictionary, id: String, cell: Variant, replace := fals
 		use["aim"] = {"id": id, "cell": cell}
 
 
+static func _ordinary_knight_push(cue: Dictionary) -> bool:
+	var use: Dictionary = cue.get("performance", {})
+	return cue.get("cast_key") == "knight" and use.get("branch") in ["ordinary", "fallback"] \
+		and use.get("form_id") == "knight_push" and use.get("source_ability_id") == "knight_push" \
+		and use.get("source_handler") == "push"
+
+
 static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) -> void:
 	if event.type == "swap" and event.unit_id == cue.unit_id \
 			and event.position == cue.actor_cell and event.position != cue.source_cell:
@@ -1216,7 +1225,10 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				var original: String = event.get("unit_id", "")
 				_aim(cue, original, positions.get(original))
 		"damage":
-			if cue.get("cast_key") == "blacksmith" and clip == "sweep" \
+			if _ordinary_knight_push(cue):
+				if event.get("source_id") == actor and int(event.get("amount", 0)) > 0:
+					_recipient(cue, id, cell, "hit")
+			elif cue.get("cast_key") == "blacksmith" and clip == "sweep" \
 					and cue.get("performance", {}).get("form_id") == "blacksmith_sweep" \
 					and event.get("source_id") == actor and int(event.get("amount", 0)) > 0:
 				# Performance aim keeps the chosen primary, even when armor
@@ -1274,7 +1286,8 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				_recipient(cue, id, event.position, "shift")
 			elif own_action and clip == "push":
 				_aim(cue, id, cell)
-				_recipient(cue, id, event.position, "shift")
+				if not _ordinary_knight_push(cue) or event.position != cell:
+					_recipient(cue, id, event.position, "shift")
 			elif own_action and clip == "blast":
 				_recipient(cue, id, event.position, "shift")
 		"swap":

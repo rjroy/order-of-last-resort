@@ -18,7 +18,7 @@ from takes import DERIVED_TAKES, PILOT, RELEASES, TAKES
 from learner_poses import VIAL_FRAMES
 from motion_library import append_actions_only, append_motion_library
 from recipe import (
-    ART, action_name, capture_config, load_fragment, load_registered, load_supplement,
+    ART, action_name, capture_config, load_fragment, load_registered, load_supplements,
     prop_hidden_clips, release_prop_hidden, rig_name,
 )
 
@@ -229,7 +229,7 @@ def ground_travel(origin, position, axis):
     return offset
 
 
-def bake(role, work, recipe=None, supplementary=False):
+def bake(role, work, recipe=None, supplementary=False, shelf_index=0):
     masters, takes, releases = load_registered(
         HERE / "actors", json.loads((HERE / "masters.json").read_text()), TAKES, RELEASES, [role]
     )
@@ -239,7 +239,7 @@ def bake(role, work, recipe=None, supplementary=False):
     release = releases.get(role)
     action_sources = []
     if supplementary:
-        master, actor_takes, release, action_sources = load_supplement(role, master, actor_takes)
+        master, actor_takes, release, action_sources = load_supplements(role, master, actor_takes)[shelf_index]
     inputs = [master]
     library = master.get("motion_library")
     if library:
@@ -465,5 +465,6 @@ if __name__ == "__main__":
     parser.add_argument("work", type=Path)
     parser.add_argument("--recipe", type=Path)
     parser.add_argument("--supplement", action="store_true")
+    parser.add_argument("--shelf-index", type=int, default=0)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
-    bake(args.role, args.work, args.recipe, args.supplement)
+    bake(args.role, args.work, args.recipe, args.supplement, args.shelf_index)

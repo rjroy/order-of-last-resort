@@ -179,3 +179,20 @@ python3 "$tools/verify_cast.py" --assets "$stage" \
 Publish one actor's PNG and the matching `.actors` entry together, with no capture or game process using the old pair. Continue using the existing `.png.import` path, then run the headless import. The stock comparison checks exact decoded RGBA over the full original top-left sheet and exact stock clip dictionaries, including timing, anchors and release data.
 
 The actor manifest keeps the primary model's `source` and `sha256`. Its optional `supplements` list records every additional approved source, including an action library appended directly by `master.motion_library` or a separate supplemental shelf. The verifier checks those entries against their recipe and the source files.
+
+An optional ordered `additional_shelves` list extends a role's first
+supplement without repacking it. Each shelf has the same source, takes and
+visibility fields as the first. `direction: "right"` places a shelf alongside
+the existing sheet instead of below it, preserving all earlier rects and
+pixels. A shelf may declare `seams` mapping a new clip to a prior clip and
+source-frame numbers. Those frames use the prior clip's first registered
+sample on the capture canvas. Seam references must name an earlier clip and
+frames in the new take.
+
+Knight's ordinary Push uses this right-hand shelf and the accepted separate
+`knight-ordinary-push.blend`. `push` and `push_unshielded` contact at F12
+(458 ms); the away take hides the entire detachable shield. Their first and
+last frames register to the existing Ready and Shield Away samples. Stage and
+verify with the Knight subset commands above; the output is 2784 × 3655 rather
+than exceeding a 4096-pixel texture limit. The previously published 24 clip
+records and 189 samples remain unchanged.

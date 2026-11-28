@@ -23,5 +23,25 @@
   "release": ["lend_a_shield", "lend_a_shield_prop", "Shield_L_Detachable", 18, "Release / shield handoff"],
   "prop_visibility": {
     "Shield_L_Detachable": {"except": ["fitted_pull_unshielded", "safety_distance_unshielded", "keep_your_head_down_unshielded"]}
-  }
+  },
+  "additional_shelves": [
+    {
+      "source": "models/knight/knight-ordinary-push.blend",
+      "sha256": "ed55c40a0a97fa40effc679713c4db7c9c20b6685e2c3666ce38f6667ee5663d",
+      "kind": "actions",
+      "action_prefix": "Knight",
+      "direction": "right",
+      "takes": {
+        "push": ["Ordinary Push", [1, 4, 6, 8, 9, 10, 11, 12, 15, 17, 19, 22, 25, 28], 29, false],
+        "push_unshielded": ["Ordinary Push", [1, 4, 6, 8, 9, 10, 11, 12, 15, 17, 19, 22, 25, 28], 29, false]
+      },
+      "prop_visibility": {
+        "Shield_L_Detachable": {"except": ["push_unshielded"]}
+      },
+      "seams": {
+        "push": {"clip": "ready", "frames": [1, 28]},
+        "push_unshielded": {"clip": "shield_away", "frames": [1, 28]}
+      }
+    }
+  ]
 }

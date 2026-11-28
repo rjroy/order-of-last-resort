@@ -312,8 +312,16 @@ func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> vo
 						"facing": effect.get("facing", Vector2i.ZERO)}
 				"damage", "heal", "collapse_fall":
 					var opening: Dictionary = unit if not unit.is_empty() else _obstacle_row(id)
+					var knight_push_damage: bool = effect.kind == "damage" \
+						and use.get("branch") in ["ordinary", "fallback"] \
+						and use.get("cast_key") == "knight" and cue.get("cast_key") == "knight" \
+						and use.get("actor_id") == cue.get("unit_id") \
+						and effect.get("source_id") == use.get("actor_id") \
+						and use.get("form_id") == "knight_push" \
+						and use.get("source_ability_id") == "knight_push" \
+						and use.get("source_handler") == "push"
 					if not _hp_tracking.has(id) and (use.branch in ["converted", "boundary", "reaction"] \
-							or use.has("dose") or opening.get("cells", []).size() > 1):
+							or use.has("dose") or opening.get("cells", []).size() > 1 or knight_push_damage):
 						_hp_tracking[id] = true
 						if not opening.is_empty():
 							_committed_hp[id] = opening.hp
@@ -1670,6 +1678,16 @@ func _draw_cast(unit: Dictionary, foot: Vector2, facing: float, prone: bool, act
 			if hero_hold == "seated":
 				facing = _pull_facing.get(unit.id, _defeat_facing.get(unit.id, facing))
 		turned_down = false
+	elif action != null and cast_key == "knight" and action.cue.clip in ["push", "push_unshielded"] \
+			and action.cue.get("performance", {}).get("form_id") == "knight_push" \
+			and action.cue.get("performance", {}).get("branch") in ["ordinary", "fallback"] \
+			and action.elapsed_ms < action.clip.total_ms:
+		# The committed equipment state selected this take, even if a later
+		# rules action has already changed the final shield row.
+		key = action.cue.clip
+		time_ms = action.elapsed_ms
+		turned_down = false
+		facing = action.facing if action.facing != 0.0 else facing
 	elif not unit.has("cast_lifecycle") and cast_key == "knight" and bool(unit.get("shield_away", false)):
 		# Equipment is authoritative. Never show a second shield on the unit.
 		key = "shield_away"

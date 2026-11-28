@@ -24,7 +24,7 @@ const ACTION_BEATS := {
 const ACTOR_BEATS := {
 	"blacksmith": {"try_this": 13, "hammer_time": 17, "sweep": 17, "pursue": 28,
 		"bonk": 15, "acid": 18, "hit": 5, "down": 16, "recover": 22, "defeat": 16},
-	"knight": {"bonk": 13, "bonk_unshielded": 13},
+	"knight": {"bonk": 13, "bonk_unshielded": 13, "push": 12, "push_unshielded": 12},
 	"healer": {"blast": 12},
 	"wizard": {"dodge": 11},
 	"bard": {"push": 12},
@@ -252,6 +252,13 @@ func enqueue(cues: Array, art: CastSprites) -> void:
 static func _entry_for(value: Dictionary, art: CastSprites, allow_binding := true) -> Entry:
 	if allow_binding:
 		value = _bind_performance(value, art)
+	var use: Dictionary = value.get("performance", {})
+	if value.get("cast_key") == "knight" and value.get("clip") == "push" \
+			and use.get("branch") in ["ordinary", "fallback"] \
+			and use.get("form_id") == "knight_push" and use.get("source_ability_id") == "knight_push" \
+			and use.get("source_handler") == "push" and use.get("shield_away", false):
+		value = value.duplicate()
+		value["clip"] = "push_unshielded"
 	var role := str(value.get("cast_key", ""))
 	var key := str(value.get("clip", ""))
 	var rendered_key := key

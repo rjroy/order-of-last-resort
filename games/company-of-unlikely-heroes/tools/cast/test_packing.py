@@ -5,13 +5,60 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bake_cast import alpha_bounds, append_shelves, crop, encode_atlas, pack
-from verify_cast import verify_sources
+from bake_cast import alpha_bounds, append_shelves, crop, encode_atlas, pack, pack_role
+from verify_cast import verify_sources, verify_stock_pixels
 
 
 class AlphaBounds(unittest.TestCase):
+    def test_ordered_shelf_preserves_first_shelf_and_registered_seam(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            dest = work / "out"
+            dest.mkdir()
+            master = {"source": "rig.blend", "sha256": "rig"}
+            takes = {"ready": ["Ready", [1], 2, False]}
+            layers = [
+                ({**master}, {"first": []}, None, [{"source": "first.blend", "sha256": "a"}]),
+                ({**master, "direction": "right", "seams": {"second": {"clip": "ready", "frames": [1]}}},
+                 {"second": []}, None, [{"source": "second.blend", "sha256": "b"}]),
+            ]
+            for directory, name, color in [(work, "ready", 1), (work / "supplement", "first", 2),
+                                           (work / "supplement-1", "second", 3)]:
+                directory.mkdir(exist_ok=True)
+                rgba = bytearray(320 * 320 * 4)
+                pixel = (100 * 320 + 100) * 4
+                rgba[pixel:pixel + 4] = bytes([color, 0, 0, 255])
+                encode_atlas(directory / "sample.png", 320, 320, rgba)
+                (directory / "actor.json").write_text(json.dumps({
+                    name: {"frames": [{"file": "sample.png", "source_frame": 1, "duration_ms": 42}],
+                           "anchor": [160, 248], "loop": False, "action": name}
+                }))
+            # First build provides the untouched stock plus first shelf baseline.
+            with patch("bake_cast.load_supplements", return_value=layers[:1]):
+                baseline = pack_role("actor", work, dest, master, takes)
+            old_png = work / "baseline.png"
+            old_png.write_bytes((dest / "actor.png").read_bytes())
+            with patch("bake_cast.load_supplements", return_value=layers):
+                result = pack_role("actor", work, dest, master, takes)
+            self.assertEqual(verify_stock_pixels("actor", dest / "actor.png", old_png,
+                                                 result["clips"], baseline), 2)
+            clips = result["clips"]
+            self.assertGreaterEqual(clips["second"]["frames"][0]["rect"][0],
+                                    int.from_bytes(old_png.read_bytes()[16:20], "big"))
+            self.assertEqual(clips["ready"]["anchor"], clips["second"]["anchor"])
+            raw = subprocess.check_output(["magick", str(dest / "actor.png"), "-depth", "8", "rgba:-"])
+            width = int.from_bytes((dest / "actor.png").read_bytes()[16:20], "big")
+            def sample(name):
+                x, y, w, h = clips[name]["frames"][0]["rect"]
+                return b"".join(raw[(row * width + x) * 4:(row * width + x + w) * 4]
+                                for row in range(y, y + h))
+            self.assertEqual(sample("ready"), sample("second"))
+            self.assertEqual([source["source"] for source in result["supplements"]],
+                             ["art/first.blend", "art/second.blend"])
+
     def test_faint_edges_across_rows_and_holes(self):
         pixels = bytearray(4 * 5 * 6)
         for x, y, alpha in [(3, 1, 255), (0, 3, 1), (4, 3, 1)]:

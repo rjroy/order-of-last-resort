@@ -6939,6 +6939,308 @@
           ],
           "action": "Knight | Fitted | Keep Your Head Down",
           "path": "res://assets/cast/knight.png"
+        },
+        "push": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                1792,
+                0,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                1959,
+                0,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                2126,
+                0,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 41,
+              "rect": [
+                2293,
+                0,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 42,
+              "rect": [
+                2460,
+                0,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 42,
+              "rect": [
+                1792,
+                227,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 41,
+              "rect": [
+                1959,
+                227,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 125,
+              "rect": [
+                2126,
+                227,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 84,
+              "rect": [
+                2293,
+                227,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                2460,
+                227,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                1792,
+                454,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                1959,
+                454,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 125,
+              "rect": [
+                2126,
+                454,
+                167,
+                227
+              ]
+            },
+            {
+              "source_frame": 28,
+              "duration_ms": 42,
+              "rect": [
+                1792,
+                0,
+                167,
+                227
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            62,
+            211
+          ],
+          "action": "Knight | Ordinary Push",
+          "path": "res://assets/cast/knight.png"
+        },
+        "push_unshielded": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                2293,
+                454,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                2460,
+                454,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                1792,
+                681,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 41,
+              "rect": [
+                1959,
+                681,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 42,
+              "rect": [
+                2126,
+                681,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 42,
+              "rect": [
+                2293,
+                681,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 41,
+              "rect": [
+                2460,
+                681,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 125,
+              "rect": [
+                1792,
+                907,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 84,
+              "rect": [
+                1959,
+                907,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                2126,
+                907,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                2293,
+                907,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                2460,
+                907,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 125,
+              "rect": [
+                1792,
+                1133,
+                167,
+                226
+              ]
+            },
+            {
+              "source_frame": 28,
+              "duration_ms": 42,
+              "rect": [
+                2293,
+                454,
+                167,
+                226
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            62,
+            211
+          ],
+          "action": "Knight | Ordinary Push",
+          "path": "res://assets/cast/knight.png"
         }
       },
       "supplements": [
@@ -6949,6 +7251,10 @@
         {
           "source": "art/models/knight-fitted-candidate/knight-cover-actions.blend",
           "sha256": "3128a8e40d6619be5dca7d12580aa9edd91864bc13648a0dd21efeeb0daa06f6"
+        },
+        {
+          "source": "art/models/knight/knight-ordinary-push.blend",
+          "sha256": "ed55c40a0a97fa40effc679713c4db7c9c20b6685e2c3666ce38f6667ee5663d"
         }
       ]
     },
@@ -10838,7 +11144,7 @@
             56,
             203
           ],
-          "action": "Wizard | Mending Blast · Self",
+          "action": "Wizard | Mending Blast \u00b7 Self",
           "path": "res://assets/cast/wizard.png"
         },
         "send_off": {

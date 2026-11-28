@@ -1,5 +1,22 @@
 # Knight guard blockout
 
+## Ordinary Push supplement
+
+`knight-ordinary-push.blend` is the approved one-Action library for ordinary
+Knight Push, SHA-256
+`ed55c40a0a97fa40effc679713c4db7c9c20b6685e2c3666ce38f6667ee5663d`.
+It does not replace the guard master or the fitted actions. Append
+`Knight | Ordinary Push` to an unsaved copy of the master and assign its
+`Knight_Rig` slot. The carried and shield-away versions use the same action;
+the latter hides the entire `Shield_L_Detachable` hierarchy. Contact is F12
+(458 ms from F1 at 24 fps), and the final sample is F28. The approved
+registered samples are packaged by the Knight supplement recipe in
+`games/company-of-unlikely-heroes/tools/cast/supplements/knight.json`.
+The recipe reuses the historical Ready and Shield Away first samples at the
+two endpoints and appends a separate shelf to the right of all prior artwork.
+The candidate review was approved for ordinary Push separately from fitted
+Pull and the Bard's taught Push.
+
 Editable Blender candidate for *Barnaby’s Order of Last Resort*. This is a character and motion study, not accepted production art or a Godot asset.
 
 The approved [T-pose turnaround](../../concepts/knight/knight-t-pose-turnaround.png) governs the silhouette, clothes, armor and shield. The approved [guild steps guard study](../../concepts/knight/guild-steps-guard-study.png) governs the low readiness, shield turn and braced reaction. The wearer’s right shoulder carries the larger four-piece pauldron. The left carries the tapered shield with an ochre griffin, wrapped grip, open forearm strap and separate fasteners.

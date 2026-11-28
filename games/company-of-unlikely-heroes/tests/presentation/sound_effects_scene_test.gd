@@ -207,9 +207,9 @@ func _push_retreat_and_rapid_commit(pencil_gain: float) -> void:
 	var cast_cues: Array = Cues.build(state, first.result, first.events)
 	_check(first.get("valid", false) and steps == 2,
 		"Committed fixture resolves a real Push followed by both Exit Strategy steps")
-	_check(not cast_cues.any(func(cue): return cue.get("unit_id") == "knight" \
-		and not str(cue.get("clip", "")).is_empty()),
-		"Knight Push is supported even without actor-owned action artwork")
+	_check(cast_cues.any(func(cue): return cue.get("unit_id") == "knight" \
+		and cue.get("clip") == "push"),
+		"Knight Push has its own action artwork")
 	var board: Control = scene.get("_board")
 	board.set_process(false)
 	sounds.clear()

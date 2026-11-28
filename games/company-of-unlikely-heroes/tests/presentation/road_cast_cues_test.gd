@@ -1,11 +1,15 @@
 extends SceneTree
-## Controlled presentation contract. No stock catalog or packaged atlas required.
+## Controlled presentation contracts, plus the stock Risen Soldier strike integration.
 ## godot --headless --path games/company-of-unlikely-heroes --script res://tests/presentation/road_cast_cues_test.gd
 
 const Fixtures = preload("res://tests/fixtures/rules_catalog.gd")
 const Cues = preload("res://presentation/cast/cast_cues.gd")
 const Sprites = preload("res://presentation/cast/cast_sprites.gd")
 const Playback = preload("res://presentation/cast/cast_playback.gd")
+const Rules = preload("res://rules/rules.gd")
+const Catalog = preload("res://content/catalog.gd")
+const Board = preload("res://rules/board.gd")
+const Combat = preload("res://rules/frontier_combat.gd")
 
 var defs: Dictionary = Fixtures.definitions()
 var failures: Array[String] = []
@@ -27,6 +31,7 @@ func _initialize() -> void:
 	_last_heal()
 	_windup()
 	_bell()
+	_stock_risen_strike()
 	_sweep()
 	_twin()
 	_retreat()
@@ -307,6 +312,162 @@ func _last_heal_after_boundary(round_end: bool) -> void:
 	_check(fall_start >= lethal_impact,
 		"%s last heal starts at or after lethal HP impact: start %.1f ms, impact %.1f ms" \
 			% [label, fall_start, lethal_impact])
+
+
+func _stock_risen_strike() -> void:
+	# A controlled corpse creates the actual stock risen unit before its attack.
+	var before: Dictionary = Rules.open_mission(Catalog.read_default(), "empty_helmets",
+		["knight", "healer", "wizard"])
+	_check(not before.is_empty(), "Empty Helmets opens for the risen strike")
+	if before.is_empty():
+		return
+	var corpse: Dictionary = Board.entity(before, "bell_soldier_one")
+	if corpse.is_empty():
+		_check(false, "Empty Helmets contains the bell soldier")
+		return
+	corpse.hp = 0
+	var marks: Array = []
+	Combat.mark_corpse_bell(before, corpse, marks)
+	_check(marks.size() == 1 and marks[0].get("type") == "corpse_bell_marked",
+		"Stock bell marks the staged corpse")
+	if marks.size() != 1:
+		return
+	before.round = before.objective.corpse_bell.due_round
+	var rules := Rules.new()
+	var rise: Dictionary = rules.preview_round(before)
+	var raised: Array = rise.get("events", []).filter(
+		func(event): return event.get("type") == "corpse_bell_raised")
+	_check(rise.get("valid", false) and raised.size() == 1, "Stock round raises one soldier")
+	if not rise.get("valid", false) or raised.size() != 1:
+		return
+	var id := str(raised[0].get("unit_id", ""))
+	var state: Dictionary = rules.commit_round(before, rise)
+	var risen: Dictionary = Board.entity(state, id)
+	_check(risen.get("character_id") == "road_bell_soldier", "Raised unit is the stock Risen Soldier")
+	var rises := _clips(Cues.build(before, state, rise.events, true), id, "bell_rise")
+	_check(rises.size() == 1 and rises[0].get("cast_key") == "road_bell_soldier",
+		"Actual bell rise retains its own performer clip")
+	if risen.is_empty():
+		return
+	var art := Sprites.new()
+	art.load_manifest()
+	var strike = art.clip_for("road_bell_soldier", "grunt_strike")
+	_check(art.clip_for("road_bell_soldier", "bell_rise") != null \
+		and art.clip_for("road_bell_soldier", "wave") != null,
+		"Existing bell rise and wave remain packaged")
+	_check(strike != null, "Risen Soldier has its packaged grunt_strike clip")
+	if strike != null:
+		_check(13 in strike.source_frames and is_equal_approx(strike.time_at_source_frame(13), 500.0),
+			"Grunt Strike includes contact at source frame 13, 500 ms")
+	_stock_risen_move(state, id, rules, art)
+	for direction in [-1, 1]:
+		var staged: Dictionary = state.duplicate(true)
+		var actor: Dictionary = Board.entity(staged, id)
+		var target: Dictionary = Board.entity(staged, "knight")
+		actor.position = Vector2i(4, 2)
+		target.position = Vector2i(4 + direction, 2)
+		target.statuses = {}
+		for unit: Dictionary in staged.units:
+			if unit.id != id and unit.id != "knight" \
+					and unit.position in [actor.position, target.position]:
+				unit.position = Vector2i(6, 4)
+		staged.outcome = "ongoing"
+		var plan: Dictionary = rules.preview(staged, id, "grunt_strike", "knight", true)
+		_check(plan.get("valid", false), "Risen strike is legal facing %d" % direction)
+		if not plan.get("valid", false):
+			continue
+		var after: Dictionary = rules.apply_plan(staged, plan)
+		_check(after == plan.result and Board.entity(after, "knight").hp < target.hp,
+			"Committed risen strike damages its target facing %d" % direction)
+		var cues: Array = Cues.build(staged, after, plan.events, true)
+		var attacks := _clips(cues, id, "grunt_strike")
+		_check(attacks.size() == 1, "Exactly one risen grunt_strike clip facing %d" % direction)
+		if attacks.size() != 1:
+			continue
+		var cue: Dictionary = attacks[0]
+		_check(cue.get("cast_key") == "road_bell_soldier" \
+			and cue.get("source_cell") == actor.position and cue.get("target_cell") == target.position \
+			and cue.get("target_id") == "knight" and cue.get("impact_frame") == 13,
+			"Strike aims at the actual target and carries contact frame facing %d" % direction)
+		_check(cue.get("recipients", []) == [{"id": "knight", "cell": target.position, "kind": "hit"}],
+			"Strike has exactly one actual hit recipient facing %d" % direction)
+		_check(_clips(cues, id, "wave").is_empty() and _clips(cues, id, "bell_rise").is_empty(),
+			"Strike does not borrow wave or replay the rise")
+		if strike == null:
+			continue
+		var playback := Playback.new()
+		playback.enqueue([cue], art)
+		var entries: Array = playback.get("_entries")
+		_check(entries.size() == 1, "Packaged strike queues one playback entry")
+		if entries.size() == 1:
+			_check(entries[0].clip == strike and is_equal_approx(entries[0].impact_ms, 500.0),
+				"Playback uses the packaged strike and applies its hit at 500 ms")
+
+
+func _stock_risen_move(state: Dictionary, id: String, rules: RefCounted, art: RefCounted) -> void:
+	var staged: Dictionary = state.duplicate(true)
+	var source := Vector2i(4, 2)
+	var destination := Vector2i(5, 2)
+	Board.entity(staged, id).position = source
+	for unit: Dictionary in staged.units:
+		if unit.id != id and unit.position in [source, destination]:
+			unit.position = Vector2i(6, 4)
+	staged.outcome = "ongoing"
+	var plan: Dictionary = rules.preview(staged, id, "move", "5,2", true)
+	_check(plan.get("valid", false), "Risen Soldier can make a legal post-rise Move")
+	if not plan.get("valid", false):
+		return
+	var after: Dictionary = rules.apply_plan(staged, plan)
+	_check(after == plan.result and Board.entity(after, id).position == destination,
+		"Committed Move puts the Risen Soldier at the actual destination")
+	var cues: Array = Cues.build(staged, after, plan.events, true)
+	var moves := _clips(cues, id, "move")
+	_check(moves.size() == 1, "Post-rise Move selects one Risen Soldier move clip")
+	var clip = art.clip_for("road_bell_soldier", "move")
+	_check(clip != null, "Risen Soldier move clip is packaged")
+	if clip != null:
+		_check(15 in clip.source_frames and is_equal_approx(clip.time_at_source_frame(15), 583.0),
+			"Risen Move final plant is source frame 15 at 583 ms")
+	if moves.size() != 1 or clip == null:
+		return
+	var cue: Dictionary = moves[0]
+	var motions: Array = cue.get("motions", [])
+	_check(cue.get("cast_key") == "road_bell_soldier" and cue.get("impact_frame") == 15 \
+		and cue.get("source_cell") == source and cue.get("actor_cell") == destination,
+		"Move cue carries the actual route and F15 arrival marker")
+	_check(motions.size() == 1 and motions[0].get("unit_id") == id \
+		and motions[0].get("from") == source and motions[0].get("to") == destination \
+		and motions[0].get("before_impact", false),
+		"Move retains one ordinary translation between the real cells")
+	var playback := Playback.new()
+	playback.enqueue([cue], art)
+	var entries: Array = playback.get("_entries")
+	var queued_motions: Array = playback.get("_motions")
+	_check(entries.size() == 1 and queued_motions.size() == 1,
+		"Move schedules one performer clip and one translation")
+	if entries.size() != 1 or queued_motions.size() != 1:
+		return
+	_check(entries[0].clip == clip and is_equal_approx(entries[0].impact_ms, 583.0) \
+		and is_equal_approx(queued_motions[0].duration_ms, 583.0),
+		"Movement arrives at the F15 plant, not the earlier fallback duration")
+	playback.advance(582.0)
+	_check(playback.actor_cell(id, destination) == source \
+		and playback.movement_destination(id) == destination \
+		and playback.movement_fraction(id) > 0.0 and playback.movement_fraction(id) < 1.0,
+		"Risen Soldier is still translating just before the plant")
+	playback.advance(1.0)
+	_check(playback.actor_cell(id, source) == destination,
+		"Translation reaches the destination at 583 ms")
+	playback.advance(clip.total_ms + 1.0)
+	_check(playback.snapshot().is_empty() and not playback.has_settled_position(id),
+		"Move playback drains and releases its temporary settled position")
+	var resolved_cell: Vector2i = Board.entity(after, id).position
+	_check(playback.actor_cell(id, resolved_cell) == destination,
+		"After playback the actor uses the committed destination as its fallback")
+	_check(art.clip_for("road_bell_soldier", "ready") != null,
+		"Risen Soldier retains a packaged Ready clip after Move")
+	playback.clear()
+	_check(playback.snapshot().is_empty(), "Clearing completed Move leaves no queued action")
 
 
 func _check(value: bool, message: String) -> void:

@@ -108,16 +108,39 @@ def load_registered(directory, masters, takes, releases, roles=None):
 
 
 def load_supplement(role, master, stock_takes, directory=SUPPLEMENTS):
+    layers = load_supplements(role, master, stock_takes, directory)
+    return layers[0] if layers else None
+
+
+def load_supplements(role, master, stock_takes, directory=SUPPLEMENTS):
     path = directory / f"{role}.json"
     if not path.is_file():
-        return None
+        return []
     spec = json.loads(path.read_text())
+    result = []
+    used = dict(stock_takes)
+    for layer in [spec, *spec.get("additional_shelves", [])]:
+        if layer.get("direction", "below") not in ("below", "right"):
+            raise ValueError(f"{path}: invalid shelf direction")
+        for name, seam in layer.get("seams", {}).items():
+            if name not in layer["takes"] or seam.get("clip") not in used \
+                    or not seam.get("frames") \
+                    or not set(seam["frames"]) <= set(layer["takes"][name][1]):
+                raise ValueError(f"{path}: invalid seam for {name}")
+        result.append(_supplement_layer(path, master, used, layer))
+        used.update(layer["takes"])
+    return result
+
+
+def _supplement_layer(path, master, stock_takes, spec):
     takes = spec["takes"]
     if not takes or stock_takes.keys() & takes.keys():
         raise ValueError(f"{path}: supplementary takes must add distinct clip names")
-    capture = {k: master[k] for k in ("source_actor", "rig_name", "action_prefix") if k in master}
+    capture = {k: master[k] for k in ("source_actor", "rig_name", "action_prefix",
+                                      "capture_size", "capture_anchor", "capture_anchor_x") if k in master}
     capture |= {k: spec[k] for k in ("action_prefix", "capture_size", "capture_anchor",
-                                     "prop_visibility", "release_visible_frames") if k in spec}
+                                     "prop_visibility", "release_visible_frames", "seams",
+                                     "direction") if k in spec}
     approved = {key: spec[key] for key in ("source", "sha256")}
     if spec["kind"] == "scene":
         capture.update(approved)

@@ -8,7 +8,7 @@ import struct
 import subprocess
 from pathlib import Path
 from takes import RELEASES, TAKES
-from recipe import action_name, capture_config, load_fragment, load_registered, load_supplement, manifest_supplements
+from recipe import action_name, capture_config, load_fragment, load_registered, load_supplements, manifest_supplements
 
 
 def verify_layer(role, clips, master, takes, release, alpha, width, height):
@@ -107,11 +107,10 @@ def main():
         takes = takes_by_role[role]
         actor = manifest["actors"][role]
         master = masters[role]
-        supplement = load_supplement(role, master, takes)
-        shelf_sources = ()
-        if supplement:
-            capture, extra, release, libraries = supplement
-            shelf_sources = libraries or [capture]
+        supplements = load_supplements(role, master, takes)
+        shelf_sources = []
+        for capture, extra, release, libraries in supplements:
+            shelf_sources.extend(libraries or [capture])
         verify_sources(root, actor, master, shelf_sources)
         png = dest / f"{role}.png"
         width, height = struct.unpack(">II", png.read_bytes()[16:24])
@@ -122,7 +121,7 @@ def main():
         clips = actor["clips"]
         verify_layer(role, clips, master, takes, releases.get(role), alpha, width, height)
         expected = set(takes)
-        if supplement:
+        for capture, extra, release, libraries in supplements:
             expected.update(extra)
             verify_layer(role, clips, capture, extra, release, alpha, width, height)
         assert set(clips) == expected, (role, "missing or unexpected clips")

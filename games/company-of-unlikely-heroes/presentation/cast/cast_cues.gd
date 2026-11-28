@@ -10,26 +10,32 @@ const FittedCastBindings = preload("res://presentation/cast/fitted_cast_bindings
 # [expected rules handler, clip]. Catalog authors can redefine an ability ID.
 const CLIPS := {
 	"blacksmith": {"blacksmith_try_this": ["fit", "try_this"],
-		"blacksmith_hammer_time": ["attack", "hammer_time"], "move": ["move", "pursue"],
+		"blacksmith_hammer_time": ["attack", "hammer_time"], "blacksmith_sweep": ["attack", "sweep"],
+		"move": ["move", "pursue"],
 		"healer_bonk": ["bonk", "bonk"], "alchemist_acid": ["acid", "acid"]},
-	"knight": {"knight_aura": ["apply_status", "guard"], "knight_shield_throw": ["attack", "shield_throw"],
+	"knight": {"knight_push": ["push", "push"], "knight_aura": ["apply_status", "guard"], "knight_shield_throw": ["attack", "shield_throw"],
 		"knight_rescue_line": ["hook", "rescue_line"], "healer_bonk": ["bonk", "bonk"]},
 	"healer": {"healer_heal": ["heal", "ally_heal"], "healer_field_dressing": ["heal", "ally_heal"],
+		"healer_apply_padding": ["padding", "ally_heal"],
 		"healer_bonk": ["bonk", "bonk"], "wizard_blast": ["blast", "blast"]},
-	"wizard": {"wizard_blast": ["blast", "blast"], "wizard_pull": ["pull", "pull"],
+	"wizard": {"wizard_blast": ["blast", "blast"], "wizard_through_shot": ["blast", "blast"],
+		"wizard_pull": ["pull", "pull"],
 		"wizard_ring_sparks": ["sweep", "ring_sparks"], "rogue_confusing_dodge": ["swap_furthest", "dodge"]},
 	"rogue": {"move": ["move", "retreat"], "rogue_confusing_dodge": ["swap_furthest", "swap"],
-		"rogue_wasnt_me": ["misdirect", "misdirect"], "rogue_tripwire": ["stop_target", "tripwire"],
+		"rogue_wasnt_me": ["misdirect", "misdirect"],
+		"rogue_blame_furniture": ["misdirect", "misdirect"], "rogue_tripwire": ["stop_target", "tripwire"],
 		"alchemist_potion": ["healing_potion", "potion"]},
 	"bard": {"inspiring_melody": ["perform", "inspiring_melody"], "healing_sonnet": ["perform", "healing_sonnet"],
 		"bard_take_the_stage": ["perform", "healing_sonnet"], "knight_push": ["push", "push"]},
-	"necromancer": {"summon_skeleton": ["summon", "summon_skeleton"], "raise_dead": ["summon", "raise_dead"],
+	"necromancer": {"summon_skeleton": ["summon", "summon_skeleton"],
+		"necro_stay_friend": ["summon", "summon_skeleton"], "raise_dead": ["summon", "raise_dead"],
 		"necro_grave_bell": ["repel", "grave_bell"], "inspiring_melody": ["perform", "melody"],
 		"necromancer_say_hello_to_that_one": ["nominate", "nominate"]},
 	"skeleton": {"wave": ["sweep", "wave"], "dont_go": ["stop_target", "dont_go"]},
 	"zombie": {"say_hello": ["repel", "say_hello"], "offer_flower": ["attack", "offer_flower"]},
 	"alchemist": {"alchemist_potion": ["healing_potion", "potion"],
-		"alchemist_acid": ["acid", "acid"], "alchemist_etching_paste": ["acid", "etching_paste"],
+		"alchemist_acid": ["acid", "acid"], "alchemist_shared_sample": ["acid", "acid"],
+		"alchemist_etching_paste": ["acid", "etching_paste"],
 		"alchemist_plain_tonic": ["plain_tonic", "potion"],
 		"alchemist_repeat_batch": ["repeat_batch", "potion"], "wizard_pull": ["pull", "pull"]},
 	"harpooner": {"move": ["move", "pursue"], "enemy_attack": ["attack", "close_thrust"],
@@ -588,6 +594,8 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				cue.clip = "close_thrust"
 		var aim: Dictionary = cue.get("performance", {}).get("aim", {})
 		if cue.get("cast_key") == "blacksmith" and not aim.is_empty() and not cue.has("target_cell"):
+			_aim(cue, aim.id, aim.cell)
+		if _ordinary_knight_push(cue) and not aim.is_empty():
 			_aim(cue, aim.id, aim.cell)
 		var parent_index := -1
 		if not cue.is_empty():
@@ -1164,6 +1172,13 @@ static func _set_aim(use: Dictionary, id: String, cell: Variant, replace := fals
 		use["aim"] = {"id": id, "cell": cell}
 
 
+static func _ordinary_knight_push(cue: Dictionary) -> bool:
+	var use: Dictionary = cue.get("performance", {})
+	return cue.get("cast_key") == "knight" and use.get("branch") in ["ordinary", "fallback"] \
+		and use.get("form_id") == "knight_push" and use.get("source_ability_id") == "knight_push" \
+		and use.get("source_handler") == "push"
+
+
 static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) -> void:
 	if event.type == "swap" and event.unit_id == cue.unit_id \
 			and event.position == cue.actor_cell and event.position != cue.source_cell:
@@ -1210,7 +1225,16 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				var original: String = event.get("unit_id", "")
 				_aim(cue, original, positions.get(original))
 		"damage":
-			if clip in ["close_thrust", "ranged_cast"] \
+			if _ordinary_knight_push(cue):
+				if event.get("source_id") == actor and int(event.get("amount", 0)) > 0:
+					_recipient(cue, id, cell, "hit")
+			elif cue.get("cast_key") == "blacksmith" and clip == "sweep" \
+					and cue.get("performance", {}).get("form_id") == "blacksmith_sweep" \
+					and event.get("source_id") == actor and int(event.get("amount", 0)) > 0:
+				# Performance aim keeps the chosen primary, even when armor
+				# absorbs that hit and only a secondary takes damage.
+				_recipient(cue, id, cell, "hit")
+			elif clip in ["close_thrust", "ranged_cast"] \
 					and event.get("source_id") == actor:
 				if not cue.has("target_cell"):
 					_aim(cue, id, cell)
@@ -1226,7 +1250,19 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 			elif clip == "ring_sparks" and event.get("source_id") == actor:
 				_recipient(cue, id, cell, "hit")
 		"alchemy_reaction":
-			if own_action and (clip in ["potion", "acid"] \
+			var use: Dictionary = cue.get("performance", {})
+			var shared_sample: bool = cue.get("cast_key") == "alchemist" \
+				and use.get("form_id") == "alchemist_shared_sample" \
+				and use.get("source_ability_id") == "alchemist_shared_sample" \
+				and use.get("branch") in ["ordinary", "fallback"]
+			if own_action and shared_sample and clip == "acid":
+				# Performance collection runs first; the first reaction is the
+				# selected primary, even if another event preceded it.
+				var reactions: Array = use.get("effects", []).filter(func(effect):
+					return effect.get("kind") == "alchemy_reaction" and effect.get("source_id") == actor)
+				if reactions.size() == 1:
+					_aim(cue, id, event.get("position", cell))
+			elif own_action and not shared_sample and (clip in ["potion", "acid"] \
 					or (clip == "etching_paste" and not cue.has("target_cell"))):
 				_aim(cue, id, event.get("position", cell))
 		"shield_drop":
@@ -1250,7 +1286,8 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				_recipient(cue, id, event.position, "shift")
 			elif own_action and clip == "push":
 				_aim(cue, id, cell)
-				_recipient(cue, id, event.position, "shift")
+				if not _ordinary_knight_push(cue) or event.position != cell:
+					_recipient(cue, id, event.position, "shift")
 			elif own_action and clip == "blast":
 				_recipient(cue, id, event.position, "shift")
 		"swap":
@@ -1258,11 +1295,29 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				_aim(cue, id, cell)
 				_recipient(cue, id, event.target_position, "shift")
 		"misdirect":
-			if own_action and clip == "misdirect" and event.has("victim_id"):
+			var use: Dictionary = cue.get("performance", {})
+			var furniture_mark: bool = cue.get("cast_key") == "rogue" \
+				and use.get("form_id") == "rogue_blame_furniture" \
+				and use.get("branch") in ["ordinary", "fallback"] \
+				and event.get("status_id") == "furniture_misdirected"
+			if own_action and clip == "misdirect" and (event.has("victim_id") or furniture_mark):
 				_aim(cue, id, cell)
 				_recipient(cue, id, cell, "status")
 		"status":
-			if own_action and clip in ["dont_go", "tripwire"]:
+			var use: Dictionary = cue.get("performance", {})
+			var padding_mark: bool = own_action and cue.get("cast_key") == "healer" \
+				and clip == "ally_heal" and use.get("form_id") == "healer_apply_padding" \
+				and use.get("source_ability_id") == "healer_apply_padding" \
+				and use.get("branch") in ["ordinary", "fallback"] \
+				and event.get("status_id") == "padding" \
+				and not event.get("consumed", false) and not event.get("removed", false) \
+				and int(event.get("amount", 0)) > 0 and not id.is_empty() and positions.get(id) is Vector2i
+			if padding_mark:
+				if id == actor:
+					cue["clip"] = "self_heal"
+				_aim(cue, id, positions.get(id))
+				_recipient(cue, id, positions.get(id), "guard")
+			elif own_action and clip in ["dont_go", "tripwire"]:
 				_aim(cue, id, cell)
 				_recipient(cue, id, cell, "status")
 			elif clip in ["rescue_line", "grave_bell", "push", "pull"] and event.get("reaction_id") == "cork_soles":

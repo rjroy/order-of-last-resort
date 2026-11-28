@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 RECIPE = HERE / "cast"
 GAME = HERE.parent
 sys.path.insert(0, str(RECIPE))
-from recipe import SUPPLEMENTS, capture_config, load_registered, load_supplement, manifest_supplements
+from recipe import SUPPLEMENTS, capture_config, load_registered, load_supplements, manifest_supplements
 from takes import RELEASES, TAKES
 SIZE = 320
 PADDING = 3
@@ -142,20 +142,23 @@ def encode_atlas(path, width, height, atlas):
         raise ValueError(f"{path}: PNG round trip changed pixels")
 
 
-def append_shelves(destination, stock, supplemental):
-    """Extend below the existing image without changing any stock crop or origin."""
+def append_shelves(destination, stock, supplemental, direction="below"):
+    """Extend below or right, without changing any stock crop or origin."""
+    if direction not in ("below", "right"):
+        raise ValueError(f"invalid shelf direction: {direction}")
     a, b = (struct.unpack(">II", path.read_bytes()[16:24]) for path in (stock, supplemental))
-    width = max(a[0], b[0])
-    height = a[1] + b[1]
+    width = max(a[0], b[0]) if direction == "below" else a[0] + b[0]
+    height = a[1] + b[1] if direction == "below" else max(a[1], b[1])
     rgba = bytearray(width * height * 4)
-    for path, (w, h), offset_y in ((stock, a, 0), (supplemental, b, a[1])):
+    offset = (0, a[1]) if direction == "below" else (a[0], 0)
+    for path, (w, h), (offset_x, offset_y) in ((stock, a, (0, 0)), (supplemental, b, offset)):
         pixels = subprocess.check_output(["magick", str(path), "-depth", "8", "rgba:-"])
         assert len(pixels) == w * h * 4
         for y in range(h):
-            start = ((offset_y + y) * width) * 4
+            start = ((offset_y + y) * width + offset_x) * 4
             rgba[start:start + w * 4] = pixels[y * w * 4:(y + 1) * w * 4]
     encode_atlas(destination, width, height, rgba)
-    return a[1]
+    return a[1] if direction == "below" else a[0]
 
 
 def render_role(role, work, threads, fragment=None):
@@ -167,31 +170,66 @@ def render_role(role, work, threads, fragment=None):
     env = {**os.environ, "MAGICK_THREAD_LIMIT": "1"}
     subprocess.run([*command, str(work), *recipe_args], check=True, env=env)
     if (SUPPLEMENTS / f"{role}.json").is_file():
-        shelf = work / "supplement"
-        shelf.mkdir(exist_ok=True)
-        subprocess.run([*command, str(shelf), *recipe_args, "--supplement"], check=True, env=env)
+        spec = json.loads((SUPPLEMENTS / f"{role}.json").read_text())
+        for index in range(1 + len(spec.get("additional_shelves", []))):
+            shelf = work / ("supplement" if index == 0 else f"supplement-{index}")
+            shelf.mkdir(exist_ok=True)
+            subprocess.run([*command, str(shelf), *recipe_args, "--supplement",
+                            "--shelf-index", str(index)], check=True, env=env)
+
+
+def prepare_seams(role, overlay_dir, capture, previous_png, previous_clips):
+    """Register prior shelf samples at named source frames without changing the captures."""
+    seams = capture.get("seams", {})
+    if not seams:
+        return
+    size, anchor = capture_config(capture)
+    data_path = overlay_dir / f"{role}.json"
+    data = json.loads(data_path.read_text())
+    for name, seam in seams.items():
+        source = previous_clips[seam["clip"]]
+        x, y, w, h = source["frames"][0]["rect"]
+        ax, ay = source["anchor"]
+        endpoint = overlay_dir / f"{name}-seam.png"
+        subprocess.run([
+            "magick", "-size", f"{size}x{size}", "xc:none", "(", str(previous_png),
+            "-crop", f"{w}x{h}+{x}+{y}", "+repage", ")", "-geometry",
+            f"+{anchor[0] - round(ax)}+{anchor[1] - round(ay)}",
+            "-composite", "-strip", f"PNG32:{endpoint}",
+        ], check=True)
+        for frame in data[name]["frames"]:
+            if frame["source_frame"] in seam["frames"]:
+                frame["file"] = endpoint.name
+    data_path.write_text(json.dumps(data))
 
 
 def pack_role(role, work, dest, master, stock_takes):
-    recipe = load_supplement(role, master, stock_takes)
-    if recipe is None:
+    layers = load_supplements(role, master, stock_takes)
+    if not layers:
         return pack(role, work, dest, master)
-    overlay, _, _, libraries = recipe
     stock_dir = work / "packed-stock"
     stock_dir.mkdir(exist_ok=True)
-    overlay_dir = work / "supplement"
     stock = pack(role, work, stock_dir, master)
-    extra = pack(role, overlay_dir, overlay_dir, overlay)
     name = f"{role}.png"
-    height = append_shelves(dest / name, stock_dir / name, overlay_dir / name)
-    for clip in extra["clips"].values():
-        # Packer shares rect arrays among duplicate samples. Replace rather than
-        # mutate a shared array while offsetting the supplementary shelf.
-        for frame in clip["frames"]:
-            x, y, w, h = frame["rect"]
-            frame["rect"] = [x, height + y, w, h]
-    stock["clips"].update(extra["clips"])
-    stock["supplements"] = manifest_supplements(master, libraries or [overlay])
+    previous = stock_dir / name
+    sources = []
+    for index, (overlay, _, _, libraries) in enumerate(layers):
+        overlay_dir = work / ("supplement" if index == 0 else f"supplement-{index}")
+        prepare_seams(role, overlay_dir, overlay, previous, stock["clips"])
+        extra = pack(role, overlay_dir, overlay_dir, overlay)
+        combined = dest / name if index == len(layers) - 1 else overlay_dir / f"{role}-combined.png"
+        direction = overlay.get("direction", "below")
+        offset = append_shelves(combined, previous, overlay_dir / name, direction)
+        for clip in extra["clips"].values():
+            # Rect arrays may be shared by duplicate samples.
+            for frame in clip["frames"]:
+                x, y, w, h = frame["rect"]
+                frame["rect"] = [x + (offset if direction == "right" else 0),
+                                 y + (offset if direction == "below" else 0), w, h]
+        stock["clips"].update(extra["clips"])
+        sources.extend(libraries or [overlay])
+        previous = combined
+    stock["supplements"] = manifest_supplements(master, sources)
     return stock
 
 

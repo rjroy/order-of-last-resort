@@ -4,9 +4,45 @@ import tempfile
 from pathlib import Path
 
 from recipe import (
-    action_name, capture_config, load_fragment, load_registered, load_supplement, merge_fragment,
+    action_name, capture_config, load_fragment, load_registered, load_supplement, load_supplements, merge_fragment,
     prop_hidden_clips, read_fragment, release_prop_hidden, rig_name,
 )
+
+
+class OrderedShelves(unittest.TestCase):
+    def test_distinct_shelves_keep_shared_capture_and_reject_bad_seams(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            path = directory / "actor.json"
+            first = {"source": "a.blend", "sha256": "a", "kind": "actions",
+                     "takes": {"first": ["First", [1], 2, False]}}
+            second = {"source": "b.blend", "sha256": "b", "kind": "actions",
+                      "takes": {"second": ["Second", [1, 2], 3, False]},
+                      "seams": {"second": {"clip": "first", "frames": [1, 2]}}}
+            path.write_text(json.dumps({**first, "additional_shelves": [second]}))
+            master = {"source": "rig.blend", "sha256": "rig", "rig_name": "Rig"}
+            layers = load_supplements("actor", master, {"ready": ["Ready", [1], 2, True]}, directory)
+            self.assertEqual([list(layer[1]) for layer in layers], [["first"], ["second"]])
+            self.assertEqual([layer[0]["rig_name"] for layer in layers], ["Rig", "Rig"])
+            self.assertEqual(layers[1][0]["seams"], second["seams"])
+            second["seams"]["second"]["clip"] = "missing"
+            path.write_text(json.dumps({**first, "additional_shelves": [second]}))
+            with self.assertRaisesRegex(ValueError, "seam"):
+                load_supplements("actor", master, {"ready": []}, directory)
+            second["seams"]["second"]["clip"] = "second"
+            path.write_text(json.dumps({**first, "additional_shelves": [second]}))
+            with self.assertRaisesRegex(ValueError, "seam"):
+                load_supplements("actor", master, {"ready": []}, directory)
+            second["takes"] = first["takes"]
+            second.pop("seams")
+            path.write_text(json.dumps({**first, "additional_shelves": [second]}))
+            with self.assertRaisesRegex(ValueError, "distinct"):
+                load_supplements("actor", master, {"ready": []}, directory)
+            second["takes"] = {"second": ["Second", [1], 2, False]}
+            second["direction"] = "diagonal"
+            path.write_text(json.dumps({**first, "additional_shelves": [second]}))
+            with self.assertRaisesRegex(ValueError, "direction"):
+                load_supplements("actor", master, {"ready": []}, directory)
 
 
 class NativeNames(unittest.TestCase):

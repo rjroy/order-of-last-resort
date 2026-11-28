@@ -42,6 +42,19 @@
         "push": {"clip": "ready", "frames": [1, 28]},
         "push_unshielded": {"clip": "shield_away", "frames": [1, 28]}
       }
+    },
+    {
+      "source": "models/knight/knight-ordinary-shield-wall.blend",
+      "sha256": "2d27c78aa22a82d7fed5407dcd8f5a8955297d42541b28a01b41f0dc0c4787bb",
+      "kind": "actions",
+      "action_prefix": "Knight",
+      "direction": "right",
+      "takes": {
+        "shield_wall": ["Ordinary Shield Wall", [1, 4, 6, 8, 10, 11, 12, 13, 14, 17, 19, 21, 24, 26, 28], 29, false]
+      },
+      "seams": {
+        "shield_wall": {"clip": "ready", "frames": [1, 28]}
+      }
     }
   ]
 }

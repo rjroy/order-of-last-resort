@@ -1,5 +1,17 @@
 # Knight guard blockout
 
+## Ordinary Shield Wall supplement
+
+`knight-ordinary-shield-wall.blend` is the approved one-Action library for
+ordinary Shield Wall, SHA-256
+`2d27c78aa22a82d7fed5407dcd8f5a8955297d42541b28a01b41f0dc0c4787bb`.
+Append `Knight | Ordinary Shield Wall` to an unsaved copy of the Knight
+master and assign its `Knight_Rig` slot. The shield remains carried. F14
+(542 ms from F1 at 24 fps) is the single plant beat; the separately approved
+three-cell wall appears as one complete object. The final sample is F28.
+The ordered Knight supplement recipe supplies historical Ready seams and
+preserves the previous shelves. This take is not the fitted Thrown Shield Wall.
+
 ## Ordinary Push supplement
 
 `knight-ordinary-push.blend` is the approved one-Action library for ordinary

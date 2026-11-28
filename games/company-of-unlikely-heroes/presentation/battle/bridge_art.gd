@@ -1688,6 +1688,15 @@ func _draw_cast(unit: Dictionary, foot: Vector2, facing: float, prone: bool, act
 		time_ms = action.elapsed_ms
 		turned_down = false
 		facing = action.facing if action.facing != 0.0 else facing
+	elif action != null and cast_key == "knight" and action.cue.clip == "shield_wall" \
+			and action.cue.get("performance", {}).get("form_id") == "knight_shield_wall" \
+			and action.cue.get("performance", {}).get("branch") in ["ordinary", "fallback"] \
+			and action.elapsed_ms < action.clip.total_ms:
+		# The take was selected only for a placement made with the shield held.
+		key = action.cue.clip
+		time_ms = action.elapsed_ms
+		turned_down = false
+		facing = action.facing if action.facing != 0.0 else facing
 	elif not unit.has("cast_lifecycle") and cast_key == "knight" and bool(unit.get("shield_away", false)):
 		# Equipment is authoritative. Never show a second shield on the unit.
 		key = "shield_away"

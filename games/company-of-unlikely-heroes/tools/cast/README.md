@@ -196,3 +196,10 @@ last frames register to the existing Ready and Shield Away samples. Stage and
 verify with the Knight subset commands above; the output is 2784 × 3655 rather
 than exceeding a 4096-pixel texture limit. The previously published 24 clip
 records and 189 samples remain unchanged.
+
+The next Knight shelf contains the separately approved ordinary Shield Wall
+plant from `knight-ordinary-shield-wall.blend`. The shield stays carried,
+and the single F14 (542 ms) contact reveals the separate three-cell wall.
+Ready sample 0 supplies both seam frames. The resulting atlas is 3520 × 3655;
+all prior 26 clip records and 217 samples remain unchanged. This take does
+not supply a performance for fitted Thrown Shield Wall.

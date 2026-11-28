@@ -424,6 +424,11 @@ static func _bind_performance(cue: Dictionary, art: CastSprites) -> Dictionary:
 			cue.erase(field)
 	elif not str(cue.get("clip", "")).is_empty():
 		return cue
+	var wall := _ordinary_shield_wall_binding(cue, art)
+	if not wall.is_empty():
+		var bound := cue.merged(wall, true)
+		bound.erase("silent_action")
+		return bound
 	var binding := FittedCastBindings.lookup(use, art.clip_for)
 	if binding.is_empty():
 		return cue
@@ -432,6 +437,36 @@ static func _bind_performance(cue: Dictionary, art: CastSprites) -> Dictionary:
 	var bound := cue.merged(binding, true)
 	bound.erase("silent_action")
 	return bound
+
+
+static func _ordinary_shield_wall_binding(cue: Dictionary, art: CastSprites) -> Dictionary:
+	var use: Dictionary = cue.get("performance", {})
+	var actor: String = str(cue.get("unit_id", ""))
+	if actor.is_empty() or cue.get("cast_key") != "knight" or use.get("cast_key") != "knight" \
+			or use.get("actor_id") != actor or use.get("branch") not in ["ordinary", "fallback"] \
+			or use.get("source_ability_id") != "knight_shield_wall" \
+			or use.get("form_id") != "knight_shield_wall" or use.get("source_handler") != "shield_wall" \
+			or use.get("shield_away") != false:
+		return {}
+	var aim: Dictionary = use.get("aim", {})
+	var placements: Array = use.get("effects", []).filter(func(effect):
+		return effect.get("kind") == "shield_wall_placed" and effect.get("source_id") == actor)
+	if placements.size() != 1 or not aim.get("cell") is Vector2i \
+			or str(aim.get("id", "")).is_empty() or placements[0].get("target_id") != aim.id \
+			or placements[0].get("cell") != aim.cell:
+		return {}
+	var clip := art.clip_for("knight", "shield_wall")
+	if not _has_drawing(clip, 14) or clip.loop or clip.release_ms >= 0.0 \
+			or not clip.release_clip.is_empty() or not is_equal_approx(clip.time_at_source_frame(14), 542.0):
+		return {}
+	var contact_index := clip.frame_index(542.0)
+	if contact_index < 0 or contact_index >= clip.source_frames.size() \
+			or clip.source_frames[contact_index] != 14:
+		return {}
+	var texture := CastSprites.load_texture(clip.path)
+	if texture == null or not clip.frames.all(func(frame): return Rect2(Vector2.ZERO, texture.get_size()).encloses(frame)):
+		return {}
+	return {"clip": "shield_wall", "impact_frame": 14, "target_id": aim.id, "target_cell": aim.cell}
 
 
 static func _has_smith_clip(art: CastSprites, clip: CastSprites.Clip, key: String) -> bool:

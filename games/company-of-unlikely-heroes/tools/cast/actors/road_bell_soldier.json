@@ -2,7 +2,7 @@
   "role": "road_bell_soldier",
   "master": {
     "source": "models/road_bell_soldier/road_bell_soldier.blend",
-    "sha256": "574d4baa06fee6843bbc03839deaacf083e73f2ad9fe886b755882204d212618",
+    "sha256": "da85c013e5f6d48ad095003c329617f22f1ecd817fa02f27d767dc19e00ff6ec",
     "rig_name": "Skeleton_Rig",
     "action_prefix": "Skeleton",
     "capture_size": 512,
@@ -81,6 +81,30 @@
         28
       ],
       29,
+      false
+    ],
+    "move": [
+      "Rattle Step",
+      [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        17,
+        18
+      ],
+      19,
       false
     ]
   }

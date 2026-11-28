@@ -31,3 +31,14 @@ native model SHA-256 is
 `574d4baa06fee6843bbc03839deaacf083e73f2ad9fe886b755882204d212618`
 and its packaged atlas SHA-256 is
 `51c4540b8db5c4c04c3f5998d68d63a004b0e45d388971144c1a21f3a9e9ee7e`.
+
+## Move revision
+
+Ronald approved the exact revised native model for integration on November 28,
+2026, for `olr-65l`. It retains the previously accepted actions and adds
+`Skeleton | Rattle Step` as `move`, with its final plant and tile arrival at
+source frame 15 (583 ms). The current native model SHA-256 is
+`da85c013e5f6d48ad095003c329617f22f1ecd817fa02f27d767dc19e00ff6ec`
+and its packaged atlas SHA-256 is
+`ab796b45e61c0ceccff8f4e05def6beafb5523be966687387bfe9499b1399b38`.
+The hashes in the Grunt Strike section identify the preceding publication.

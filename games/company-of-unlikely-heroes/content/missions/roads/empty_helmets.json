@@ -85,6 +85,7 @@
       "cast_variant": "default",
       "cast_presentation": {
         "actions": {
+          "move": {"handler": "move", "clip": "move", "impact_frame": 15},
           "grunt_strike": {"handler": "attack", "clip": "grunt_strike", "impact_frame": 13}
         },
         "events": {"corpse_bell_raised": "bell_rise"}

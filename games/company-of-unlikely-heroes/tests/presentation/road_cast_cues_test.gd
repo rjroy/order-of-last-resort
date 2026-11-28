@@ -359,6 +359,7 @@ func _stock_risen_strike() -> void:
 	if strike != null:
 		_check(13 in strike.source_frames and is_equal_approx(strike.time_at_source_frame(13), 500.0),
 			"Grunt Strike includes contact at source frame 13, 500 ms")
+	_stock_risen_move(state, id, rules, art)
 	for direction in [-1, 1]:
 		var staged: Dictionary = state.duplicate(true)
 		var actor: Dictionary = Board.entity(staged, id)
@@ -401,6 +402,72 @@ func _stock_risen_strike() -> void:
 		if entries.size() == 1:
 			_check(entries[0].clip == strike and is_equal_approx(entries[0].impact_ms, 500.0),
 				"Playback uses the packaged strike and applies its hit at 500 ms")
+
+
+func _stock_risen_move(state: Dictionary, id: String, rules: RefCounted, art: RefCounted) -> void:
+	var staged: Dictionary = state.duplicate(true)
+	var source := Vector2i(4, 2)
+	var destination := Vector2i(5, 2)
+	Board.entity(staged, id).position = source
+	for unit: Dictionary in staged.units:
+		if unit.id != id and unit.position in [source, destination]:
+			unit.position = Vector2i(6, 4)
+	staged.outcome = "ongoing"
+	var plan: Dictionary = rules.preview(staged, id, "move", "5,2", true)
+	_check(plan.get("valid", false), "Risen Soldier can make a legal post-rise Move")
+	if not plan.get("valid", false):
+		return
+	var after: Dictionary = rules.apply_plan(staged, plan)
+	_check(after == plan.result and Board.entity(after, id).position == destination,
+		"Committed Move puts the Risen Soldier at the actual destination")
+	var cues: Array = Cues.build(staged, after, plan.events, true)
+	var moves := _clips(cues, id, "move")
+	_check(moves.size() == 1, "Post-rise Move selects one Risen Soldier move clip")
+	var clip = art.clip_for("road_bell_soldier", "move")
+	_check(clip != null, "Risen Soldier move clip is packaged")
+	if clip != null:
+		_check(15 in clip.source_frames and is_equal_approx(clip.time_at_source_frame(15), 583.0),
+			"Risen Move final plant is source frame 15 at 583 ms")
+	if moves.size() != 1 or clip == null:
+		return
+	var cue: Dictionary = moves[0]
+	var motions: Array = cue.get("motions", [])
+	_check(cue.get("cast_key") == "road_bell_soldier" and cue.get("impact_frame") == 15 \
+		and cue.get("source_cell") == source and cue.get("actor_cell") == destination,
+		"Move cue carries the actual route and F15 arrival marker")
+	_check(motions.size() == 1 and motions[0].get("unit_id") == id \
+		and motions[0].get("from") == source and motions[0].get("to") == destination \
+		and motions[0].get("before_impact", false),
+		"Move retains one ordinary translation between the real cells")
+	var playback := Playback.new()
+	playback.enqueue([cue], art)
+	var entries: Array = playback.get("_entries")
+	var queued_motions: Array = playback.get("_motions")
+	_check(entries.size() == 1 and queued_motions.size() == 1,
+		"Move schedules one performer clip and one translation")
+	if entries.size() != 1 or queued_motions.size() != 1:
+		return
+	_check(entries[0].clip == clip and is_equal_approx(entries[0].impact_ms, 583.0) \
+		and is_equal_approx(queued_motions[0].duration_ms, 583.0),
+		"Movement arrives at the F15 plant, not the earlier fallback duration")
+	playback.advance(582.0)
+	_check(playback.actor_cell(id, destination) == source \
+		and playback.movement_destination(id) == destination \
+		and playback.movement_fraction(id) > 0.0 and playback.movement_fraction(id) < 1.0,
+		"Risen Soldier is still translating just before the plant")
+	playback.advance(1.0)
+	_check(playback.actor_cell(id, source) == destination,
+		"Translation reaches the destination at 583 ms")
+	playback.advance(clip.total_ms + 1.0)
+	_check(playback.snapshot().is_empty() and not playback.has_settled_position(id),
+		"Move playback drains and releases its temporary settled position")
+	var resolved_cell: Vector2i = Board.entity(after, id).position
+	_check(playback.actor_cell(id, resolved_cell) == destination,
+		"After playback the actor uses the committed destination as its fallback")
+	_check(art.clip_for("road_bell_soldier", "ready") != null,
+		"Risen Soldier retains a packaged Ready clip after Move")
+	playback.clear()
+	_check(playback.snapshot().is_empty(), "Clearing completed Move leaves no queued action")
 
 
 func _check(value: bool, message: String) -> void:

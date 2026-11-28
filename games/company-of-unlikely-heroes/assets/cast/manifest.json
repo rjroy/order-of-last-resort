@@ -28439,7 +28439,7 @@
     },
     "road_bell_soldier": {
       "source": "art/models/road_bell_soldier/road_bell_soldier.blend",
-      "sha256": "574d4baa06fee6843bbc03839deaacf083e73f2ad9fe886b755882204d212618",
+      "sha256": "da85c013e5f6d48ad095003c329617f22f1ecd817fa02f27d767dc19e00ff6ec",
       "clips": {
         "ready": {
           "frames": [
@@ -28447,8 +28447,8 @@
               "source_frame": 1,
               "duration_ms": 250,
               "rect": [
-                612,
-                688,
+                1057,
+                904,
                 143,
                 214
               ]
@@ -28457,8 +28457,8 @@
               "source_frame": 7,
               "duration_ms": 167,
               "rect": [
-                755,
-                688,
+                1200,
+                904,
                 143,
                 214
               ]
@@ -28467,8 +28467,8 @@
               "source_frame": 11,
               "duration_ms": 166,
               "rect": [
-                898,
-                688,
+                0,
+                1120,
                 143,
                 214
               ]
@@ -28477,8 +28477,8 @@
               "source_frame": 15,
               "duration_ms": 125,
               "rect": [
-                1041,
-                688,
+                143,
+                1120,
                 143,
                 214
               ]
@@ -28487,8 +28487,8 @@
               "source_frame": 18,
               "duration_ms": 125,
               "rect": [
-                0,
-                906,
+                286,
+                1120,
                 143,
                 214
               ]
@@ -28497,8 +28497,8 @@
               "source_frame": 21,
               "duration_ms": 125,
               "rect": [
-                1041,
-                688,
+                143,
+                1120,
                 143,
                 214
               ]
@@ -28507,8 +28507,8 @@
               "source_frame": 24,
               "duration_ms": 209,
               "rect": [
-                0,
-                906,
+                286,
+                1120,
                 143,
                 214
               ]
@@ -28517,8 +28517,8 @@
               "source_frame": 29,
               "duration_ms": 166,
               "rect": [
-                143,
-                906,
+                429,
+                1120,
                 143,
                 214
               ]
@@ -28527,8 +28527,8 @@
               "source_frame": 33,
               "duration_ms": 500,
               "rect": [
-                612,
-                688,
+                1057,
+                904,
                 143,
                 214
               ]
@@ -28548,8 +28548,8 @@
               "source_frame": 1,
               "duration_ms": 125,
               "rect": [
-                286,
-                906,
+                572,
+                1120,
                 127,
                 214
               ]
@@ -28558,8 +28558,8 @@
               "source_frame": 4,
               "duration_ms": 125,
               "rect": [
-                413,
-                906,
+                699,
+                1120,
                 127,
                 214
               ]
@@ -28568,8 +28568,8 @@
               "source_frame": 7,
               "duration_ms": 125,
               "rect": [
-                540,
-                906,
+                826,
+                1120,
                 127,
                 214
               ]
@@ -28578,8 +28578,8 @@
               "source_frame": 10,
               "duration_ms": 125,
               "rect": [
-                667,
-                906,
+                953,
+                1120,
                 127,
                 214
               ]
@@ -28588,8 +28588,8 @@
               "source_frame": 13,
               "duration_ms": 125,
               "rect": [
-                794,
-                906,
+                1080,
+                1120,
                 127,
                 214
               ]
@@ -28598,8 +28598,8 @@
               "source_frame": 16,
               "duration_ms": 167,
               "rect": [
-                921,
-                906,
+                1207,
+                1120,
                 127,
                 214
               ]
@@ -28608,8 +28608,8 @@
               "source_frame": 20,
               "duration_ms": 166,
               "rect": [
-                1048,
-                906,
+                0,
+                1334,
                 127,
                 214
               ]
@@ -28618,8 +28618,8 @@
               "source_frame": 24,
               "duration_ms": 167,
               "rect": [
-                0,
-                1120,
+                127,
+                1334,
                 127,
                 214
               ]
@@ -28628,8 +28628,8 @@
               "source_frame": 28,
               "duration_ms": 167,
               "rect": [
-                127,
-                1120,
+                254,
+                1334,
                 127,
                 214
               ]
@@ -28638,8 +28638,8 @@
               "source_frame": 32,
               "duration_ms": 166,
               "rect": [
-                254,
-                1120,
+                381,
+                1334,
                 127,
                 214
               ]
@@ -28648,8 +28648,8 @@
               "source_frame": 36,
               "duration_ms": 42,
               "rect": [
-                381,
-                1120,
+                508,
+                1334,
                 127,
                 214
               ]
@@ -28729,8 +28729,8 @@
               "source_frame": 20,
               "duration_ms": 125,
               "rect": [
+                1098,
                 0,
-                235,
                 183,
                 235
               ]
@@ -28739,7 +28739,7 @@
               "source_frame": 23,
               "duration_ms": 125,
               "rect": [
-                183,
+                0,
                 235,
                 183,
                 235
@@ -28749,7 +28749,7 @@
               "source_frame": 26,
               "duration_ms": 208,
               "rect": [
-                366,
+                183,
                 235,
                 183,
                 235
@@ -28759,7 +28759,7 @@
               "source_frame": 31,
               "duration_ms": 292,
               "rect": [
-                549,
+                366,
                 235,
                 183,
                 235
@@ -28769,7 +28769,7 @@
               "source_frame": 38,
               "duration_ms": 333,
               "rect": [
-                732,
+                549,
                 235,
                 183,
                 235
@@ -28779,7 +28779,7 @@
               "source_frame": 46,
               "duration_ms": 333,
               "rect": [
-                915,
+                732,
                 235,
                 183,
                 235
@@ -28800,8 +28800,8 @@
               "source_frame": 1,
               "duration_ms": 167,
               "rect": [
-                0,
-                470,
+                915,
+                235,
                 153,
                 218
               ]
@@ -28810,8 +28810,8 @@
               "source_frame": 5,
               "duration_ms": 125,
               "rect": [
-                153,
-                470,
+                1068,
+                235,
                 153,
                 218
               ]
@@ -28820,8 +28820,8 @@
               "source_frame": 8,
               "duration_ms": 83,
               "rect": [
-                306,
-                470,
+                1221,
+                235,
                 153,
                 218
               ]
@@ -28830,7 +28830,7 @@
               "source_frame": 10,
               "duration_ms": 83,
               "rect": [
-                459,
+                0,
                 470,
                 153,
                 218
@@ -28840,7 +28840,7 @@
               "source_frame": 12,
               "duration_ms": 42,
               "rect": [
-                612,
+                153,
                 470,
                 153,
                 218
@@ -28850,7 +28850,7 @@
               "source_frame": 13,
               "duration_ms": 83,
               "rect": [
-                765,
+                306,
                 470,
                 153,
                 218
@@ -28860,7 +28860,7 @@
               "source_frame": 15,
               "duration_ms": 125,
               "rect": [
-                918,
+                459,
                 470,
                 153,
                 218
@@ -28870,8 +28870,8 @@
               "source_frame": 18,
               "duration_ms": 125,
               "rect": [
-                0,
-                688,
+                612,
+                470,
                 153,
                 218
               ]
@@ -28880,8 +28880,8 @@
               "source_frame": 21,
               "duration_ms": 125,
               "rect": [
-                153,
-                688,
+                765,
+                470,
                 153,
                 218
               ]
@@ -28890,8 +28890,8 @@
               "source_frame": 24,
               "duration_ms": 167,
               "rect": [
-                306,
-                688,
+                918,
+                470,
                 153,
                 218
               ]
@@ -28900,8 +28900,8 @@
               "source_frame": 28,
               "duration_ms": 42,
               "rect": [
-                459,
-                688,
+                1071,
+                470,
                 153,
                 218
               ]
@@ -28913,6 +28913,187 @@
             197
           ],
           "action": "Skeleton | Grunt Strike",
+          "path": "res://assets/cast/road_bell_soldier.png"
+        },
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 42,
+              "rect": [
+                1224,
+                470,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 2,
+              "duration_ms": 41,
+              "rect": [
+                0,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 42,
+              "rect": [
+                151,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 42,
+              "rect": [
+                302,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 41,
+              "rect": [
+                453,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 42,
+              "rect": [
+                604,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 42,
+              "rect": [
+                755,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 41,
+              "rect": [
+                906,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 42,
+              "rect": [
+                1057,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 42,
+              "rect": [
+                1208,
+                688,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 41,
+              "rect": [
+                0,
+                904,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 42,
+              "rect": [
+                151,
+                904,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 42,
+              "rect": [
+                302,
+                904,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 41,
+              "rect": [
+                453,
+                904,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 84,
+              "rect": [
+                604,
+                904,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                755,
+                904,
+                151,
+                216
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 42,
+              "rect": [
+                906,
+                904,
+                151,
+                216
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            68,
+            193
+          ],
+          "action": "Skeleton | Rattle Step",
           "path": "res://assets/cast/road_bell_soldier.png"
         }
       }

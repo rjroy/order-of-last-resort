@@ -419,12 +419,12 @@
     "unfortunate_ritual": {
       "kind": "ritual_circles",
       "descriptors": [
-        "All three circles must have living occupants at the end of two rounds in a row. Enemies and summons count.",
-        "A Hookhand can spoil your placement. One empty circle at round's end resets the count."
+        "All three circles must have living occupants at the end of two rounds in a row. Enemies and summons count. Two goblins start east; more arrive every other round from round three, alternating west and east if the entries are clear.",
+        "Two goblins start east. From round three, two more attempt to enter every other round, alternating west and east; blocked entries are skipped. One empty circle at round's end resets the count."
       ],
       "destination_descriptors": [
-        "Three ritual circles need living occupants. Keep all three filled at the close of two rounds running.",
-        "The circles make no distinction between friend and foe. Use whoever is on hand to finish the ritual."
+        "Three ritual circles need living occupants. Keep all three filled at the close of two rounds running. Two goblins start east; more arrive every other round from round three, alternating west and east if the entries are clear.",
+        "The circles make no distinction between friend and foe. Two goblins start east, and two more attempt to enter every other round from round three, alternating west and east. Blocked entries are skipped."
       ]
     },
     "last_wagon": {

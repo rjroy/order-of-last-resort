@@ -539,7 +539,8 @@
       {
         "command": {
           "ability": "healer_heal",
-          "actor": "healer"
+          "actor": "healer",
+          "target": "knight"
         }
       },
       {
@@ -547,6 +548,13 @@
           "ability": "move",
           "actor": "knight",
           "target": "2,2"
+        }
+      },
+      {
+        "command": {
+          "ability": "move",
+          "actor": "knight",
+          "target": "3,2"
         }
       },
       {
@@ -563,7 +571,6 @@
           "target": "2,3"
         }
       },
-      {},
       {
         "command": {
           "actor": "healer",

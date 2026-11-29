@@ -54,17 +54,26 @@ static func prepare_next_round(state: Dictionary, events: Array) -> void:
 static func _admit_encounter_reinforcements(state: Dictionary, events: Array) -> void:
 	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
 	var waves: Dictionary = encounter.get("reinforcements", {})
-	if waves.is_empty() or state.round % int(waves.interval) != 0 \
+	if waves.is_empty():
+		return
+	var interval := int(waves.interval)
+	var start := int(waves.get("start_round", interval))
+	if state.round < start or (state.round - start) % interval != 0 \
 			or state.get("reinforcement_round", 0) == state.round:
 		return
 	state["reinforcement_round"] = state.round
+	var entries: Dictionary = waves.get("entries", {})
+	if waves.has("entry_cycle"):
+		var cycle: Array = waves.entry_cycle
+		var wave_index := int((state.round - start) / interval)
+		entries = cycle[wave_index % cycle.size()]
 	for template_id in waves.placements:
 		var placement: Dictionary = {}
 		for candidate in encounter.placements:
 			if candidate.id == template_id:
 				placement = candidate
 				break
-		var entry: Array = waves.get("entries", {}).get(template_id, placement.at)
+		var entry: Array = entries.get(template_id, placement.at)
 		var position := Vector2i(int(entry[0]), int(entry[1]))
 		if not Board.is_vacant(state, position):
 			continue
@@ -121,7 +130,10 @@ static func failure(state: Dictionary) -> String:
 				return "The giant wakes: noise reached %d, above the limit of %d." % [
 					objective.noise, objective.threshold]
 		"ritual":
-			if not RitualCapacity.has_enough_occupants(state, objective.circles.size()):
+			# Future recurring arrivals may restore capacity, even if an entry is blocked now.
+			var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
+			if encounter.get("reinforcements", {}).is_empty() \
+					and not RitualCapacity.has_enough_occupants(state, objective.circles.size()):
 				return "The ritual fails: there are not enough characters left to occupy every circle."
 		"sabotaged_bridge":
 			if not _crossing_possible(state):

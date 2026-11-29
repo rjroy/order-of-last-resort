@@ -1261,6 +1261,8 @@ class Validator:
 		if encounter.has("reinforcements"):
 			var waves := _dictionary(encounter.reinforcements, path + ".reinforcements")
 			_integer(waves.get("interval"), path + ".reinforcements.interval", 2)
+			if waves.has("start_round"):
+				_integer(waves.start_round, path + ".reinforcements.start_round", 2)
 			var templates := _id_list(waves.get("placements"), path + ".reinforcements.placements")
 			if templates.is_empty():
 				_error(path + ".reinforcements.placements", "expected at least one character placement")
@@ -1272,6 +1274,8 @@ class Validator:
 				if not found:
 					_error(path + ".reinforcements.placements", "unknown character placement '%s'" % template_id)
 			if waves.has("entries"):
+				if waves.has("entry_cycle"):
+					_error(path + ".reinforcements", "entries and entry_cycle cannot both be specified")
 				var entries := _dictionary(waves.entries, path + ".reinforcements.entries")
 				for template_id in entries:
 					var entry_path := path + ".reinforcements.entries." + str(template_id)
@@ -1280,6 +1284,29 @@ class Validator:
 					var at: Variant = _board_position(entries[template_id], board, entry_path)
 					if at != null and _blocked(terrain.get(at, board.get("default_tile"))):
 						_error(entry_path, "entry is on impassable terrain")
+			if waves.has("entry_cycle"):
+				var cycle_path := path + ".reinforcements.entry_cycle"
+				var cycle := _array(waves.entry_cycle, cycle_path)
+				if cycle.is_empty():
+					_error(cycle_path, "expected at least one entry map")
+				for i in cycle.size():
+					var map_path := "%s[%d]" % [cycle_path, i]
+					var entries := _dictionary(cycle[i], map_path)
+					var seen: Dictionary = {}
+					for template_id in templates:
+						if not entries.has(template_id):
+							_error(map_path, "missing entry for reinforcement placement '%s'" % template_id)
+					for template_id in entries:
+						var entry_path := map_path + "." + str(template_id)
+						if template_id not in templates:
+							_error(entry_path, "entry must refer to a reinforcement placement")
+						var at: Variant = _board_position(entries[template_id], board, entry_path)
+						if at != null:
+							if _blocked(terrain.get(at, board.get("default_tile"))):
+								_error(entry_path, "entry is on impassable terrain")
+							if seen.has(at):
+								_error(entry_path, "entry overlaps another reinforcement entry")
+							seen[at] = true
 
 	func _check_starting_hp(hp: Variant, maximum: Variant, path: String) -> void:
 		if _is_integer(maximum, 1) and hp > maximum:

@@ -167,7 +167,7 @@ The groupings below identify missions by their former practice outings; they are
 | | Don't Wake the Giant (`dont_wake_the_giant`) | Reach G3 and finish the round at 6 noise or less. Moves and holds are silent; hero abilities add 2, performances 3, and enemy abilities 1. A round without hero noise reduces noise by 1 to a minimum of 0. A goblin enters G1 every third round if clear. |
 | | Hold the Line (`hold_the_line`) | Keep one hero standing through round 8. Goblins and Archers attack from both sides; Bruisers arrive in round 3, Archers and a War Drummer in round 5, and War Drummers in round 7. Blocked entries wait. You do not have to defeat the attackers. |
 | **Rival Claims** (`rival_claims`) | The Last One Standing (`last_one_standing`) | Kill order matters: surviving Bandits gain damage, movement, or damage reduction, depending on which Bandit remains. |
-| | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap at round's end resets progress. |
+| | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap resets progress. Two goblins start east; two more attempt to enter every other round from round 3, alternating west and east. Blocked entries are skipped. |
 | | The Mirror Company (`mirror_company`) | Watch the rival Knight's pushes and the Wizard's nearest-target blast. Decide when to go after their Healer. |
 
 #### Launch a standalone mission

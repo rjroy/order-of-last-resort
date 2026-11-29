@@ -125,6 +125,14 @@ var _ink: Ink
 var _title: Label
 var _round: Label
 var _objective: Label
+var _objective_headline := ""
+var _objective_details := ""
+var _objective_read: Button
+var _objective_modal: ForfeitDialog
+var _objective_panel: PanelContainer
+var _objective_scroll: ScrollContainer
+var _objective_copy: Label
+var _objective_close: Button
 var _options: MenuButton
 var _sound_volume_dialog: AcceptDialog
 var _volume_controls
@@ -274,6 +282,11 @@ func render(view: Dictionary) -> void:
 	if not status.is_empty():
 		_objective.text += ("   ·   " if not objective.is_empty() else "") + status
 	_objective.tooltip_text = view.get("objective_details", _objective.text) if active else _objective.text
+	_objective_headline = objective
+	_objective_details = str(view.get("objective_details", _objective.text)) if active else _objective.text
+	if is_instance_valid(_objective_copy):
+		_objective_copy.text = _objective_details
+	_layout_header()
 	var command: String = view.get("command_summary", "")
 	if command.is_empty():
 		command = "Standing orders only" if active else _victory_summary() if outcome == "victory" else "Mission failed"
@@ -330,7 +343,8 @@ func is_forfeit_confirmation_open() -> bool:
 
 
 func battle_controls_blocked() -> bool:
-	return _help_covered or is_forfeit_confirmation_open() or _upgrade_dialog.visible or _sound_volume_dialog.visible
+	return _help_covered or is_forfeit_confirmation_open() or is_objective_reader_open() \
+		or _upgrade_dialog.visible or _sound_volume_dialog.visible
 
 
 func set_display_options(grid_shown: bool, nameplates_shown: bool, grid_labels_shown: bool,
@@ -446,6 +460,7 @@ func _build() -> void:
 	_build_target_choices()
 	_build_leaf()
 	_build_forfeit_confirmation()
+	_build_objective_reader()
 
 
 func _build_header() -> void:
@@ -458,6 +473,16 @@ func _build_header() -> void:
 	_header.add_child(_round)
 	_objective = _label("", 15, PARCHMENT)
 	_header.add_child(_objective)
+	_objective_read = _button("ReadObjective", "Read objective")
+	_objective_read.accessibility_name = "Read full mission objective"
+	_objective_read.custom_minimum_size.y = 24
+	_objective_read.add_theme_font_size_override("font_size", 14)
+	for state in ["normal", "hover", "pressed"]:
+		var fill := Color("#53402a") if state == "hover" else Color("#37271c")
+		_objective_read.add_theme_stylebox_override(state, _surface(fill, Color("#ad8858"), 5, 1))
+	_objective_read.add_theme_stylebox_override("focus", _focus_outline(PARCHMENT, 1.0))
+	_header.add_child(_objective_read)
+	_objective_read.pressed.connect(_open_objective_reader)
 	_help_utility_slot = Control.new()
 	_help_utility_slot.name = "HelpUtilitySlot"
 	_help_utility_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -526,7 +551,7 @@ func _build_header() -> void:
 	_upgrade_entries.add_theme_constant_override("separation", 8)
 	scroll.add_child(_upgrade_entries)
 	_upgrades.pressed.connect(func() -> void:
-		if _help_covered or is_forfeit_confirmation_open():
+		if _help_covered or is_forfeit_confirmation_open() or is_objective_reader_open():
 			return
 		_upgrade_dialog.popup_centered(Vector2i(540, 310))
 		scroll.grab_focus())
@@ -652,6 +677,67 @@ func _build_forfeit_confirmation() -> void:
 	_forfeit_modal.hide()
 
 
+func _build_objective_reader() -> void:
+	_objective_modal = ForfeitDialog.new()
+	_objective_modal.name = "ObjectiveReader"
+	_objective_modal.accessibility_name = "Mission objective"
+	_objective_modal.color = Color.TRANSPARENT
+	_objective_modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_objective_modal.mouse_force_pass_scroll_events = false
+	_objective_modal.z_index = 20
+	add_child(_objective_modal)
+	_objective_modal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_objective_panel = Prep.mount(_objective_modal, false, false, true, Color("#fae7c2"), 18, 16)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	_objective_panel.add_child(content)
+	var heading := _label("Mission objective", 22, PAPER_INK, true)
+	content.add_child(heading)
+	_objective_scroll = ScrollContainer.new()
+	_objective_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_objective_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_objective_scroll.focus_mode = Control.FOCUS_ALL
+	_objective_scroll.accessibility_name = "Full mission objective"
+	content.add_child(_objective_scroll)
+	_objective_copy = _label("", 18, PAPER_INK)
+	_objective_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_copy.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_objective_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_objective_scroll.add_child(_objective_copy)
+	_objective_close = _button("CloseObjective", "Close")
+	_objective_close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	content.add_child(_objective_close)
+	_objective_close.pressed.connect(_close_objective_reader)
+	_objective_close.focus_next = _objective_close.get_path_to(_objective_scroll)
+	_objective_close.focus_previous = _objective_close.focus_next
+	_objective_scroll.focus_next = _objective_scroll.get_path_to(_objective_close)
+	_objective_scroll.focus_previous = _objective_scroll.focus_next
+	_objective_modal.hide()
+
+
+func is_objective_reader_open() -> bool:
+	return is_instance_valid(_objective_modal) and _objective_modal.is_visible_in_tree()
+
+
+func _open_objective_reader() -> void:
+	if battle_controls_blocked() or not _objective_read.is_visible_in_tree():
+		return
+	_objective_copy.text = _objective_details
+	_objective_scroll.scroll_vertical = 0
+	_objective_modal.show()
+	_surface_root.set_inert(true)
+	_objective_close.grab_focus()
+
+
+func _close_objective_reader() -> void:
+	if _help_covered or not is_objective_reader_open():
+		return
+	_objective_modal.hide()
+	_surface_root.set_inert(false)
+	if _objective_read.is_visible_in_tree():
+		_objective_read.grab_focus()
+
+
 func _style_forfeit_choice(button: Button, fill: Color, hover: Color, pressed: Color, edge: Color) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.custom_minimum_size.y = 57
@@ -664,7 +750,8 @@ func _style_forfeit_choice(button: Button, fill: Color, hover: Color, pressed: C
 
 
 func _open_forfeit_confirmation() -> void:
-	if _help_covered or not _forfeit.is_visible_in_tree() or is_forfeit_confirmation_open():
+	if _help_covered or not _forfeit.is_visible_in_tree() or is_forfeit_confirmation_open() \
+			or is_objective_reader_open():
 		return
 	_forfeit_copy.text = "This mission will count as a defeat."
 	if not _restart.visible:
@@ -709,7 +796,7 @@ func _request_battle_action(intent: Signal, source: BaseButton) -> void:
 
 
 func _queue_display_option(option: int) -> void:
-	if _help_covered:
+	if battle_controls_blocked():
 		return
 	if option == HELP_MENU_ID:
 		help_from_popup_requested.emit(_options)
@@ -740,7 +827,7 @@ func _build_sound_volume_dialog() -> void:
 
 
 func _open_sound_volume() -> void:
-	if not _help_covered and not is_forfeit_confirmation_open():
+	if not _help_covered and not is_forfeit_confirmation_open() and not is_objective_reader_open():
 		_volume_controls.refresh()
 		_sound_volume_dialog.popup_centered()
 		_volume_controls.focus_master()
@@ -1108,11 +1195,12 @@ func _toggle_leaf(section: String) -> void:
 	if _help_covered or _upgrade_dialog.visible or _sound_volume_dialog.visible:
 		return
 	var was_forecast := _expanded == "forecast"
-	if not is_forfeit_confirmation_open():
+	var modal_open := is_forfeit_confirmation_open() or is_objective_reader_open()
+	if not modal_open:
 		_expanded = "" if _expanded == section else section
 	_orders.set_pressed_no_signal(_expanded == "orders")
 	_forecast.set_pressed_no_signal(_expanded == "forecast")
-	if is_forfeit_confirmation_open():
+	if modal_open:
 		return
 	_leaf_heading.text = "Standing orders" if _expanded == "orders" else (
 		"Round forecast" if _forecast.text == "Forecast" else "Round result")
@@ -1150,6 +1238,9 @@ func mount_practice_controls(controls: Control) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_objective_reader_open():
+		_objective_reader_input(event)
+		return
 	if is_forfeit_confirmation_open():
 		_forfeit_input(event)
 		return
@@ -1170,6 +1261,42 @@ func _input(event: InputEvent) -> void:
 			_toggle_leaf(_expanded)
 			source.grab_focus()
 			get_viewport().set_input_as_handled()
+
+
+func _objective_reader_input(event: InputEvent) -> void:
+	if _is_help_key(event):
+		get_viewport().set_input_as_handled()
+		help_shortcut_requested.emit()
+		return
+	if not (event is InputEventKey or event is InputEventAction
+			or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	if event.is_action("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if event.is_action_pressed("ui_cancel"):
+			_close_objective_reader()
+		return
+	if event is InputEventKey and event.pressed:
+		var line := _objective_copy.get_line_height() + _objective_copy.get_theme_constant("line_spacing")
+		var page := int(_objective_scroll.size.y)
+		match event.keycode:
+			KEY_UP: _objective_scroll.scroll_vertical -= line
+			KEY_DOWN: _objective_scroll.scroll_vertical += line
+			KEY_PAGEUP: _objective_scroll.scroll_vertical -= page
+			KEY_PAGEDOWN: _objective_scroll.scroll_vertical += page
+			KEY_HOME: _objective_scroll.scroll_vertical = 0
+			KEY_END: _objective_scroll.scroll_vertical = int(_objective_scroll.get_v_scroll_bar().max_value)
+			_: pass
+		if event.keycode in [KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN, KEY_HOME, KEY_END]:
+			get_viewport().set_input_as_handled()
+			return
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != _objective_close and focused != _objective_scroll:
+		_objective_close.grab_focus()
+	for action in ["ui_accept", "ui_focus_next", "ui_focus_prev", "ui_left", "ui_right", "ui_up", "ui_down"]:
+		if event.is_action(action) and not event.is_echo():
+			return
+	get_viewport().set_input_as_handled()
 
 
 func _forfeit_input(event: InputEvent) -> void:
@@ -1676,6 +1803,11 @@ func _layout_page() -> void:
 	_footer.position = Vector2(margin, footer_top)
 	_footer.size = Vector2(content_width, FOOTER_HEIGHT)
 	_forfeit_panel.custom_minimum_size.x = minf(FORFEIT_LEAF_WIDTH, content_width)
+	if is_instance_valid(_objective_panel):
+		var reader_size := Vector2(minf(480.0, maxf(1.0, size.x - 48.0)),
+			minf(300.0, maxf(1.0, size.y - 48.0)))
+		_objective_panel.size = reader_size
+		_objective_panel.position = (size - reader_size) * 0.5
 	_place_target_choices()
 	_book.queue_redraw()
 
@@ -1723,7 +1855,15 @@ func _layout_header() -> void:
 	_round.position = Vector2(0, 39.0)
 	_round.size = Vector2(round_width, 22.0)
 	_objective.position = Vector2(round_width + 4.0, 41.0)
-	_objective.size = Vector2(maxf(0.0, text_edge - _objective.position.x), 24.0)
+	var slot_width := maxf(0.0, text_edge - _objective.position.x)
+	var text_width := _objective.get_theme_font("font").get_string_size(
+		_objective.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _objective.get_theme_font_size("font_size")).x
+	var omitted := not _objective_details.is_empty() and not _objective_headline.contains(_objective_details)
+	_objective_read.visible = omitted or text_width > slot_width
+	var read_width := _objective_read.get_combined_minimum_size().x if _objective_read.visible else 0.0
+	_objective.size = Vector2(slot_width, 24.0)
+	_objective_read.position = Vector2(maxf(text_edge, width - read_width), 52.0)
+	_objective_read.size = Vector2(read_width, 24.0)
 
 
 func _draw_book(canvas: Control) -> void:

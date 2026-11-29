@@ -81,7 +81,248 @@ func _run() -> void:
 	await _launch(PackedStringArray(["--mission=goblin_mob"]))
 	_check(scene.current_screen() == "battle" and scene.get("_storybook_page") != null,
 		"Other stock boards also launch in the storybook")
+	await _check_compact_goblin_headline()
+	await _check_objective_reveal()
 	_finish()
+
+
+func _check_compact_goblin_headline() -> void:
+	viewport.size = Vector2i(960, 615)
+	await process_frame
+	await process_frame
+	var page: Control = scene.get("_storybook_page")
+	var objective: Label = page.get("_objective")
+	var state: Dictionary = scene.battle_snapshot()
+	var details := str(rules.mission_definition(state).objective.text)
+	var end := details.find(". ")
+	var headline := details.substr(0, end + 1) if end >= 0 else details
+	var font := objective.get_theme_font("font")
+	var font_size := objective.get_theme_font_size("font_size")
+	_check(objective.is_visible_in_tree() and objective.text.begins_with(headline)
+		and font.get_string_size(headline + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= objective.size.x,
+		"Goblin Mob compact header keeps its previously fitting authored headline readable")
+
+
+func _check_objective_reveal() -> void:
+	await _launch(PackedStringArray(["--mission=shield_wall"]))
+	var short_page: Control = scene.get("_storybook_page")
+	var short_objective: Label = short_page.get("_objective")
+	var short_state: Dictionary = scene.battle_snapshot()
+	var short_details := str(rules.mission_definition(short_state).objective.text)
+	var sentence_end := short_details.find(". ")
+	var short_headline := short_details.substr(0, sentence_end + 1) if sentence_end >= 0 else short_details
+	for size in [Vector2i(1280, 820), Vector2i(960, 615)]:
+		viewport.size = size
+		await process_frame
+		await process_frame
+		var font := short_objective.get_theme_font("font")
+		var font_size := short_objective.get_theme_font_size("font_size")
+		# The live status follows the headline and can itself overflow at compact size.
+		_check(short_objective.is_visible_in_tree() and short_objective.text.begins_with(short_headline)
+			and font.get_string_size(short_headline, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+				<= short_objective.size.x,
+			"Short stock objective headline remains readable at %s" % size)
+	await _launch(PackedStringArray(["--mission=scree_run"]))
+	var page: Control = scene.get("_storybook_page")
+	var state: Dictionary = scene.battle_snapshot()
+	var details := str(rules.mission_definition(state).objective.text).format(
+		{"deadline": rules.deadline(state)})
+	var objective: Label = page.get("_objective")
+	board = scene.find_child("BridgeBoard", true, false) as Control
+	var knight := {}
+	for unit in state.units:
+		if unit.id == "knight":
+			knight = unit
+	var targets: Array = rules.targets(state, "knight", "move")
+	_check(board != null and not knight.is_empty() and not targets.is_empty(),
+		"Scree Run has a board and a legal Knight move for the draft fixture")
+	if board == null or knight.is_empty() or targets.is_empty():
+		return
+	await _click_cell(knight.position)
+	await _click_cell(targets[0].position)
+	_check(not (scene.get("_planned_state") as Dictionary).get("overrides", {}).is_empty(),
+		"Scree Run has a staged draft before objective interaction")
+	_check(details.length() > objective.text.length() and details.contains("rockfall"),
+		"Scree Run has authored mission details omitted from its header")
+	for size in [Vector2i(1280, 820), Vector2i(960, 615)]:
+		viewport.size = size
+		await process_frame
+		await process_frame
+		var label := "Scree objective at %s" % size
+		_check(objective.is_visible_in_tree()
+			and objective.autowrap_mode == TextServer.AUTOWRAP_OFF
+			and objective.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS
+			and objective.get_line_count() == 1,
+			label + ": header remains a single ellipsized line")
+		var trigger := _objective_trigger(page)
+		_check(trigger != null, label + ": omitted details have a visible focusable objective control")
+		if trigger == null:
+			continue
+		var before: Dictionary = scene.battle_snapshot().duplicate(true)
+		var actor: String = scene.get("_actor_id")
+		var aimed: String = scene.get("_aimed_ability_id")
+		var planned: Dictionary = (scene.get("_planned_state") as Dictionary).duplicate(true)
+		var forfeit := scene.find_child("Forfeit", true, false) as BaseButton
+		var forecast := scene.find_child("ForecastDetails", true, false) as BaseButton
+		var leaf := scene.find_child("ExtraDetails", true, false) as Control
+		_check(forfeit != null and forfeit.is_visible_in_tree() and not forfeit.disabled
+			and forecast != null and forecast.is_visible_in_tree() and not forecast.disabled and leaf != null,
+			label + ": Forfeit and Forecast are available before opening the reader")
+		var section: String = page.get("_expanded")
+		var leaf_visible := leaf.is_visible_in_tree() if leaf != null else false
+		trigger.grab_focus()
+		_check(trigger.has_focus(), label + ": reveal can receive keyboard focus")
+		await _objective_key(KEY_ENTER)
+		var full := _visible_objective_text(scene, details)
+		_check(full != null, label + ": Enter reveals the exact complete authored objective")
+		if full is Label:
+			var text := full as Label
+			_check(text.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING
+				and text.get_line_count() > 1 and text.get_visible_line_count() == text.get_line_count(),
+				label + ": full objective wraps without clipped lines or ellipsis")
+		elif full is RichTextLabel:
+			var text := full as RichTextLabel
+			_check(text.get_line_count() > 1 and text.get_visible_line_count() == text.get_line_count(),
+				label + ": full objective wraps without clipped lines")
+		# Accessibility callbacks can emit pressed directly, bypassing the input scrim.
+		if full != null and forecast != null and leaf != null:
+			forecast.pressed.emit()
+			await process_frame
+			_check(page.get("_expanded") == section and leaf.is_visible_in_tree() == leaf_visible
+				and _visible_objective_text(scene, details) != null
+				and scene.get("_planned_state") == planned,
+				label + ": stale Forecast activation cannot change the leaf or dismiss the reader")
+		if full != null and size == Vector2i(1280, 820):
+			await _check_stale_volume(details, label)
+		if full != null and forfeit != null:
+			forfeit.pressed.emit()
+			await process_frame
+			_check(not page.is_forfeit_confirmation_open()
+				and _visible_objective_text(scene, details) != null
+				and scene.get("_planned_state") == planned and scene.battle_snapshot() == before,
+				label + ": stale Forfeit activation cannot open confirmation or disturb the draft")
+		await _objective_key(KEY_ESCAPE)
+		_check(_visible_objective_text(scene, details) == null,
+			label + ": Escape closes the full objective")
+		_check(scene.battle_snapshot() == before and scene.get("_actor_id") == actor
+			and scene.get("_aimed_ability_id") == aimed and scene.get("_planned_state") == planned,
+			label + ": opening and closing does not alter battle or command selection")
+		await _click(trigger.get_global_rect().get_center())
+		_check(_visible_objective_text(scene, details) != null,
+			label + ": mouse activation also reveals the full objective")
+		await _objective_key(KEY_ESCAPE)
+		_check(scene.battle_snapshot() == before and scene.get("_actor_id") == actor
+			and scene.get("_aimed_ability_id") == aimed and scene.get("_planned_state") == planned,
+			label + ": pointer activation does not affect battle or selection")
+	await _check_long_objective_scroll(page, details)
+
+
+func _check_stale_volume(details: String, label: String) -> void:
+	var options := scene.find_child("Options", true, false) as MenuButton
+	var dialog := scene.find_child("SoundEffectsDialog", true, false) as AcceptDialog
+	_check(options != null and dialog != null, label + ": battle Options and volume dialog exist")
+	if options == null or dialog == null:
+		return
+	var popup := options.get_popup()
+	var volume_id := -1
+	for index in popup.item_count:
+		if popup.get_item_text(index) == "Volume…":
+			volume_id = popup.get_item_id(index)
+	_check(volume_id >= 0 and not dialog.visible, label + ": Volume menu item starts closed")
+	if volume_id < 0:
+		return
+	var focus_before := viewport.gui_get_focus_owner()
+	popup.id_pressed.emit(volume_id)
+	await process_frame
+	await process_frame
+	_check(not dialog.visible and _visible_objective_text(scene, details) != null
+		and viewport.gui_get_focus_owner() == focus_before,
+		label + ": stale Options Volume activation cannot open a sibling dialog or steal reader focus")
+	# Restore the fixture after a failing implementation so later assertions stay independent.
+	if dialog.visible:
+		dialog.hide()
+		if is_instance_valid(focus_before):
+			focus_before.grab_focus()
+
+
+func _check_long_objective_scroll(page: Control, stock_details: String) -> void:
+	# A deterministic long authored-style view exercises overflow independently of
+	# current mission tuning or a particular reader panel's height.
+	var long_details := (stock_details + "\n\n").repeat(12).strip_edges()
+	page.render({"title": "Scree Run", "objective": "Defeat every opponent.",
+		"objective_details": long_details})
+	await process_frame
+	var trigger := _objective_trigger(page)
+	_check(trigger != null, "Long objective offers a reader")
+	if trigger == null:
+		return
+	trigger.grab_focus()
+	await _objective_key(KEY_ENTER)
+	var text := _visible_objective_text(scene, long_details)
+	_check(text != null, "Long reader contains the exact complete objective")
+	if text == null:
+		return
+	var parent := text.get_parent()
+	while parent != null and not parent is ScrollContainer:
+		parent = parent.get_parent()
+	var scroll := parent as ScrollContainer
+	_check(scroll != null, "Long reader has a scrollable text region")
+	if scroll == null:
+		return
+	await process_frame
+	var bar := scroll.get_v_scroll_bar()
+	var bottom := int(ceilf(bar.max_value - bar.page))
+	_check(bottom > 0, "Long objective actually overflows the reader")
+	scroll.grab_focus()
+	_check(scroll.has_focus(), "Long objective scrolling region accepts keyboard focus")
+	await _objective_key(KEY_END)
+	for unused in range(80):
+		if scroll.scroll_vertical >= bottom:
+			break
+		await _objective_key(KEY_DOWN)
+	_check(bottom > 0 and scroll.scroll_vertical >= bottom,
+		"Keyboard reaches the bottom of the long objective")
+	await _objective_key(KEY_ESCAPE)
+	_check(_visible_objective_text(scene, long_details) == null,
+		"Escape closes the long objective after keyboard scrolling")
+
+
+func _objective_trigger(node: Node) -> Control:
+	if node is BaseButton:
+		var button := node as BaseButton
+		if button.is_visible_in_tree() and not button.disabled and button.focus_mode != Control.FOCUS_NONE \
+				and "objective" in button.accessibility_name.to_lower():
+			return button
+	for child in node.get_children():
+		var found := _objective_trigger(child)
+		if found != null:
+			return found
+	return null
+
+
+func _visible_objective_text(node: Node, details: String) -> Control:
+	if node is Label:
+		var label := node as Label
+		if label.is_visible_in_tree() and label.text == details:
+			return label
+	elif node is RichTextLabel:
+		var text := node as RichTextLabel
+		if text.is_visible_in_tree() and text.text == details:
+			return text
+	for child in node.get_children():
+		var found := _visible_objective_text(child, details)
+		if found != null:
+			return found
+	return null
+
+
+func _objective_key(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = pressed
+		viewport.push_input(event, true)
+		await process_frame
 
 
 func _check_rendered_surround(scenery: TextureRect) -> void:

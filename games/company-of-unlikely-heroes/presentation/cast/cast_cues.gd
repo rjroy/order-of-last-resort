@@ -162,7 +162,8 @@ static func held_clip_for(state: Dictionary, owner: Dictionary, presentation: Di
 	return ""
 
 
-static func build(before: Dictionary, after: Dictionary, events: Array, include_silent := false) -> Array:
+static func build(before: Dictionary, after: Dictionary, events: Array, include_silent := false,
+		board_beats: Dictionary = {}) -> Array:
 	if events.is_empty():
 		return []
 	var positions := {}
@@ -192,6 +193,7 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 	var fall_cues := {}
 	var index := 0
 	var next_action := {}
+	var rockfall_strike_cue := -1
 	while index < events.size():
 		var echo := not next_action.is_empty()
 		var action: Dictionary = next_action if echo else events[index].get("resolved_action", {})
@@ -217,15 +219,27 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 						"cell": positions.get(affected), "event_index": index, "status_id": expiration.status_id,
 						"timing": expiration.timing, "removed": true}]}})
 		var loose_event: Dictionary = events[index]
+		if board_beats.has(index):
+			var board_effect: Dictionary = board_beats[index]
+			if board_effect.kind == "side_road_rockfall":
+				rockfall_strike_cue = cues.size()
+			cues.append({"unit_id": "", "presentation_boundary": true, "board_boundary": true,
+				"performance": _effect_performance("", "", board_effect, "boundary")})
 		var follows_fall: bool = loose_event.get("type") == "heal" \
 			and fall_cues.has(loose_event.get("source_id", loose_event.get("unit_id", "")))
 		var lethal_boundary := -1
+		var rockfall_hit_cue := -1
 		if action.is_empty() and include_silent and not follows_fall and loose_event.get("type") in ["damage", "heal"]:
 			var hp := _hp_effect(events[index], index, positions, health)
 			if not hp.is_empty():
 				var source: String = hp.source_id
 				var projection := _project_hp(after, actors.get(source, {}), source, hp, "boundary")
 				projection["presentation_boundary"] = true
+				if rockfall_strike_cue >= 0 and source.is_empty() and loose_event.get("damage_cause") == "rockfall":
+					# Each direct hit projects at the one strike, not after another victim's reaction.
+					projection["board_boundary"] = true
+					projection["after_cue"] = rockfall_strike_cue
+					rockfall_hit_cue = cues.size()
 				if hp.kind == "damage" and int(hp.get("hp_before", 0)) > 0 and hp.get("hp_after") == 0:
 					lethal_boundary = cues.size()
 				cues.append(projection)
@@ -623,6 +637,8 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				reaction.erase("after_reaction")
 			elif parent_index >= 0:
 				reaction["after_cue"] = parent_index
+			elif rockfall_hit_cue >= 0:
+				reaction["after_cue"] = rockfall_hit_cue
 			if reaction.has("after_movement"):
 				var mover: String = reaction.get("unit_id", "")
 				var movement: int = last_shift.get(mover, -1)

@@ -3,6 +3,7 @@ extends Control
 const Rules = preload("res://rules/rules.gd")
 const Board = preload("res://rules/board.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
+const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
 const BattleCues = preload("res://presentation/battle/battle_cues.gd")
 const BattleDisplayPreferences = preload("res://presentation/settings/battle_display_preferences.gd")
@@ -1935,7 +1936,8 @@ func _commit() -> void:
 	if committed == _planned_state:
 		return
 	_last_events = _plan.events.duplicate(true)
-	var cues := CastCues.build(_state, committed, _last_events, true)
+	var board_beats := SideRoadArt.committed_beats(_state, _last_events) if _uses_builtin_catalog else {}
+	var cues := CastCues.build(_state, committed, _last_events, true, board_beats)
 	var handoff_corpses := {}
 	for event: Dictionary in _last_events:
 		if event.type == "play_dead":
@@ -2286,6 +2288,7 @@ func _corpse_figure(id: String, cell: Vector2i) -> Dictionary:
 func _refresh_board() -> void:
 	_painted_cells = _terrain()
 	var story_art := DragonTacticalArt.build(_state, _plan) if _uses_builtin_catalog else {}
+	var side_road_art := SideRoadArt.build(_state, _plan) if _uses_builtin_catalog else {}
 	var physical_door: Dictionary = story_art.get("door", {})
 	var units: Array = []
 	var playback_cues: Array = _board.action_playback_snapshot()
@@ -2450,9 +2453,10 @@ func _refresh_board() -> void:
 		if not threat_cells.is_empty():
 			overlay["threat"] = threat_cells.keys()
 		overlay["paths"] = paths
-	_board.set_render_state(_painted_cells, units, overlay, story_art)
+	_board.set_render_state(_painted_cells, units, overlay, story_art, side_road_art)
 	if _board_cues != null:
-		_board_cues.update_markers(_objective_markers, native_exit, story_art.get("suppressed_markers", []))
+		var suppressed: Array = story_art.get("suppressed_markers", []) + side_road_art.get("suppressed_markers", [])
+		_board_cues.update_markers(_objective_markers, native_exit, suppressed)
 	var ink := {}
 	if _board.has_focus() and _storybook_focus_cell is Vector2i:
 		ink["focus_cell"] = _storybook_focus_cell

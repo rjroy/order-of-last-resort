@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "logical_tile_px": [
+    96,
+    80
+  ],
+  "tile_texture_px": [
+    288,
+    240
+  ],
+  "state_aliases": {
+    "ford_pending": "ford_dry"
+  },
+  "art": {
+    "yard_sale_shield": {
+      "png": "yard_sale_shield.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        47,
+        45,
+        240,
+        219
+      ],
+      "source": "yard-sale-shield.png",
+      "source_sha256": "8dc93f7ba03e1018204d7ec1a82cdad7af081016ad59aaa9e6c8e3c770b0b60a",
+      "mission": "slayers_yard_sale",
+      "cells": [
+        "F3"
+      ],
+      "role": "decoration",
+      "sha256": "0fe20621b4a999ede6a111a7ebcfc2b160a2d20a2e5150eb8e0c77c1c4a9cc71",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "ford_dry": {
+      "png": "ford_dry.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        20,
+        4,
+        267,
+        236
+      ],
+      "source": "irrigation-ford.png",
+      "source_sha256": "5b4eba345e187b2ff39b67f1fa328001b13ce041f70aaa4af701de89a07e7d8b",
+      "mission": "ditch_right_of_way",
+      "cells": [
+        "D3"
+      ],
+      "role": "terrain_state",
+      "sha256": "330bb1ed91dd9d130a1aa31bfcb2cbbcee0ca93b4d4275326ea508bad5378005",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "ford_flooded": {
+      "png": "ford_flooded.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        20,
+        4,
+        267,
+        236
+      ],
+      "source": "irrigation-ford.png",
+      "source_sha256": "5b4eba345e187b2ff39b67f1fa328001b13ce041f70aaa4af701de89a07e7d8b",
+      "mission": "ditch_right_of_way",
+      "cells": [
+        "D3"
+      ],
+      "role": "terrain_state",
+      "sha256": "cdc8fba8181173c05223bfe5a8d62c2d15c10ef149a3f1a761c786435cb74346",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "roadside_grate": {
+      "png": "roadside_grate.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        55,
+        116,
+        230,
+        208
+      ],
+      "source": "roadside-grate-steam.png",
+      "source_sha256": "3dde79184270be29bf75a3249725d2b0c7b366d3980086656d6e144ae2d6876b",
+      "mission": "knock_before_opening",
+      "cells": [
+        "G1",
+        "G5"
+      ],
+      "role": "terrain_decoration",
+      "sha256": "fe66ef79326a9fd7e89b6e5589b1b44acf030ee96a3d389d28619e6a823e4e0b",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "roadside_early_puff": {
+      "png": "roadside_early_puff.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        126,
+        98,
+        159,
+        149
+      ],
+      "source": "roadside-grate-steam.png",
+      "source_sha256": "3dde79184270be29bf75a3249725d2b0c7b366d3980086656d6e144ae2d6876b",
+      "mission": "knock_before_opening",
+      "cells": [
+        "G1",
+        "G5"
+      ],
+      "role": "scheduled_vapor",
+      "sha256": "574fefb5cd711437750713c5e1a889ce9da1fb5bb4c05c8ec6796b031682dae4",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "roadside_steam": {
+      "png": "roadside_steam.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        97,
+        55,
+        163,
+        148
+      ],
+      "source": "roadside-grate-steam.png",
+      "source_sha256": "3dde79184270be29bf75a3249725d2b0c7b366d3980086656d6e144ae2d6876b",
+      "mission": "knock_before_opening",
+      "cells": [
+        "G1",
+        "G5"
+      ],
+      "role": "scheduled_vapor",
+      "sha256": "a67c280762729a303096f7e465b9c3458e281e310dcdf64d582282187e77f44c",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "scree_shelf": {
+      "png": "scree_shelf.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        44,
+        84,
+        241,
+        169
+      ],
+      "source": "scree-shelf-strip.png",
+      "source_sha256": "c12a1e3555ca3325834cef4e64214918f57ea78b8687b505992c49742d74d8ff",
+      "mission": "scree_run",
+      "cells": [
+        "D2"
+      ],
+      "role": "terrain_decoration",
+      "sha256": "e08f4f545503b8882e40a40d08c2cbd6b00c9fe43db62ba4ed46609195ee4d09",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "scree_strip_edge": {
+      "png": "scree_strip_edge.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        75,
+        10,
+        211,
+        44
+      ],
+      "source": "scree-shelf-strip.png",
+      "source_sha256": "c12a1e3555ca3325834cef4e64214918f57ea78b8687b505992c49742d74d8ff",
+      "mission": "scree_run",
+      "cells": [
+        "C3",
+        "D3",
+        "E3"
+      ],
+      "role": "forecast_edge",
+      "sha256": "2d593aff910628e9620af4b3d56542fbac60b6a6fdbabe274cbdfac978f7d00d",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "rockfall_spray": {
+      "png": "rockfall_spray.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        99,
+        80,
+        220,
+        189
+      ],
+      "source": "rockfall-drawings.png",
+      "source_sha256": "0ade4094ece13dfb9a0fdbe2d324592d902a7224b24f51b88eed733c65ae7d7a",
+      "mission": "scree_run",
+      "cells": [
+        "C3",
+        "D3",
+        "E3"
+      ],
+      "role": "resolved_effect",
+      "sha256": "8a0c78d3fc88a8fbfcae41b24a6e2034e19c257cc2ecb8b38eacccb0f9532391",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "rockfall_fall": {
+      "png": "rockfall_fall.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        36,
+        21,
+        241,
+        217
+      ],
+      "source": "rockfall-drawings.png",
+      "source_sha256": "0ade4094ece13dfb9a0fdbe2d324592d902a7224b24f51b88eed733c65ae7d7a",
+      "mission": "scree_run",
+      "cells": [
+        "C3",
+        "D3",
+        "E3"
+      ],
+      "role": "resolved_effect",
+      "sha256": "010a4d502f7b1cc2afc238bb219b367777d7dd1abc54d6c5e2e602354ffe5aa5",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "rockfall_settle": {
+      "png": "rockfall_settle.png",
+      "texture_px": [
+        288,
+        240
+      ],
+      "anchor_px": [
+        144,
+        120
+      ],
+      "alpha_bounds_px": [
+        63,
+        64,
+        212,
+        190
+      ],
+      "source": "rockfall-drawings.png",
+      "source_sha256": "0ade4094ece13dfb9a0fdbe2d324592d902a7224b24f51b88eed733c65ae7d7a",
+      "mission": "scree_run",
+      "cells": [
+        "C3",
+        "D3",
+        "E3"
+      ],
+      "role": "resolved_effect",
+      "sha256": "649d5df3cef1b13bcc70bdace03590c4143a350faacccc3c3b22aff520b53263",
+      "draw_size_logical": [
+        96,
+        80
+      ]
+    },
+    "enemy_order_mark": {
+      "png": "enemy_order_mark.png",
+      "texture_px": [
+        144,
+        40
+      ],
+      "anchor_px": [
+        72,
+        20
+      ],
+      "alpha_bounds_px": [
+        4,
+        4,
+        140,
+        36
+      ],
+      "source": "enemy-order-mark.png",
+      "source_sha256": "c3c11aaf85042ba781f722f63d3adddf2f0d076ac9f1ea5594cb3b8275d67794",
+      "mission": "make_an_example",
+      "cells": [],
+      "role": "one_nominated_hero",
+      "sha256": "f8cd488b9719a04c8133cbbb0902565551346e52bca5814e3e5f1b59a757cd2c",
+      "minimum_screen_width": 22
+    }
+  }
+}

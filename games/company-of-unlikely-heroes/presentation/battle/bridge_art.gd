@@ -14,6 +14,7 @@ const CastPlayback := preload("res://presentation/cast/cast_playback.gd")
 const FittedCastBindings := preload("res://presentation/cast/fitted_cast_bindings.gd")
 const BoardPainting := preload("res://presentation/battle/board_painting.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
+const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
 
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
@@ -67,6 +68,8 @@ var _cells: Dictionary = {}
 var _units: Array = []
 var _overlay: Dictionary = {}
 var _story_art: Dictionary = {}
+var _side_road_art: Dictionary = {}
+var _side_road_fall: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
 var _painting: BoardPainting.Plate
@@ -237,11 +240,13 @@ func set_pressure_gate_prop_installed(installed: bool) -> void:
 ## pen_zone/cracked_bridge_cells (arrays of Vector2i), pressure_gate ({cell: Vector2i, open: bool}),
 ## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool),
 ## irrigation_water (bool, cool water cue for the reused orchard painting).
-func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}, story_art: Dictionary = {}) -> void:
+func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}, story_art: Dictionary = {},
+		side_road_art: Dictionary = {}) -> void:
 	_cells = cells.duplicate()
 	_units = units.duplicate(true)
 	_overlay = overlay.duplicate(true)
 	_story_art = story_art.duplicate(true)
+	_side_road_art = side_road_art.duplicate(true)
 	var previous_units := _units_by_id.duplicate()
 	_units_by_id.clear()
 	_targets_by_id.clear()
@@ -307,6 +312,18 @@ func story_tactical_snapshot() -> Dictionary:
 	return {"props": _story_props().duplicate(true), "entries": _story_art.get("entries", []).duplicate(true),
 		"badges": _story_art.get("badges", []).duplicate(true),
 		"suppressed_markers": _story_art.get("suppressed_markers", []).duplicate()}
+
+
+## The same installed rows sampled by the floor and figure painters.
+func side_road_art_snapshot() -> Dictionary:
+	return {"props": _side_road_art.get("props", []).duplicate(true), "effects": _side_road_effects().duplicate(true)}
+
+
+func _side_road_effects() -> Array:
+	var effects: Array = _side_road_art.get("effects", [])
+	if _side_road_fall.is_empty():
+		return effects
+	return effects + SideRoadArt.rockfall_rows(_side_road_fall.positions, _presentation_ms - _side_road_fall.at)
 
 
 func _story_door_hp() -> int:
@@ -438,6 +455,7 @@ func clear_action_playback() -> void:
 	_play_dead_corpses.clear()
 	_recipient_marks.clear()
 	_reaction_marks.clear()
+	_side_road_fall.clear()
 	committed_reactions_changed.emit()
 	_pull_facing.clear()
 	_pull_recovery_facing.clear()
@@ -473,7 +491,7 @@ func action_playback_pending() -> bool:
 
 func committed_visuals_pending() -> bool:
 	return _playback.pending() or not _recipient_marks.is_empty() \
-		or (_show_reaction_marks and not _reaction_marks.is_empty())
+		or (_show_reaction_marks and not _reaction_marks.is_empty()) or not _side_road_fall.is_empty()
 
 
 func action_playback_remaining_ms() -> float:
@@ -487,6 +505,8 @@ func committed_visuals_remaining_ms() -> float:
 	if _show_reaction_marks:
 		for mark in _reaction_marks:
 			remaining = maxf(remaining, float(mark.at) + REACTION_MS - _presentation_ms)
+	if not _side_road_fall.is_empty():
+		remaining = maxf(remaining, float(_side_road_fall.at) + SideRoadArt.FALL_DURATION_MS - _presentation_ms)
 	return remaining
 
 
@@ -549,7 +569,7 @@ func _process(delta: float) -> void:
 	var opening_ms := _presentation_ms
 	_presentation_ms += delta_ms
 	var reaction_redraw := not _reaction_marks.is_empty()
-	var redraw := _playback.pending() or not _recipient_marks.is_empty()
+	var redraw := _playback.pending() or not _recipient_marks.is_empty() or not _side_road_fall.is_empty()
 	if _playback.pending():
 		var obstacle_visuals := _obstacle_visuals()
 		var door_hp := _story_door_hp()
@@ -584,6 +604,8 @@ func _process(delta: float) -> void:
 				break
 	_recipient_marks = _recipient_marks.filter(func(mark): return _presentation_ms - mark.at < CastPlayback.FEEDBACK_MS)
 	_reaction_marks = _reaction_marks.filter(func(mark): return _presentation_ms - mark.at < REACTION_MS)
+	if not _side_road_fall.is_empty() and _presentation_ms - _side_road_fall.at >= SideRoadArt.FALL_DURATION_MS:
+		_side_road_fall.clear()
 	if reaction_redraw:
 		committed_reactions_changed.emit()
 	_set_processing()
@@ -627,6 +649,8 @@ func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 		var cell: Variant = effect.get("cell")
 		var ink := ""
 		match effect.kind:
+			"side_road_rockfall":
+				_side_road_fall = {"positions": effect.positions, "at": at}
 			"shield_wall_placed", "collapse_fall":
 				if _hp_tracking.has(id):
 					_committed_hp[id] = effect.hp_after
@@ -927,6 +951,7 @@ func _draw_tactical() -> void:
 		if gate.get("cell") == cell and not _pressure_gate_prop_installed:
 			_draw_pressure_gate(gate.open)
 	_draw_story_props()
+	_draw_side_road_floor()
 	if painted and _grid_visible:
 		for cell: Vector2i in cells:
 			_at(_tile_origin(cell))
@@ -979,6 +1004,29 @@ func _draw_story_props() -> void:
 		_ink_canvas.draw_texture_rect(prop.texture, area, false)
 		if prop.kind == "vent_plate" and prop.state == "pressed":
 			DragonTacticalArt.draw_pressed_rim(_ink_canvas, area.get_center())
+
+
+func _draw_side_road_floor() -> void:
+	for row: Dictionary in _side_road_art.get("props", []):
+		_draw_side_road_tile(row)
+	for row: Dictionary in _side_road_art.get("effects", []):
+		if row.kind in ["steam", "warning"]:
+			_draw_side_road_tile(row)
+
+
+func _draw_side_road_tile(row: Dictionary) -> void:
+	_at(_tile_origin(row.cell))
+	if row.kind == "steam" and row.texture_path.get_file() == "roadside_steam.png":
+		# Grow only the imminent plume about its mouth; leave the grate and early breath alone.
+		var mouth := Vector2(49, 48)
+		var stretch := Vector2(1.20, 1.25)
+		var plume := Rect2(mouth - mouth * stretch, TILE * stretch)
+		var shadow := Rect2(plume.position + Vector2(1.4, 1.6), plume.size)
+		_ink_canvas.draw_texture_rect(row.texture, shadow, false, Color(0.21, 0.22, 0.25, 0.58))
+		_ink_canvas.draw_texture_rect(row.texture, plume, false)
+		_ink_canvas.draw_texture_rect(row.texture, plume, false, Color(1, 1, 1, 0.56))
+		return
+	_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
 
 
 func _draw_story_badges() -> void:
@@ -1343,6 +1391,10 @@ func _draw_figures() -> void:
 	for unit in occupants:
 		if _cells.has(unit.cell):
 			_draw_unit(unit, actions.get(unit.id))
+	var road_effects := _side_road_effects()
+	for row: Dictionary in road_effects:
+		if row.kind == "rockfall":
+			_draw_side_road_tile(row)
 	for entry in active:
 		_draw_committed_feedback(entry)
 	for mark in _recipient_marks:
@@ -1358,6 +1410,12 @@ func _draw_figures() -> void:
 			_draw_health(unit, down and (action == null or (not _is_dose_gesture(action) \
 				and not _ordinary_hit_gesture(unit, action))))
 		_draw_unit_marker(unit)
+	for row: Dictionary in road_effects:
+		if row.kind == "hunt_mark":
+			for unit: Dictionary in marked_units:
+				if unit.id == row.unit_id:
+					_draw_hunt_mark(unit, row)
+					break
 	if not door.is_empty():
 		_at(_tile_origin(door.cell))
 		var projected := _project_committed_row(door)
@@ -1375,6 +1433,32 @@ func _draw_figures() -> void:
 			if _capture_actual_draw:
 				_actual_draw.shields.append(cell)
 	_ink_canvas = self
+
+
+func _draw_hunt_mark(unit: Dictionary, row: Dictionary) -> void:
+	if int(unit.get("hp", 0)) <= 0:
+		return
+	var screen_scale := maxf(_map_scale * get_global_transform_with_canvas().get_scale().x, 0.001)
+	var inset := Vector2(4, 4)
+	var paper_padding := Vector2(2.5, 1.5)
+	var width := minf(maxf(27.0, 32.0 / screen_scale),
+		TILE.x - 2.0 * (inset.x + paper_padding.x))
+	var texture_size: Vector2 = row.texture.get_size()
+	var extent := texture_size * (width / texture_size.x)
+	var half := extent * 0.5 + paper_padding
+	var origin := _tile_origin(unit.cell)
+	var shoulder := _visual_foot(unit) + Vector2(-40, -32)
+	var minimum := origin + inset + half
+	# Use only the left tile's edge strip, never the board's outside margin.
+	if unit.cell.x > _bounds.position.x:
+		minimum.x = origin.x + half.x - minf(10.0 / screen_scale, TILE.x * 0.18)
+	_at(shoulder.clamp(minimum, origin + TILE - inset - half))
+	# A thin scrap of light paper separates the native tips from the ochre field.
+	_piece([Vector2(-half.x + 2, -half.y), Vector2(half.x - 1, -half.y),
+		Vector2(half.x, -half.y + 2), Vector2(half.x - 1, half.y),
+		Vector2(-half.x + 1, half.y), Vector2(-half.x, half.y - 2)],
+		Color("#f7e7c5"), Color("#3c2b20", 0.92), 1.0)
+	_ink_canvas.draw_texture_rect(row.texture, Rect2(-extent * 0.5, extent), false)
 
 
 func _presentation_shields() -> Array:

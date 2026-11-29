@@ -1736,7 +1736,9 @@ func _render_storybook() -> void:
 			"details": upgrade_details})
 	var deadline: int = _rules.deadline(_state)
 	var round_label := "Round %d / %d" % [_state.round, deadline] if deadline > 0 else "Round %d" % _state.round
-	var status := _objective_progress_text(_state, progress) if _ongoing() else ""
+	var status := _rules.encounter_status(_state) if _ongoing() else ""
+	if status.is_empty() and _ongoing():
+		status = _objective_progress_text(_state, progress)
 	if _ongoing() and _state.objective.handler == "leave_zone":
 		status += "  ·  Damaging standing orders remain active."
 	_storybook_page.render({"title": mission.title, "round": _state.round, "round_label": round_label,
@@ -2353,6 +2355,8 @@ func _refresh_board() -> void:
 				figure["facing"] = -1 if directed.position.x < unit.position.x else 1
 		units.append(figure)
 	var overlay := {"safe": _safe_cells, "obstacles": [], "shields": [], "forecast_shields": []}
+	if _uses_builtin_catalog and _state.board_id == "road_irrigation_board" and _state.has("ford_closure"):
+		overlay["irrigation_water"] = true
 	for member in _roster():
 		var shield: Variant = _rules.shield_position(_state, member.id)
 		if shield is Vector2i:
@@ -2407,6 +2411,7 @@ func _refresh_board() -> void:
 			overlay["chosen_target"] = _draft_target_cell
 		var hits: Array = []
 		var paths: Array = []
+		var threat_cells := {}
 		var displaced: Dictionary = {}
 		var event_impacts := _event_impact_cells()
 		for event in _plan.events:
@@ -2416,6 +2421,11 @@ func _refresh_board() -> void:
 				hits.append(event.position)
 			elif event.type == "collapse_fall" and event.get("position") is Vector2i:
 				hits.append(event.position)
+			elif event.type == "ford_closed":
+				threat_cells[event.position] = true
+			elif event.type == "rockfall_strike":
+				for cell: Vector2i in event.positions:
+					threat_cells[cell] = true
 		for entity in _state.units + _state.obstacles:
 			var predicted := _find(entity.id, _plan.result)
 			if predicted.is_empty():
@@ -2437,6 +2447,8 @@ func _refresh_board() -> void:
 					overlay["forecast_escort_cells"] = Board.occupied_cells(predicted)
 		paths.append_array(_ordered_displacement_paths(displaced))
 		overlay["impact"] = hits
+		if not threat_cells.is_empty():
+			overlay["threat"] = threat_cells.keys()
 		overlay["paths"] = paths
 	_board.set_render_state(_painted_cells, units, overlay, story_art)
 	if _board_cues != null:
@@ -2488,9 +2500,8 @@ func _forecast_obstacle_cells() -> Array[Vector2i]:
 
 
 func _event_impact_cells() -> Dictionary:
-	# Replay movement before the smash rather than assigning its damage to the
-	# victim's opening tile. Track damage to fall victims too, independently of
-	# the fall itself. Other attacks retain the existing HP-delta overlay.
+	# Place smash and rockfall damage at the point of contact, not at the
+	# victim's opening tile. Other attacks retain the existing HP-delta overlay.
 	var positions := {}
 	for entity in _state.units + _state.obstacles:
 		positions[entity.id] = entity.position
@@ -2527,6 +2538,7 @@ func _event_impact_cells() -> Dictionary:
 						damage_cells[id] = []
 					damage_cells[id].append(event.get("impact_position", positions[id]))
 					if (not windup_source.is_empty() and event.get("source_id", "") == windup_source) \
+							or event.get("damage_cause") == "rockfall" \
 							or (event.has("impact_position") and multi_cell_units.has(id)):
 						impacts[id] = true
 	for id in impacts:

@@ -1271,9 +1271,14 @@ class Validator:
 				if _blocked(terrain.get(at, board.get("default_tile"))):
 					_error(slot_path, "slot is on impassable terrain")
 				occupied[at] = "party slot"
+		_check_road_wrinkles(encounter, board, terrain, path)
 		if encounter.has("reinforcements"):
 			var waves := _dictionary(encounter.reinforcements, path + ".reinforcements")
 			_integer(waves.get("interval"), path + ".reinforcements.interval", 2)
+			if waves.has("show_schedule"):
+				_boolean(waves.show_schedule, path + ".reinforcements.show_schedule")
+				if is_same(waves.show_schedule, true) and not (waves.has("entry_cycle") and waves.has("end_round")):
+					_error(path + ".reinforcements.show_schedule", "requires entry_cycle and end_round")
 			if waves.has("start_round"):
 				_integer(waves.start_round, path + ".reinforcements.start_round", 2)
 			if waves.has("end_round"):
@@ -1327,6 +1332,69 @@ class Validator:
 								_error(entry_path, "entry overlaps another reinforcement entry")
 							seen[at] = true
 
+	func _check_road_wrinkles(encounter: Dictionary, board: Dictionary, terrain: Dictionary, path: String) -> void:
+		if encounter.has("ford_closure"):
+			var at := path + ".ford_closure"
+			var ford := _road_record(encounter.ford_closure, ["round", "cells", "closed_tile"], at)
+			_integer(ford.get("round"), at + ".round", 1)
+			_check_passable_zone(ford.get("cells"), board, terrain, at + ".cells")
+			if _ref(ford.get("closed_tile"), "tiles", at + ".closed_tile") and not _blocked(ford.closed_tile):
+				_error(at + ".closed_tile", "expected an impassable tile")
+		if encounter.has("rockfall"):
+			var at := path + ".rockfall"
+			var fall := _road_record(encounter.rockfall, ["trigger", "strip", "damage"], at)
+			_check_passable_zone(fall.get("trigger"), board, terrain, at + ".trigger")
+			_check_passable_zone(fall.get("strip"), board, terrain, at + ".strip")
+			_integer(fall.get("damage"), at + ".damage", 1)
+		if encounter.has("hunt_call"):
+			var at := path + ".hunt_call"
+			var hunt := _road_record(encounter.hunt_call, ["caller", "flankers"], at)
+			_check_hunt_enemy(hunt.get("caller"), encounter, at + ".caller")
+			var flankers := _id_list(hunt.get("flankers"), at + ".flankers")
+			if flankers.size() != 2:
+				_error(at + ".flankers", "expected two distinct enemy flankers")
+			for i in flankers.size():
+				var flanker_path := "%s.flankers[%d]" % [at, i]
+				if is_same(flankers[i], hunt.get("caller")):
+					_error(flanker_path, "cannot be the caller")
+				var profile := _check_hunt_enemy(flankers[i], encounter, flanker_path)
+				var behavior: Variant = profile.get("behavior")
+				var habits := _record(profile, "habits")
+				behavior = habits.get(profile.get("default_order"), behavior)
+				if not profile.is_empty() and (not behavior is String \
+						or _record(_defs.behaviors, behavior).get("handler") not in ["threat", "pursue"]):
+					_error(flanker_path, "flanker must use a threat or pursue behavior")
+
+	func _road_record(value: Variant, fields: Array, path: String) -> Dictionary:
+		var record := _dictionary(value, path)
+		for field in record:
+			if field not in fields:
+				_error(path + "." + str(field), "unknown encounter rule field")
+		return record
+
+	func _check_passable_zone(id: Variant, board: Dictionary, terrain: Dictionary, path: String) -> void:
+		if not _check_board_name(id, board, "zones", "zone", path):
+			return
+		var cells: Variant = board.zones[id]
+		if not cells is Array or cells.is_empty():
+			_error(path, "expected a nonempty board zone")
+			return
+		for cell in cells:
+			if _is_coordinate(cell) and _blocked(terrain.get(position(cell), board.get("default_tile"))):
+				_error(path, "zone includes impassable cell %s" % str(cell))
+
+	func _check_hunt_enemy(id: Variant, encounter: Dictionary, path: String) -> Dictionary:
+		var placement := _check_objective_subject(id, encounter, path)
+		if placement.is_empty():
+			return {}
+		var character: Variant = placement.character
+		var profile := _effective_profile(_record(_defs.characters, character)) if character is String else {}
+		var hp: Variant = placement.get("hp")
+		if not is_same(profile.get("team"), "enemies") or (_is_integer(hp) and int(hp) == 0):
+			_error(path, "expected a living enemy placement")
+			return {}
+		return profile
+
 	func _check_starting_hp(hp: Variant, maximum: Variant, path: String) -> void:
 		if _is_integer(maximum, 1) and hp > maximum:
 			_error(path, "cannot exceed maximum health")
@@ -1356,6 +1424,12 @@ class Validator:
 		if _choice(objective.get("handler"), Objectives.FIELDS.keys(), objective_path + ".handler"):
 			objective_handler = objective.handler
 			_check_objective_fields(objective, encounter, objective_path)
+			if objective_handler != "defeat_all":
+				if encounter.has("ford_closure") or encounter.has("rockfall") or encounter.has("hunt_call"):
+					_error(objective_path + ".handler", "ford_closure, rockfall and hunt_call require defeat_all")
+				if is_same(_record(encounter, "reinforcements").get("show_schedule"), true):
+					_error("encounters.%s.reinforcements.show_schedule" % mission.encounter,
+						"requires a defeat_all objective (referenced by %s)" % path)
 		for field in ["text", "victory_text", "defeat_text", "victory_event"]:
 			_text(objective.get(field), objective_path + "." + field)
 		_check_mission_failures(mission.get("failures"), encounter, objective_handler, path + ".failures")

@@ -235,7 +235,8 @@ func set_pressure_gate_prop_installed(installed: bool) -> void:
 ## objective_zone (array of [x, y] pairs or Vector2i), obstacles (id, art_key, position, hp, max_hp,
 ## optional cells including position), forecast_obstacle_cells (array of Vector2i),
 ## pen_zone/cracked_bridge_cells (arrays of Vector2i), pressure_gate ({cell: Vector2i, open: bool}),
-## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool).
+## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool),
+## irrigation_water (bool, cool water cue for the reused orchard painting).
 func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}, story_art: Dictionary = {}) -> void:
 	_cells = cells.duplicate()
 	_units = units.duplicate(true)
@@ -996,10 +997,27 @@ func _draw_painted_tile(cell: Vector2i) -> void:
 		"bridge":
 			_draw_deck(cell)
 		"broken", "water":
-			_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), GAP_WASH)
+			if _cells[cell] == "water" and _overlay.get("irrigation_water", false):
+				_draw_irrigation_water(cell)
+			else:
+				_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), GAP_WASH)
 			# Mark the drop even where the painted rock or shoreline wanders into the cell.
 			_line([Vector2(6, 19), Vector2(6, 6), Vector2(19, 6)], GAP_TICKS, 1.55)
 			_line([TILE - Vector2(6, 19), TILE - Vector2(6, 6), TILE - Vector2(19, 6)], GAP_TICKS, 1.55)
+
+
+func _draw_irrigation_water(cell: Vector2i) -> void:
+	_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), Color("#2d6075", 0.87))
+	_ink_canvas.draw_rect(Rect2(0, 0, 5, TILE.y), Color("#173e4c", 0.42))
+	_ink_canvas.draw_rect(Rect2(TILE.x - 5, 0, 5, TILE.y), Color("#173e4c", 0.42))
+	var drift := 6.0 if cell.y % 2 == 0 else -6.0
+	var ripple := Color("#b8dedb", 0.70)
+	_line([Vector2(24 + drift, 22), Vector2(38 + drift, 20), Vector2(52 + drift, 22),
+		Vector2(66 + drift, 21)], ripple, 1.4)
+	_line([Vector2(40 - drift, 40), Vector2(53 - drift, 39), Vector2(66 - drift, 41),
+		Vector2(78 - drift, 39)], Color(ripple, 0.47), 1.2)
+	_line([Vector2(16 + drift, 57), Vector2(30 + drift, 55), Vector2(44 + drift, 57),
+		Vector2(56 + drift, 56)], ripple, 1.4)
 
 
 func _draw_painted_grid(cell: Vector2i) -> void:

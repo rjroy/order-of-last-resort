@@ -130,8 +130,7 @@ static func _blast_aftereffects(state: Dictionary, wizard: Dictionary, primary: 
 		var direction := toward(wizard.position, impact)
 		var destination := impact + direction
 		if Board.is_vacant(state, destination) and not Movement.blocks_forced(state, primary, events):
-			destination = Movement.forced_destination(state, primary, destination, direction, events)
-			primary.position = destination
+			destination = Movement.displace(state, primary, destination, direction, events)
 			Board.event(events, "push", "Parting Gift pushes %s to %s." % [
 				Board.display_name(state, primary), Board.coordinate(destination)],
 				{"unit_id": wizard.id, "target_id": primary.id, "position": destination})

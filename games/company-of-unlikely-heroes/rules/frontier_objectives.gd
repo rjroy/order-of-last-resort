@@ -61,21 +61,18 @@ static func prepare_next_round(state: Dictionary, events: Array) -> void:
 static func _admit_encounter_reinforcements(state: Dictionary, events: Array) -> void:
 	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
 	var waves: Dictionary = encounter.get("reinforcements", {})
-	if waves.is_empty():
-		return
-	var interval := int(waves.interval)
-	var start := int(waves.get("start_round", interval))
-	if state.round < start or state.round > int(waves.get("end_round", 2147483647)) \
-			or (state.round - start) % interval != 0 \
+	if waves.is_empty() or _next_wave_round(waves, state.round - 1) != state.round \
 			or state.get("reinforcement_round", 0) == state.round:
 		return
 	state["reinforcement_round"] = state.round
 	var entries := _wave_entries(waves, state.round)
 	for template_id in waves.placements:
 		var placement := _wave_placement(encounter, template_id)
-		var entry: Array = entries.get(template_id, placement.at)
-		var position := Vector2i(int(entry[0]), int(entry[1]))
+		var position := _entry_cell(placement, entries)
 		if not Board.is_vacant(state, position):
+			if waves.get("show_schedule", false):
+				Board.event(events, "reserve_blocked", "Enemy entry at %s is blocked for round %d; that arrival is skipped." % [
+					Board.coordinate(position), state.round], {"position": position, "round": state.round})
 			continue
 		var id := "%s_wave_%d" % [template_id, state.round]
 		var suffix := 0
@@ -109,6 +106,11 @@ static func _wave_placement(encounter: Dictionary, id: String) -> Dictionary:
 		if candidate.id == id:
 			return candidate
 	return {}
+
+
+static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
+	var raw: Array = entries.get(placement.id, placement.at)
+	return Vector2i(int(raw[0]), int(raw[1]))
 
 
 ## Outcome queries are read-only so a commit can recheck the forecast result.
@@ -330,8 +332,13 @@ static func _next_wave_round(waves: Dictionary, current_round: int) -> int:
 	return due if due <= int(waves.get("end_round", 2147483647)) else 0
 
 
-## Read-only schedule for the dragon mission objective line, inspection and board tabs.
-static func next_dragon_wave(state: Dictionary) -> Dictionary:
+static func shows_reinforcement_schedule(state: Dictionary) -> bool:
+	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
+	return encounter.get("reinforcements", {}).get("show_schedule", false)
+
+
+## Read-only; occupancy at the transition decides whether each entry succeeds.
+static func next_reinforcement_wave(state: Dictionary) -> Dictionary:
 	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
 	var waves: Dictionary = encounter.get("reinforcements", {})
 	if waves.is_empty() or state.outcome != "ongoing":
@@ -344,10 +351,13 @@ static func next_dragon_wave(state: Dictionary) -> Dictionary:
 	var entries := _wave_entries(waves, due)
 	var cells: Array[Vector2i] = []
 	for id in waves.placements:
-		var placement := _wave_placement(encounter, id)
-		var raw: Array = entries.get(id, placement.at)
-		cells.append(Vector2i(int(raw[0]), int(raw[1])))
+		cells.append(_entry_cell(_wave_placement(encounter, id), entries))
 	return {"round": due, "cells": cells}
+
+
+## Retain the chapter presentation entry point.
+static func next_dragon_wave(state: Dictionary) -> Dictionary:
+	return next_reinforcement_wave(state)
 
 
 static func _dragon_wave_label(state: Dictionary) -> String:
@@ -522,11 +532,11 @@ static func _flee_sheep(state: Dictionary, events: Array) -> void:
 			if sidestepping:
 				if Movement.blocks_voluntary(state, sheep, events):
 					continue
+				Movement.relocate(state, sheep, best)
 			else:
 				if Movement.blocks_forced(state, sheep, events):
 					continue
-				best = Movement.forced_destination(state, sheep, best, best - sheep.position, events)
-			sheep.position = best
+				best = Movement.displace(state, sheep, best, best - sheep.position, events)
 			var sheep_name := Board.display_name(state, sheep)
 			var cell_name := Board.coordinate(best)
 			var text := "%s sidesteps toward the pen at %s." % [sheep_name, cell_name] if sidestepping \

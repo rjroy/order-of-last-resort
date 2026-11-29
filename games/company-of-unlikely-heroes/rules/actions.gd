@@ -791,8 +791,7 @@ static func _execute_choice(state: Dictionary, actor: Dictionary, action: Dictio
 		"repel":
 			if Movement.blocks_forced(state, target, events):
 				return
-			target.position = Movement.forced_destination(state, target, choice.destination,
-				-_pull_step(actor, target), events)
+			Movement.displace(state, target, choice.destination, -_pull_step(actor, target), events)
 			Board.authored_event(state, events, "repel", "repel",
 				{"actor": name, "target": target_name, "ability": ability.label, "position": target.position},
 				{"unit_id": actor.id, "target_id": target.id, "position": target.position})
@@ -809,8 +808,7 @@ static func _execute_choice(state: Dictionary, actor: Dictionary, action: Dictio
 			if Board.can_enter(state, destination, ignore):
 				if _blocks_aimed_shift(state, target, target, events):
 					return
-				destination = Movement.forced_destination(state, target, destination, direction, events)
-				target.position = destination
+				destination = Movement.displace(state, target, destination, direction, events)
 				Board.authored_event(state, events, "push", "push",
 					{"actor": name, "target": target_name, "position": destination},
 					{"unit_id": actor.id, "target_id": target.id, "position": destination})
@@ -873,7 +871,7 @@ static func _move(state: Dictionary, actor: Dictionary, action: Dictionary, rout
 	if action.has("retreat_second"):
 		var second: Vector2i = action.retreat_second
 		if Board.distance(actor.position, second) == 1 and Board.can_enter(state, second):
-			actor.position = second
+			Movement.relocate(state, actor, second)
 			Board.event(events, "move", "Exit Strategy: %s retreats again to %s." % [
 				Board.display_name(state, actor), Board.coordinate(second)], {"unit_id": actor.id, "position": second})
 
@@ -881,7 +879,7 @@ static func _move(state: Dictionary, actor: Dictionary, action: Dictionary, rout
 static func _move_step(state: Dictionary, actor: Dictionary, action: Dictionary, position: Vector2i, events: Array,
 		follow_through := false) -> void:
 	var origin: Vector2i = actor.position
-	actor.position = position
+	Movement.relocate(state, actor, position)
 	var copy := {"actor": Board.display_name(state, actor), "position": position}
 	var data := {"unit_id": actor.id, "position": position}
 	var template := "move"
@@ -1010,7 +1008,7 @@ static func _pull(state: Dictionary, actor: Dictionary, target: Dictionary, id: 
 		if Board.capable(state, actor, "pullable") and Board.is_vacant(state, destination):
 			if _blocks_aimed_shift(state, actor, target, events):
 				return
-			actor.position = Movement.forced_destination(state, actor, destination, direction, events)
+			Movement.displace(state, actor, destination, direction, events)
 		Board.event(events, "pull", "Dig In: %s reverses %s's pull%s." % [target_name, name,
 			", pulling them to %s" % Board.coordinate(actor.position) if actor.position != origin else " and holds position"],
 			{"unit_id": target.id, "target_id": actor.id, "from_position": origin, "position": actor.position})
@@ -1019,7 +1017,7 @@ static func _pull(state: Dictionary, actor: Dictionary, target: Dictionary, id: 
 	elif ability.handler == "hook":
 		if _blocks_aimed_shift(state, target, target, events):
 			return
-		target.position = Movement.forced_destination(state, target, choice.destination, _pull_step(actor, target), events)
+		Movement.displace(state, target, choice.destination, _pull_step(actor, target), events)
 		Board.authored_event(state, events, "pull", "hook_pull",
 			{"actor": name, "target": target_name, "ability": ability.label,
 				"from": move_from, "position": target.position},
@@ -1031,9 +1029,9 @@ static func _pull(state: Dictionary, actor: Dictionary, target: Dictionary, id: 
 		if _blocks_aimed_shift(state, target, target, events) \
 				or _blocks_aimed_shift(state, actor, target, events):
 			return
-		actor.position = Movement.forced_destination(state, actor, old + direction, direction, events)
+		Movement.displace(state, actor, old + direction, direction, events)
 		# Continue in the pull direction, using the caster's resolved recoil position for occupancy.
-		target.position = Movement.forced_destination(state, target, old, direction, events)
+		Movement.displace(state, target, old, direction, events)
 		Board.authored_event(state, events, "pull", "pull",
 			{"actor": name, "target": target_name, "position": target.position, "recoil": actor.position},
 			{"unit_id": actor.id, "target_id": target.id, "position": target.position, "recoil_position": actor.position})
@@ -1071,8 +1069,8 @@ static func _swap(state: Dictionary, actor: Dictionary, target: Dictionary, even
 	if Movement.blocks_voluntary(state, actor, events, target):
 		return
 	var old: Vector2i = actor.position
-	actor.position = target.position
-	target.position = Movement.forced_destination(state, target, old, Combat.toward(target.position, old), events)
+	Movement.relocate(state, actor, target.position)
+	Movement.displace(state, target, old, Combat.toward(target.position, old), events)
 	var name := Board.display_name(state, actor)
 	var target_name := Board.display_name(state, target)
 	Board.authored_event(state, events, "swap", "swap",

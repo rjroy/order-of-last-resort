@@ -77,7 +77,7 @@ static func apply(state: Dictionary, actor: Dictionary, _source_id: String, _bas
 			if skeleton.is_empty():
 				return
 			var origin: Vector2i = skeleton.position
-			skeleton.position = choice.position
+			Movement.relocate(state, skeleton, choice.position)
 			Board.event(events, "recall", "Recall Skeleton: %s returns from %s to %s." % [
 				Board.display_name(state, skeleton), Board.coordinate(origin), Board.coordinate(skeleton.position)],
 				{"unit_id": actor.id, "target_id": skeleton.id, "from_position": origin, "position": skeleton.position})
@@ -102,7 +102,7 @@ static func apply(state: Dictionary, actor: Dictionary, _source_id: String, _bas
 					or Movement.blocks_forced(state, target, events):
 				return
 			var origin: Vector2i = target.position
-			target.position = Movement.forced_destination(state, target, choice.destination, choice.direction, events)
+			Movement.displace(state, target, choice.destination, choice.direction, events)
 			Board.event(events, "pull", "Dinner Bell: %s moves from %s to %s." % [
 				Board.display_name(state, target), Board.coordinate(origin), Board.coordinate(target.position)],
 				{"unit_id": actor.id, "target_id": target.id, "from_position": origin, "position": target.position})

@@ -166,6 +166,47 @@ plates. The dragon's final descent plays on the battle board after a victory
 in One Last Flight; it is not a combatant in that mission. Standalone battles
 do not advance the story.
 
+#### Try the five dragon side roads
+
+These standalone encounters are not yet in commission draws. From the
+repository root, launch one at a time:
+
+```sh
+godot --path games/company-of-unlikely-heroes -- --mission=slayers_yard_sale
+godot --path games/company-of-unlikely-heroes -- --mission=ditch_right_of_way
+godot --path games/company-of-unlikely-heroes -- --mission=knock_before_opening
+godot --path games/company-of-unlikely-heroes -- --mission=scree_run
+godot --path games/company-of-unlikely-heroes -- --mission=make_an_example
+```
+
+Each starts with the Knight, Healer and Caster. Read the objective and Forecast,
+commit rounds, and use Restart to compare approaches. Defeat every opponent;
+losing every deployed hero loses even if the last opponent falls too.
+
+- **The Slayers' Yard Sale:** Inspect the Archer at E3 and both adjacent
+  Slayers. Push a guard away or take the open outer field around them, then
+  compare the protection in Forecast.
+- **The Ditch Has Right of Way:** Inspect D3 and the channel. Try crossing the
+  ford before the end of round 3, then restart and keep the company together
+  over the bridge at D5. Occupying D3 delays its flooding until a round ends
+  with it empty.
+- **Knock Before Opening:** Watch the scheduled entries at G1, G5 and G1 in
+  rounds 3, 5 and 7. Occupy an entry to skip that arrival, or clear the
+  opening enemies before the schedule finishes.
+- **Scree Run:** Preview entering the shelf at D2 and inspect the danger strip
+  C3–E3. Compare the round-end fall against using the outer shoulder. The
+  fall hurts either side once and leaves the ground passable.
+- **Make an Example:** Inspect the Caller's marked hero and both flankers'
+  forecasts. Compare protecting the marked hero with circling around to
+  interrupt the Caller; after the Caller or mark falls, the flankers pursue
+  normally.
+
+The field, valley and empty-mountain paintings and existing cast are reused.
+To finish the presentation, the side roads need art for the Slayers' oversized
+sale shield, an irrigation ford and persistent footbridge, roadside grates
+and steam, the scree shelf and rockfall, and a distinct rival Caller and
+flankers if their borrowed cast is not retained. Scout sketches are deferred.
+
 In **A Modest Retirement**, the grounded dragon occupies two cells: head B3
 and rear A3 at the start, head F3 and rear E3 at his roost. Both cells share
 one HP pool. Inspect either cell, and keep enemies away from both halves

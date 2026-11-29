@@ -79,7 +79,9 @@
         "duelists",
         "odd_couple",
         "mirror_company",
-        "last_one_standing"
+        "last_one_standing",
+        "slayers_yard_sale",
+        "make_an_example"
       ],
       "provenance": {
         "origin": "approved combined mission board review",
@@ -417,12 +419,33 @@
         ]
       },
       "missions": [
-        "empty_mountain"
+        "empty_mountain",
+        "knock_before_opening"
       ],
       "provenance": {
         "origin": "approved dragon terrain plates",
         "generation_record": "../../assets-source/dragon-boards/provenance/terrain/empty_mountain.json"
       }
+    },
+    "road_irrigation_board": {
+      "file": "dragon_retirement_board.png",
+      "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4",
+      "bytes": 3154279,
+      "board_dimensions": [7, 5],
+      "pixels": [1536, 1024],
+      "registration": {"a1_center_px": [272, 176], "column_px": [184, 18], "row_px": [-28, 146]},
+      "missions": ["ditch_right_of_way"],
+      "provenance": {"origin": "alias of dragon_retirement_board"}
+    },
+    "road_scree_board": {
+      "file": "dragon_empty_mountain_board.png",
+      "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4",
+      "bytes": 3209609,
+      "board_dimensions": [7, 5],
+      "pixels": [1536, 1024],
+      "registration": {"a1_center_px": [272, 176], "column_px": [184, 18], "row_px": [-28, 146]},
+      "missions": ["scree_run"],
+      "provenance": {"origin": "alias of dragon_empty_mountain_board"}
     },
     "dragon_last_flight_board": {
       "file": "dragon_last_flight_board.png",

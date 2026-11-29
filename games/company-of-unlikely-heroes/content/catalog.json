@@ -64,6 +64,11 @@
     "missions/roads/empty_helmets.json",
     "missions/roads/borrowed_armor.json",
     "missions/roads/very_long_spear.json",
+    "missions/roads/slayers_yard_sale.json",
+    "missions/roads/knock_before_opening.json",
+    "missions/roads/ditch_right_of_way.json",
+    "missions/roads/scree_run.json",
+    "missions/roads/make_an_example.json",
     "expedition/commissions.json",
     "expedition/stories.json"
   ]

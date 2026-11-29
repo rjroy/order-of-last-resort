@@ -7,6 +7,7 @@ const EncounterRandom = preload("res://rules/encounter_random.gd")
 const FittingState = preload("res://rules/fitting_state.gd")
 const Fittings = preload("res://rules/fittings.gd")
 const Frontier = preload("res://rules/frontier_combat.gd")
+const RoadWrinkles = preload("res://rules/road_wrinkles.gd")
 const Shield = preload("res://rules/shield.gd")
 const ShieldWall = preload("res://rules/shield_wall.gd")
 const Statuses = preload("res://rules/statuses.gd")
@@ -59,7 +60,9 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 			var heckler := Actions.heckler_target(state, actor, Actions.owned_ability(state, actor, ability_id))
 			if not heckler.is_empty():
 				return _action(ability_id, heckler.id)
-			var enemy := Board.nearest(actor, Board.occupants(state, {"teams": [params.team]}))
+			var enemy := RoadWrinkles.flanker_target(state, actor)
+			if enemy.is_empty():
+				enemy = Board.nearest(actor, Board.occupants(state, {"teams": [params.team]}))
 			if not enemy.is_empty():
 				if _legal_target(state, actor, ability_id, enemy.id):
 					return _action(ability_id, enemy.id)
@@ -496,9 +499,13 @@ static func _threat(state: Dictionary, actor: Dictionary, params: Dictionary) ->
 	if not heckler.is_empty():
 		return _action(params.ability, heckler.id)
 	var target := Statuses.retarget(state, actor, params.taunt_status)
-	var damager := last_damager(state, actor)
-	if not damager.is_empty():
-		target = damager
+	var mark := RoadWrinkles.flanker_target(state, actor)
+	if mark.is_empty():
+		var damager := last_damager(state, actor)
+		if not damager.is_empty():
+			target = damager
+	elif target.is_empty():
+		target = mark
 	var candidates := Board.occupants(state, {"teams": params.fallback_teams})
 	if state.objective.handler != "escort":
 		return _engage(state, actor, params, target, candidates)

@@ -1,0 +1,40 @@
+{
+  "missions": {
+    "knock_before_opening": {
+      "title": "Knock Before Opening",
+      "tier": 3,
+      "encounter": "road_knock_before_opening",
+      "enemy_max_hp": {"road_vent_north": 3},
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "defeat_all",
+        "text": "Defeat every opponent. A vent creature attempts to emerge at G1 in rounds 3 and 7, and G5 in round 5. An occupied entry skips that arrival. Clear the board early to win before later arrivals.",
+        "victory_text": "The road falls quiet.",
+        "defeat_text": "The company falls.",
+        "victory_event": "The last opponent falls."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "road_knock_before_opening": {
+      "board": "dragon_empty_mountain_board",
+      "party_slots": [[1, 1], [1, 2], [1, 3]],
+      "placements": [
+        {"id": "road_vent_north", "character": "mountain_vent_creature", "at": [4, 2]},
+        {"id": "road_vent_south", "character": "mountain_vent_creature", "at": [4, 3]}
+      ],
+      "reinforcements": {
+        "interval": 2,
+        "start_round": 3,
+        "end_round": 7,
+        "show_schedule": true,
+        "placements": ["road_vent_north"],
+        "entry_cycle": [
+          {"road_vent_north": [6, 0]},
+          {"road_vent_north": [6, 4]}
+        ]
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ const FittingState = preload("res://rules/fitting_state.gd")
 const Fittings = preload("res://rules/fittings.gd")
 const FrontierCombat = preload("res://rules/frontier_combat.gd")
 const FrontierObjectives = preload("res://rules/frontier_objectives.gd")
+const RoadWrinkles = preload("res://rules/road_wrinkles.gd")
 const Shield = preload("res://rules/shield.gd")
 const Statuses = preload("res://rules/statuses.gd")
 const Summons = preload("res://rules/summons.gd")
@@ -32,8 +33,10 @@ func new_game(definitions_input: Variant, mission_id: String) -> Dictionary:
 static func open_mission(definitions_input: Dictionary, mission_id: String, party_ids: Array = [],
 		fallback_dose_seed := 1) -> Dictionary:
 	var state := Catalog.build(definitions_input, mission_id, party_ids, fallback_dose_seed)
-	if not state.is_empty() and not party_ids.is_empty():
-		state["party"] = party_ids.duplicate()
+	if not state.is_empty():
+		if not party_ids.is_empty():
+			state["party"] = party_ids.duplicate()
+		RoadWrinkles.open(state)
 	return state
 
 
@@ -101,7 +104,19 @@ func objective_progress(state: Dictionary) -> Dictionary:
 
 
 func objective_markers(state: Dictionary) -> Dictionary:
-	return FrontierObjectives.markers(state)
+	return FrontierObjectives.markers(state).merged(RoadWrinkles.markers(state))
+
+
+func encounter_status(state: Dictionary) -> String:
+	return RoadWrinkles.status_text(state)
+
+
+func next_reinforcement_wave(state: Dictionary) -> Dictionary:
+	return FrontierObjectives.next_reinforcement_wave(state)
+
+
+func hunt_mark(state: Dictionary) -> String:
+	return RoadWrinkles.hunt_mark(state).get("id", "")
 
 
 func tile_definition(state: Dictionary, position: Vector2i) -> Dictionary:
@@ -315,6 +330,7 @@ func preview_round(state: Dictionary) -> Dictionary:
 	Alchemy.finish_round(result, events)
 	FrontierObjectives.report_gate_change(result, {}, gate_before_reactions, events)
 	FrontierObjectives.finish_round(result, events)
+	RoadWrinkles.finish_round(result, events)
 	if _end_condition(result).is_empty():
 		FrontierCombat.ring_corpse_bell(result, events)
 	var ending := _end_condition(result)
@@ -324,6 +340,7 @@ func preview_round(state: Dictionary) -> Dictionary:
 		Statuses.expire_rounds(result)
 		_reset_override(result)
 		FrontierObjectives.prepare_next_round(result, events)
+		RoadWrinkles.prepare_round(result)
 	else:
 		if ending.get("collapse", false):
 			_collapse(result)
@@ -380,6 +397,7 @@ func _matches_board_outcome(state: Dictionary) -> bool:
 
 
 func _resolve_turns(state: Dictionary, events: Array, stop_before := "") -> void:
+	RoadWrinkles.report_hunt_mark(state, events)
 	FrontierCombat.lend_armor(state, events)
 	for actor in Board.turn_order(state):
 		Statuses.begin_turn(state, actor, events)
@@ -388,6 +406,7 @@ func _resolve_turns(state: Dictionary, events: Array, stop_before := "") -> void
 		if Board.alive(actor):
 			_resolve_turn(state, actor, events)
 			Statuses.expire(state, actor, "actor_turn_end", events)
+		RoadWrinkles.report_hunt_loss(state, events)
 
 
 func _resolve_turn(state: Dictionary, actor: Dictionary, events: Array) -> void:
@@ -522,6 +541,7 @@ func _execute_action(state: Dictionary, actor: Dictionary, action: Dictionary, e
 			events[first].resolved_action["recipe_id"] = recipe
 		if fallen_bonus > 0:
 			events[first].resolved_action["ally_death_bonus"] = bonus_stat
+	RoadWrinkles.report_rockfall_entry(state, events)
 	match state.objective.handler:
 		"pressure_gate":
 			FrontierObjectives.report_gate_change(state, actor, gate_was_open, events)

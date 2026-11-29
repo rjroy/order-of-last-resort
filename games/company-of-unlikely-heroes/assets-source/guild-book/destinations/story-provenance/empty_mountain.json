@@ -1,0 +1,43 @@
+{
+  "mission": "empty_mountain",
+  "title": "The Empty Mountain",
+  "status": "Candidate, not accepted or integrated",
+  "staged_utc": "2026-11-29T06:09:08.351851+00:00",
+  "route": "Codex native OpenAI image_gen with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_threads": [
+    "01a225ea-c2df-7111-8468-f4bc209f396e"
+  ],
+  "codex_final_report": "Generated one image and left it in native staging:\n\n`/home/rjroy/.codex/generated_images/01a225ea-c2df-7111-8468-f4bc209f396e/exec-5a035269-9080-4562-99e0-203d7bf7376d.png`\n\nThe tool did not report an image model.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-story-paintings.l1Sy6D/empty_mountain.jsonl",
+  "codex_stderr_log": "/tmp/opencode/olr-dragon-story-paintings.l1Sy6D/empty_mountain.stderr",
+  "prompt": {
+    "relative_path": "provenance/empty_mountain.prompt.txt",
+    "sha256": "c6a664882a6584a394aabcdb7a4e955926b8ccf7c3f4c96daf398873d6bb078f"
+  },
+  "reference": {
+    "project_relative_path": ".lore/local/story-destination-art/unreasonable_eviction.png",
+    "role": "Approved Commission painting for material, style and identity only",
+    "sha256": "558818dc1ef1e7d55d8f724690309abdf11319b5cabf5fe4a1fbe81a23552ebe"
+  },
+  "authored_story": {
+    "project_relative_path": "games/company-of-unlikely-heroes/content/expedition/stories.json",
+    "sha256": "ed4f03aff25513b1564691dbb696d9931822d1b0c95d33db1532df9c21a1c78f"
+  },
+  "verification_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225ea-c2df-7111-8468-f4bc209f396e/exec-5a035269-9080-4562-99e0-203d7bf7376d.png",
+    "byte_identical_candidate": "native/empty_mountain.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2989357,
+    "sha256": "d015f4d77c93bfb692e58d358cea7dd567329b7e4f14844d78a0eb0a2e5464a3"
+  }
+}

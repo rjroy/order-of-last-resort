@@ -1,0 +1,136 @@
+{
+  "mission": "unreasonable_eviction",
+  "title": "An Unreasonable Eviction",
+  "status": "Candidate, not player-approved; not integrated",
+  "staged_utc": "2026-11-29T04:51:49+00:00",
+  "generator": "OpenAI via Codex native image_gen; ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_attempts_requested": 1,
+  "codex_thread_id": "01a225a3-f2c4-7c21-8da2-f2049568630c",
+  "codex_final_report": "Completed one native image generation attempt. The opaque landscape illustration remains in native staging at:\n\n`/home/rjroy/.codex/generated_images/01a225a3-f2c4-7c21-8da2-f2049568630c/exec-70041fd1-934c-4907-be58-d08e269d3743.png`\n\nGeneration ID: `01a225a3-f2c4-7c21-8da2-f2049568630c`\n\nThe result did not provide an image model name. No project files were changed.",
+  "codex_job_event_log": "/tmp/opencode/story-destination-codex.HiiwdX/unreasonable_eviction.jsonl",
+  "codex_stderr_log": "/tmp/opencode/story-destination-codex.HiiwdX/unreasonable_eviction.stderr",
+  "image_processing_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "references": [
+    {
+      "path_from_repository_root_unless_absolute": "games/company-of-unlikely-heroes/assets/guild-book/destinations/wrong_side_of_the_door.png",
+      "role": "Existing destination art style only",
+      "sha256": "5f0d3f9272a5da65c5915e0a5c201dac11514e518e10164507cd50f826d69c4d"
+    },
+    {
+      "path_from_repository_root_unless_absolute": "games/company-of-unlikely-heroes/assets/guild-book/destinations/dont_wake_the_giant.png",
+      "role": "Existing destination art style only",
+      "sha256": "b8c92d87681676512da9fc657212baf5364b5a0b752f1a2d175862db5396ea70"
+    }
+  ],
+  "original": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225a3-f2c4-7c21-8da2-f2049568630c/exec-70041fd1-934c-4907-be58-d08e269d3743.png",
+    "byte_identical_staged_path": "native/unreasonable_eviction.png",
+    "format": "PNG",
+    "width": 1738,
+    "height": 905,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "opaque": true,
+    "bytes": 3296980,
+    "sha256": "bd9175508f806cd5013b1dc1414bd9cda607524c1cb396afab3c9ee0676354f4"
+  },
+  "candidate": {
+    "path": "unreasonable_eviction.png",
+    "crop_geometry_from_native": "1728x900+5+2",
+    "arguments": [
+      "-crop",
+      "1728x900+5+2",
+      "+repage",
+      "-filter",
+      "Lanczos",
+      "-resize",
+      "960x500!",
+      "-alpha",
+      "off",
+      "-colorspace",
+      "sRGB",
+      "-depth",
+      "8",
+      "-strip",
+      "-define",
+      "png:exclude-chunks=date,time"
+    ],
+    "format": "PNG",
+    "width": 960,
+    "height": 500,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "opaque": true,
+    "bytes": 995429,
+    "sha256": "558818dc1ef1e7d55d8f724690309abdf11319b5cabf5fe4a1fbe81a23552ebe"
+  },
+  "proofs": {
+    "card": {
+      "path": "proofs/unreasonable_eviction-card.png",
+      "arguments": [
+        "-thumbnail",
+        "355x200^",
+        "-gravity",
+        "center",
+        "-extent",
+        "355x200",
+        "-strip",
+        "-define",
+        "png:exclude-chunks=date,time"
+      ],
+      "format": "PNG",
+      "width": 355,
+      "height": 200,
+      "color_space": "sRGB",
+      "bit_depth": 8,
+      "opaque": true,
+      "bytes": 155688,
+      "sha256": "38dd939f4c2b4362b90318d8e01db392ec9793a2ffb285735c5e4c09fefcf696"
+    },
+    "compact": {
+      "path": "proofs/unreasonable_eviction-compact.png",
+      "arguments": [
+        "-thumbnail",
+        "355x145^",
+        "-gravity",
+        "center",
+        "-extent",
+        "355x145",
+        "-strip",
+        "-define",
+        "png:exclude-chunks=date,time"
+      ],
+      "format": "PNG",
+      "width": 355,
+      "height": 145,
+      "color_space": "sRGB",
+      "bit_depth": 8,
+      "opaque": true,
+      "bytes": 113613,
+      "sha256": "854ccbd0069e2159d62d656e217686fcbc7f53ee9f5c13b9c9019de48ec546b9"
+    },
+    "floor": {
+      "path": "proofs/unreasonable_eviction-floor.png",
+      "arguments": [
+        "-thumbnail",
+        "355x52^",
+        "-gravity",
+        "center",
+        "-extent",
+        "355x52",
+        "-strip",
+        "-define",
+        "png:exclude-chunks=date,time"
+      ],
+      "format": "PNG",
+      "width": 355,
+      "height": 52,
+      "color_space": "sRGB",
+      "bit_depth": 8,
+      "opaque": true,
+      "bytes": 41803,
+      "sha256": "e380acc3d0884b428aac8bdd3c862386480807b51fc7175b653be9b02f19f68d"
+    }
+  }
+}

@@ -96,9 +96,53 @@
       ],
       "pixels": "1774x887",
       "sha256": "494c727b6a8537a19be60f501e6f66906edf8173e0505f37faacf80d945c091a"
+    },
+    "unreasonable_eviction": {
+      "file": "native/unreasonable_eviction.png",
+      "provenance": "story-provenance/unreasonable_eviction.json",
+      "pixels": "1738x905",
+      "sha256": "bd9175508f806cd5013b1dc1414bd9cda607524c1cb396afab3c9ee0676354f4"
+    },
+    "modest_retirement": {
+      "file": "native/modest_retirement.png",
+      "provenance": "story-provenance/modest_retirement.json",
+      "pixels": "1536x1024",
+      "sha256": "56fd30ca23b4b3833edc354a13a576451340a2d9f7b13580059bd73ea13ff3d2"
+    },
+    "empty_mountain": {
+      "file": "native/empty_mountain.png",
+      "provenance": "story-provenance/empty_mountain.json",
+      "pixels": "1536x1024",
+      "sha256": "d015f4d77c93bfb692e58d358cea7dd567329b7e4f14844d78a0eb0a2e5464a3"
+    },
+    "one_last_flight": {
+      "file": "native/one_last_flight.png",
+      "provenance": "story-provenance/one_last_flight.json",
+      "pixels": "1738x905",
+      "sha256": "0e7b6397aa3e72daadd627e5f49c154efd65971c50b7dadcd8d843d44c1bc9cd"
     }
   },
   "destinations": {
+    "unreasonable_eviction": {
+      "master": "unreasonable_eviction",
+      "rectangle": "1728x900+5+2",
+      "sha256": "558818dc1ef1e7d55d8f724690309abdf11319b5cabf5fe4a1fbe81a23552ebe"
+    },
+    "modest_retirement": {
+      "master": "modest_retirement",
+      "rectangle": "1536x800+0+40",
+      "sha256": "f3b71262c726f44a54d88846cd19e39fce98ca5f156ec7411a76255c755cd5d3"
+    },
+    "empty_mountain": {
+      "master": "empty_mountain",
+      "rectangle": "1536x800+0+24",
+      "sha256": "43c17fa08ade0b0147e4329bcbbfa3ce47a36fac48fa41721773d4ba14a2b821"
+    },
+    "one_last_flight": {
+      "master": "one_last_flight",
+      "rectangle": "1728x900+5+2",
+      "sha256": "e63dfd49fabacd440ddfd7b417ff5bcfc78824b009b252ab6d55cdbb2fbb33ea"
+    },
     "bridge_is_out": {
       "master": "study",
       "rectangle": "750x391+10+63",

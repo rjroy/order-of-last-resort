@@ -146,17 +146,18 @@ func _fit_illustrations() -> void:
 	_fit_queued = false
 	if not is_inside_tree():
 		return
-	# Keep paired paintings aligned. Give the longest actual posting the space
-	# it needs before spending the remainder on art. The scroll region still
-	# handles copy that cannot fit at smaller sizes or unusually long content.
+	# Keep the paintings aligned, but give the text first claim on their
+	# shared height. The scroll region handles text that still cannot fit.
 	var height := 145.0 if _compact else 229.0
 	for posting in _illustrated_postings:
+		# Resizing the painting trades height with the scroll region; it does
+		# not change their combined budget.
 		var budget: float = posting.art.size.y + posting.region.size.y
 		if posting.region.size.x <= 0.0 or budget <= 0.0:
 			return # The region's resize signal will retry after container layout.
 		var text_height: float = posting.detail.get_combined_minimum_size().y
 		height = minf(height, floorf(budget - text_height))
-	height = maxf(height, 52.0 if _compact else 80.0)
+	height = maxf(height, 0.0)
 	for posting in _illustrated_postings:
 		posting.art.custom_minimum_size.y = height
 

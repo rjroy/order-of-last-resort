@@ -21,8 +21,10 @@ or change the roster.
 `destinations/`: `bridge_is_out`, `company_rescue`, `cowardly_captain`,
 `dont_wake_the_giant`, `great_sheep_escape`, `hold_the_line`, `last_wagon`,
 `mirror_company`, `odd_couple`, `unfortunate_ritual`, `unwelcome_guest`,
-`wrong_side_of_the_door`. Nine are commission destinations; the remaining
-three paintings are retained from retired practice finales. Each destination
+`wrong_side_of_the_door`, `unreasonable_eviction`, `modest_retirement`,
+`empty_mountain`, `one_last_flight`. Nine original paintings are commission
+destinations; three are retained from retired practice finales. The four story
+paintings are also used for their commission destinations. Each destination
 uses the same file wherever it recurs.
 
 ## Field reports

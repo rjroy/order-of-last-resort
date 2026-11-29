@@ -34,6 +34,8 @@ func _run() -> void:
 
 	var defs := Catalog.read_default()
 	defs.abilities.wizard_blast.params.damage = 4
+	# The playback scenario needs a real attack that knocks its target down.
+	defs.abilities.wizard_blast.params["status"] = "knockdown"
 	defs.classes.knight.abilities.append("knight_rescue_line")
 	defs = load("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(defs)
 	var rules := Rules.new()
@@ -57,7 +59,7 @@ func _run() -> void:
 		return
 	var wounded: Dictionary = rules.apply_plan(before, first)
 	_check(_unit(wounded, "knight").hp == 3 and Statuses.knocked_down(wounded, _unit(wounded, "knight")),
-		"First Blast takes the Knight from 7 to 3 and knocks them down")
+		"First fixture attack takes the Knight from 7 to 3 and knocks them down")
 	var second: Dictionary = rules.preview(wounded, "wizard", "wizard_blast")
 	if not second.get("valid", false):
 		_check(false, "Second real Blast is legal")

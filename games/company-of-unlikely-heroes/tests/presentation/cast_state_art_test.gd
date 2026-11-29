@@ -384,6 +384,9 @@ func _mixologist_pull_recoil() -> void:
 func _resisted_pull_before_later_hit() -> void:
 	board.clear_action_playback()
 	var defs := Catalog.read_default()
+	# This independent hit deliberately supplies the later knockdown.
+	defs.abilities.wizard_blast.params["status"] = "knockdown"
+	defs.abilities.wizard_blast.params["damage"] = 3
 	defs.classes.alchemist.abilities.append("wizard_pull")
 	defs.characters["hostile_caster"] = defs.characters.wizard.duplicate(true)
 	defs.characters.hostile_caster["team"] = "enemies"

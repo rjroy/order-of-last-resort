@@ -38,6 +38,7 @@ func _initialize() -> void:
 		_test_healer_bonk()
 		_test_healer_heal()
 		_test_wizard_blast()
+		_test_stock_blast_rounds()
 		_test_turn_bound_status_on_object()
 		_test_wizard_pull()
 		_test_bounded_heal_blast_and_triage()
@@ -426,6 +427,62 @@ func _test_wizard_blast() -> void:
 	var obstacle_result := _apply(obstacle_state, _plan(obstacle_state, "w", "wizard_blast"), "wizard_blast")
 	_check(obstacle_result.get("obstacles", [{}])[0].get("hp", 10) < 10, "Blast targets nearest obstacle")
 	_check(_find(obstacle_result, "enemy").get("hp", 0) == 10, "Blast does not bypass a nearer obstacle")
+
+
+func _test_stock_blast_rounds() -> void:
+	var stock: Dictionary = preload("res://content/catalog.gd").read_default()
+	var blast: Dictionary = stock.get("abilities", {}).get("wizard_blast", {})
+	_check(not blast.is_empty(), "Stock Blast imports")
+	if blast.is_empty():
+		return
+	_check(blast.get("params", {}).get("status", "") != "knockdown",
+		"Stock Blast does not author knockdown")
+	var fixture_defs := definitions.duplicate(true)
+	fixture_defs.abilities.wizard_blast = blast.duplicate(true)
+	fixture_defs.orders["blast_test"] = {"label": "Blast"}
+	fixture_defs.behaviors["blast_test"] = {"handler": "use_ability", "params": {"ability": "wizard_blast"}}
+	fixture_defs.classes.wizard.habits["blast_test"] = "blast_test"
+	var duck_upgrade: Dictionary = stock.get("upgrades", {}).get("wizard_duck", {})
+	_check(not duck_upgrade.is_empty(), "Stock Duck imports")
+	if duck_upgrade.is_empty():
+		return
+	fixture_defs["upgrades"] = {"wizard_duck": duck_upgrade.duplicate(true)}
+	# Targets do not take actions that could consume a knockdown during this round.
+	fixture_defs.classes.enemy.erase("behavior")
+	for target_role in ["knight", "enemy"]:
+		for direct in [false, true]:
+			for duck in [false, true]:
+				_stock_blast_round_case(fixture_defs, blast, target_role, direct, duck)
+
+
+func _stock_blast_round_case(fixture_defs: Dictionary, blast: Dictionary, target_role: String,
+		direct: bool, duck: bool) -> void:
+	var label := "%s %s duck=%s" % ["direct" if direct else "standing", target_role, duck]
+	var state := _state([_unit("w", "heroes", "wizard", Vector2i(1, 1)),
+		_unit("target", "", target_role, Vector2i(2, 1))], fixture_defs)
+	if not state.has("catalog"):
+		_check(false, label + ": controlled catalog builds")
+		return
+	if duck:
+		_find(state, "w")["upgrades"] = {"wizard_duck": 1}
+	state.orders["w"] = "blast_test"
+	if direct:
+		state = rules.choose_manual(state, "w", "wizard_blast", "target")
+	var before := state.duplicate(true)
+	var forecast: Dictionary = rules.preview_round(state)
+	var committed: Dictionary = rules.commit_round(state, forecast)
+	_check(state == before and forecast.get("valid", false), label + ": valid non-mutating forecast")
+	_check(forecast.get("events", []).any(func(event): return event.get("type") == "damage" \
+		and event.get("ability_id") == "wizard_blast" and event.get("target_id") == "target"),
+		label + ": forecasts Blast against the chosen target")
+	_check(not forecast.get("events", []).any(func(event): return event.get("target_id") == "target" \
+		and event.get("status_id") == "knockdown"), label + ": forecast adds no knockdown")
+	var reduction := 1 if duck and target_role == "knight" else 0
+	for result in [forecast.get("result", {}), committed]:
+		_check(_find(result, "target").get("hp") == 10 - maxi(0, int(blast.params.damage) - reduction),
+			label + ": forecast and commit apply stock damage")
+		_check(not rules.knocked_down(result, "target"),
+			label + ": forecast and commit leave target standing")
 
 
 func _test_turn_bound_status_on_object() -> void:

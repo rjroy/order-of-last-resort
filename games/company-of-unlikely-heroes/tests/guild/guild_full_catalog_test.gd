@@ -136,6 +136,8 @@ func _test_requested_healer_caster_contract() -> void:
 		"Stock Heal restores 2 HP at maximum range 3")
 	_check(blast.params.damage == 3 and blast.targeting.get("range") == 4,
 		"Stock Blast deals 3 HP at maximum range 4")
+	_check(blast.params.get("status", "") != "knockdown",
+		"Stock Blast does not knock down its target")
 	_check(pull.params.recoil_damage == 1 and pull.params.status == "knockdown",
 		"Stock Pull has one recoil damage and retains knockdown")
 	_check(not defs.abilities.has("healer_field_dressing")

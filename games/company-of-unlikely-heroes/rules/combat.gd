@@ -81,19 +81,22 @@ static func _strike_hit(state: Dictionary, source: Dictionary, intended: Diction
 			var origin: Vector2i = hit.get("reflect_origin", source.position)
 			impact = ShieldWall.attack_contact(origin, target).position
 	var status_id: String = strike.get("status", "") if has_effects else ""
+	var ally_reduction := 0
 	if id == "wizard_blast":
 		if target.has("object_id"):
 			damage += Upgrades.amount(state, source, "demolition_practice")
+		if not target.is_empty() and not target.has("object_id") and Board.allied(state, source, target):
+			ally_reduction = Upgrades.amount(state, source, "duck_blast_damage")
 		if not target.is_empty() and Board.team(state, target) == Board.team(state, source) \
 				and Upgrades.amount(state, source, "duck") > 0 and Statuses.is_knockdown(state, status_id):
 			status_id = ""
 	# The bolt uses the damage this hit would have dealt without its primary-only
 	# improvement. Track both through the same defenses, consuming them only once.
-	var unimproved := {"amount": damage} if id == "wizard_blast" and primary_bonus > 0 \
+	var unimproved := {"amount": maxi(0, damage - ally_reduction)} if id == "wizard_blast" and primary_bonus > 0 \
 		and Upgrades.amount(state, source, "conductive_personality") > 0 else {}
 	var presentation := {"data": {"impact_position": impact}, "copy": {}} \
 		if target.has("footprint_offsets") else {}
-	var amount := _hurt_and_chain(state, source, target, damage + primary_bonus, strike.source_name,
+	var amount := _hurt_and_chain(state, source, target, maxi(0, damage + primary_bonus - ally_reduction), strike.source_name,
 		status_id, events, presentation, unimproved)
 	var defeated_intended: bool = amount > 0 and target.id == intended.id and not Board.alive(target)
 	if has_effects and id == "knight_shield_throw":

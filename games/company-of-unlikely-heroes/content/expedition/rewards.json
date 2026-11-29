@@ -249,13 +249,13 @@
       "hero_id": "wizard",
       "rarity": "rare",
       "cap": 1,
-      "effect": "duck",
+      "effect": "duck_blast_damage",
       "amount": 1,
       "requires_abilities": [
         "wizard_blast"
       ],
       "label": "Duck!",
-      "description": "An ally hit by Blast takes the damage but stays on their feet."
+      "description": "Blast deals 1 less damage to allies."
     },
     "wizard_braced_casting": {
       "hero_id": "wizard",

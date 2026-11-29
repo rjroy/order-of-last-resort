@@ -63,6 +63,7 @@ func _route(run: Dictionary) -> Dictionary:
 func _test_content() -> void:
 	var upgrades: Dictionary = defs.get("upgrades", {})
 	_check(upgrades.size() == 62, "Eight shipped hero pools contain exactly 62 entries")
+	_check(upgrades.has("wizard_duck"), "Duck remains available in stock rewards")
 	for hero in POOLS:
 		var remaining: Array = POOLS[hero].duplicate(true)
 		for id in upgrades:

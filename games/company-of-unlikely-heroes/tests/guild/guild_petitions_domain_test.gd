@@ -510,8 +510,8 @@ func _test_direct_blast(deployed: Dictionary) -> void:
 	for unit in result.get("units", []):
 		if unit.id == "wizard":
 			_check(unit.hp < wizard_hp, "Healer Blast hits the nearest damageable ally")
-			_check(rules.has_status_handler(result, "wizard", "skip_action"),
-				"Healer Blast inflicts the actual Blast knockdown")
+			_check(not rules.has_status_handler(result, "wizard", "skip_action"),
+				"Borrowed stock Blast leaves the allied Wizard standing")
 			return
 	_check(false, "Healer Blast result retains the nearest ally")
 

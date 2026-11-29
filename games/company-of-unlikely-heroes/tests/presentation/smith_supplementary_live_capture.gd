@@ -82,6 +82,7 @@ func _supplementary_cases() -> Array[Dictionary]:
 	_add(out, "hit", _commit(state, "enemy", "enemy_attack", "smith"), "smith", "hit")
 	_entity(state, "smith").hp = 1
 	_add(out, "defeat", _commit(state, "enemy", "enemy_attack", "smith"), "smith", "defeat")
+	state = _state("wizard", true)
 	_entity(state, "smith").hp = 20
 	_entity(state, "smith").position = Vector2i(6, 5)
 	_entity(state, "enemy").position = Vector2i(9, 5)

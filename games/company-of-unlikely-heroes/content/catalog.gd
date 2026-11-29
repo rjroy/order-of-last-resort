@@ -69,7 +69,7 @@ const STATUS_EXPIRY := {"reflect": "actor_turn_start", "skip_action": "consume_a
 	"block_voluntary_move": "consume_move"}
 const REWARD_EFFECTS := ["max_hp", "shield_damage", "dig_in", "shield_throw", "wide_guard",
 	"bonk_damage", "heal_amount", "long_staff", "strong_swing", "me_or_you",
-	"blast_damage", "padded_landing", "demolition_practice", "duck", "braced_casting", "parting_gift", "conductive_personality",
+	"blast_damage", "padded_landing", "demolition_practice", "duck", "duck_blast_damage", "braced_casting", "parting_gift", "conductive_personality",
 	"cheap_shot", "exit_strategy", "borrowed_courage", "pass_the_buck", "pocket_sand", "long_finger", "body_double",
 	"sonnet_damage", "buskers_hat", "front_row_seats", "laughing_fit", "heckler", "house_lights",
 	"spare_ribs", "good_soil", "heavy_bouquet", "broad_wave", "long_stemmed", "warm_welcome",
@@ -694,7 +694,7 @@ class Validator:
 					_error(param_path + "status", "status must use the misdirect handler")
 			"bonk", "blast":
 				_integer(params.get("damage"), param_path + "damage")
-				if handler != "blast" or not ability.has("variant_of") or params.has("status"):
+				if handler != "blast" or params.has("status"):
 					_ref(params.get("status"), "statuses", param_path + "status")
 			"heal", "padding":
 				_integer(params.get("amount"), param_path + "amount")
@@ -2076,7 +2076,7 @@ class Validator:
 					_require_reward(is_same(_record(heal, "targeting").get("kind"), "automatic") \
 						and is_same(_record(heal, "params").get("prefer_wounded_self"), true) \
 						and _has_capability(hero, "healable"), path, "healer_heal to support wounded self-healing")
-			"blast_damage", "demolition_practice", "duck", "parting_gift", "conductive_personality":
+			"blast_damage", "demolition_practice", "duck", "duck_blast_damage", "parting_gift", "conductive_personality":
 				var blast := _kit_ability(hero, "wizard_blast", damage_handlers)
 				_require_reward(not blast.is_empty(), path, "wizard_blast in the hero's ability kit")
 				if not blast.is_empty() and effect == "demolition_practice":

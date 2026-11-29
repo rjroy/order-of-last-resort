@@ -164,10 +164,29 @@ func _test_wizard() -> void:
 		_unit("enemy", "harpooner", Vector2i(9, 9))])
 	var result := _action(state, "w", "wizard_blast")
 	if not result.is_empty():
-		_check(_find(result, "ally").hp == 14 and not rules.has_status_handler(result, "ally", "skip_action"),
-			"Duck preserves ally footing but stacked Blast still damages")
+		_check(_find(result, "ally").hp == 15 and not rules.has_status_handler(result, "ally", "skip_action"),
+			"Duck reduces stacked Blast damage to an ally by one without knockdown")
 		_check(_find(result, "w").hp == 17 and not rules.has_status_handler(result, "w", "skip_action"),
 			"Conductive Personality can hit the Wizard for half damage without knockdown")
+	state = _state([_unit("w", "wizard", Vector2i(3, 3), 20, {"wizard_duck": 1}),
+		_unit("enemy", "harpooner", Vector2i(4, 3))])
+	result = _action(state, "w", "wizard_blast")
+	if not result.is_empty():
+		_check(_find(result, "enemy").hp == 16 and not rules.has_status_handler(result, "enemy", "skip_action"),
+			"Duck leaves enemy Blast damage unchanged and Blast does not knock down")
+	state = _state([_unit("w", "wizard", Vector2i(3, 3), 20, {"wizard_duck": 1}),
+		_unit("civilian", "ferryman", Vector2i(4, 3))])
+	result = _action(state, "w", "wizard_blast")
+	if not result.is_empty():
+		_check(_find(result, "civilian").hp == 17 and not rules.knocked_down(result, "civilian"),
+			"Duck reduces Blast damage to an allied civilian by one without knockdown")
+	defs.abilities.wizard_blast.params.damage = 0
+	state = _state([_unit("w", "wizard", Vector2i(3, 3), 20, {"wizard_duck": 1}),
+		_unit("ally", "knight", Vector2i(4, 3))])
+	result = _action(state, "w", "wizard_blast")
+	if not result.is_empty():
+		_check(_find(result, "ally").hp == 20, "Duck floors ally Blast damage at zero")
+	defs.abilities.wizard_blast.params.damage = 4
 	state = _state([_unit("w", "wizard", Vector2i(2, 1), 20,
 		{"wizard_padded_landing": 2, "wizard_braced_casting": 1}),
 		_unit("enemy", "harpooner", Vector2i(5, 1))])
@@ -188,12 +207,12 @@ func _test_wizard() -> void:
 		_check(_find(result, "enemy").hp == 15 and _find(result, "enemy").position == Vector2i(3, 1),
 			"Parting Gift pushes the surviving primary target after Blast")
 	state = _state([_unit("w", "wizard", Vector2i(1, 1), 20,
-		{"wizard_demolition_practice": 2, "wizard_more_powder": 1})])
+		{"wizard_demolition_practice": 2, "wizard_more_powder": 1, "wizard_duck": 1})])
 	state.obstacles = [{"id": "crate", "object_id": "crate", "position": Vector2i(2, 1),
 		"hp": 20, "max_hp": 20, "statuses": {}}]
 	result = _action(state, "w", "wizard_blast")
 	if not result.is_empty():
-		_check(result.obstacles[0].hp == 11, "Demolition Practice stacks with powder against obstacles")
+		_check(result.obstacles[0].hp == 11, "Duck leaves obstacle damage unchanged while Demolition stacks with powder")
 
 
 func _test_rogue() -> void:

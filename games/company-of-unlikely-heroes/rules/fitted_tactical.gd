@@ -110,6 +110,7 @@ static func apply(state: Dictionary, actor: Dictionary, source_id: String, _base
 				Support.heal(state, actor, secondary, ceili(base_amount * 0.5), events, "Conductive Personality")
 			_report_idle(state, actor, "demolition_practice", "Demolition Practice", "no obstacle hit", events)
 			_report_idle(state, actor, "duck", "Duck!", "no knockdown", events)
+			_report_idle(state, actor, "duck_blast_damage", "Duck!", "no Blast damage", events)
 			_report_idle(state, actor, "parting_gift", "Parting Gift", "no hostile shove", events)
 		"send_off", "safety_distance":
 			_shove(state, actor, target, choice, form.label, events)

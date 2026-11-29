@@ -65,8 +65,13 @@ func _entity(state: Dictionary, id: String) -> Dictionary:
 	return {}
 
 
-func _state(wearer: String) -> Dictionary:
-	var state := _rules.new_game(_defs, "test_escort")
+func _state(wearer: String, blast_knockdown := false) -> Dictionary:
+	var defs := _defs
+	if blast_knockdown:
+		defs = _defs.duplicate(true)
+		defs.abilities.wizard_blast.params["status"] = "knockdown"
+		defs.abilities.wizard_blast.params["damage"] = 4
+	var state := _rules.new_game(defs, "test_escort")
 	state.width = 12
 	state.height = 12
 	state.terrain = []
@@ -879,6 +884,7 @@ func _loaded_smith_atlas() -> void:
 	_loaded_smith_reaction(_commit(state, "enemy", "enemy_attack", "smith"), "hit")
 	_entity(state, "smith").hp = 1
 	_loaded_smith_reaction(_commit(state, "enemy", "enemy_attack", "smith"), "defeat")
+	state = _state("wizard", true)
 	_entity(state, "smith").hp = 20
 	_entity(state, "smith").position = Vector2i(6, 5)
 	_entity(state, "enemy").position = Vector2i(9, 5)

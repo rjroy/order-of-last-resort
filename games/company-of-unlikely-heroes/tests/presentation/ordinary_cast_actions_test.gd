@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_resisted_shift(defs, "hookhand", "hook_pull", Vector2i(4, 2))
 	_resisted_shift(defs, "rival_knight", "knight_push", Vector2i(3, 2))
 	_harmless_wave(defs)
+	_stock_blast_hit(defs)
 	_recover(defs)
 	_authored_alchemist_pull(defs)
 	defs.characters.hookhand.cast_presentation.actions.hook_pull.handler = "attack"
@@ -88,11 +89,31 @@ func _actor(id: String, character: String, at: Vector2i) -> Dictionary:
 	return {"id": id, "character_id": character, "position": at, "hp": 5, "max_hp": 10, "statuses": {}}
 
 
+func _stock_blast_hit(defs: Dictionary) -> void:
+	defs = defs.duplicate(true)
+	defs.characters.hookhand.cast_presentation["hit"] = "fixture_hit"
+	var state := _state(defs, "wizard", "hookhand", Vector2i(3, 2))
+	var plan: Dictionary = rules.preview(state, "caster", "wizard_blast")
+	_check(plan.get("valid", false), "Stock Blast resolves against Hookhand")
+	if not plan.get("valid", false):
+		return
+	var cues := Cues.build(state, plan.result, plan.events)
+	_check(plan.events.any(func(event): return event.get("type") == "damage" \
+		and event.get("target_id") == "target" and event.get("amount", 0) > 0) \
+		and not rules.knocked_down(plan.result, "target") \
+		and cues.any(func(cue): return cue.get("unit_id") == "target" and cue.get("clip") == "fixture_hit") \
+		and not cues.any(func(cue): return cue.get("unit_id") == "target" and cue.get("clip") == "down"),
+		"Stock Blast presents a hit without a knockdown")
+
+
 func _recover(defs: Dictionary) -> void:
+	defs = defs.duplicate(true)
+	defs.abilities.wizard_blast.params["status"] = "knockdown"
+	defs.abilities.wizard_blast.params["damage"] = 3
 	defs.characters.hookhand.cast_presentation["events"] = {"recover": "get_up"}
 	var state := _state(defs, "wizard", "hookhand", Vector2i(3, 2))
 	var down: Dictionary = rules.preview(state, "caster", "wizard_blast")
-	_check(down.valid and rules.knocked_down(down.result, "target"), "Real Wizard Blast knocks Hookhand down")
+	_check(down.valid and rules.knocked_down(down.result, "target"), "Fixture attack knocks Hookhand down")
 	if not down.valid:
 		return
 	_check(not Cues.build(state, down.result, down.events).any(func(cue): return cue.clip == "get_up"),

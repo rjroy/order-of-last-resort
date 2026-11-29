@@ -3,17 +3,26 @@
 Run these from the repository root with Godot 4 and a working graphical display.
 The two scripts render live scenes at 1280×820 and fail nonzero if a required
 state or capture is unavailable. Use new, empty output directories; do not
-point them at an existing guild profile.
-Run the editor import once in a fresh checkout before capture:
+point them at an existing guild profile. The following commands start a fresh
+after-run and retain its paths in this shell for the comparison below:
 
 ```sh
+set -eu
+mkdir -p "$PWD/.lore/local/release-polish" "$PWD/.lore/local/guild-book-review"
+run=$(mktemp -d "$PWD/.lore/local/release-polish/run.XXXXXXXX")
+full=$(mktemp -d "$PWD/.lore/local/guild-book-review/polish.XXXXXXXX")
+after="$run/after"
 godot --headless --editor --path games/company-of-unlikely-heroes --import
 godot --path games/company-of-unlikely-heroes \
   --script res://tools/capture_guild_book.gd -- \
-  --output="$PWD/.lore/local/guild-book-review/polish-after"
+  --output="$full"
 godot --path games/company-of-unlikely-heroes \
   --script res://tools/capture_polish_gaps.gd -- \
-  --output="$PWD/.lore/local/release-polish/after/gaps"
+  --output="$run/gaps-capture"
+mkdir -p "$after/ordinary" "$after/gaps"
+cp "$full"/*.png "$after/ordinary/"
+cp "$run/gaps-capture"/*.png "$after/gaps/"
+printf 'After capture root: %s\n' "$after"
 ```
 
 The full guild-book capture's output path must be below `.lore/local/guild-book-review`.
@@ -49,22 +58,37 @@ interaction must fail rather than silently omit a capture.
 
 ## Build a local comparison
 
-The builder requires these matching paths under both `before/` and `after/`
-in `.lore/local/release-polish/`:
+The builder requires these matching paths under both explicit capture roots:
 
 ```text
 ordinary/                              Full guild-book capture PNGs
 gaps/                                  Supplemental capture PNGs
 ```
 
-Copy the full-run PNGs from the required `guild-book-review` output directory
-into `after/ordinary/`, and keep disposable profiles and catalogs out of the
-comparison. If regenerating a missing baseline, use the corresponding
-pre-polish revision, not the current implementation. Then run:
+The after-run above copies only PNGs, leaving disposable profiles and catalogs
+out of the comparison. Obtain a before-run from the corresponding pre-polish
+revision, using compatible capture scripts and the same `ordinary/` and `gaps/`
+layout. If that revision or its captures are unavailable locally, request the
+baseline rather than silently capturing the current implementation as before.
+A new capture of an old revision is a new baseline, not the exact original
+pixels unless those original captures were retained. Record its revision and
+capture root alongside the after revision and root.
+
+In the same shell as the after-run, enter the absolute before root and its
+source revision when prompted. Record both roots and revisions before building
+the comparison. If the after-run includes uncommitted changes, record those
+alongside this file as well:
 
 ```sh
+read -r -p "Absolute before capture root: " before
+read -r -p "Before source revision: " before_revision
+case "$before" in /*) ;; *) echo "Before root must be absolute" >&2; exit 1 ;; esac
+test -d "$before/ordinary" && test -d "$before/gaps"
+after_revision=$(git rev-parse HEAD)
+printf 'Before revision: %s\nBefore root: %s\nAfter revision: %s\nAfter root: %s\n' \
+  "$before_revision" "$before" "$after_revision" "$after" | tee "$run/capture-roots.txt"
 python3 games/company-of-unlikely-heroes/tools/build_polish_review.py \
-  --output "$PWD/.lore/local/release-polish/review.html"
+  --before "$before" --after "$after" --output "$run/review.html"
 ```
 
 Open the resulting HTML locally. It groups all ten beads and their alternate
@@ -75,9 +99,21 @@ writing anything. It fails if any final capture is missing or damaged, if a
 concept differs, or if the output already exists. Choose a new output filename
 for another run. The output must be under `.lore/local/`.
 
-Use `--before`, `--after`, or `--concepts` to override input roots. For a
-technical smoke test, mirror the baseline PNG directories into a separate
-scratch `after` directory, pass that directory with `--after`, and add
-`--technical-demo`. This labels the page **not a candidate**; it is not
-evidence of an after-run. The approved concept describes direction, not
-acceptance, and the generated page does not judge visual quality.
+Both `--before` and `--after` are required; `--concepts` optionally overrides
+the approved concept root. For a technical smoke test without a baseline,
+copy the current after-run into two separate demo roots:
+
+```sh
+demo=$(mktemp -d "$PWD/.lore/local/release-polish/demo.XXXXXXXX")
+mkdir -p "$demo/before" "$demo/after"
+cp -R "$after/ordinary" "$after/gaps" "$demo/before/"
+cp -R "$after/ordinary" "$after/gaps" "$demo/after/"
+python3 games/company-of-unlikely-heroes/tools/build_polish_review.py \
+  --before "$demo/before" --after "$demo/after" \
+  --output "$demo/technical-demo.html" --technical-demo
+```
+
+Both demo sides are copies of the current after-run, not a historical before
+and after. The page is labeled **not a candidate**; it is not evidence of a
+change. The approved concept describes direction, not acceptance, and the
+generated page does not judge visual quality.

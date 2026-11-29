@@ -1,0 +1,427 @@
+{
+  "version": 1,
+  "logical_tile_px": [
+    96,
+    80
+  ],
+  "density": 3,
+  "art": {
+    "cave_door_intact": {
+      "png": "cave_door_intact.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "unreasonable_eviction": [
+          "A3"
+        ]
+      },
+      "alpha_bounds_px": [
+        55,
+        38,
+        233,
+        211
+      ],
+      "source": "cave-door.png",
+      "source_sha256": "c206129cd9d68fa486bd8c20039357c021b136f8e753a41aede34541e1ccc795",
+      "sha256": "515b6fd29112af6f94c2dfe00a475ff14c60597f17d38200b15c1fa2e5352bc2"
+    },
+    "cave_door_damaged": {
+      "png": "cave_door_damaged.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "unreasonable_eviction": [
+          "A3"
+        ]
+      },
+      "alpha_bounds_px": [
+        55,
+        38,
+        233,
+        211
+      ],
+      "source": "cave-door.png",
+      "source_sha256": "c206129cd9d68fa486bd8c20039357c021b136f8e753a41aede34541e1ccc795",
+      "sha256": "97bd20e0a46f4120b67034c0fa9fc41cf021f8d698523ab3aebcae5931aaf913"
+    },
+    "cave_door_broken": {
+      "png": "cave_door_broken.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "unreasonable_eviction": [
+          "A3"
+        ]
+      },
+      "alpha_bounds_px": [
+        55,
+        38,
+        233,
+        211
+      ],
+      "source": "cave-door.png",
+      "source_sha256": "c206129cd9d68fa486bd8c20039357c021b136f8e753a41aede34541e1ccc795",
+      "sha256": "0d5d405bdda41c032d5c0b2bad7d527fea6868f66b4f11f44e397b063ca64fc9"
+    },
+    "irrigation_intact": {
+      "png": "irrigation_intact.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "modest_retirement": [
+          "C2",
+          "C4"
+        ]
+      },
+      "alpha_bounds_px": [
+        45,
+        61,
+        241,
+        186
+      ],
+      "source": "irrigation-cover.png",
+      "source_sha256": "770830b9d0d420ce6e4c54b784cbf855d92d2f0c7427239d89d5d827e6eaa377",
+      "sha256": "033b9b20881b8ce3bf767970ce6cffb2ea102b9cd5f30b58ae7547b1246be38f"
+    },
+    "irrigation_breached": {
+      "png": "irrigation_breached.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "modest_retirement": [
+          "C2",
+          "C4"
+        ]
+      },
+      "alpha_bounds_px": [
+        45,
+        61,
+        241,
+        186
+      ],
+      "source": "irrigation-cover.png",
+      "source_sha256": "770830b9d0d420ce6e4c54b784cbf855d92d2f0c7427239d89d5d827e6eaa377",
+      "sha256": "c592de6c94c9d8ad900ef3046aa1e46e89f85e8d7a252640fcf8a78c5b28f1a1"
+    },
+    "dragon_roost": {
+      "png": "dragon_roost.png",
+      "size_px": [
+        576,
+        240
+      ],
+      "draw_size_logical": [
+        192,
+        80
+      ],
+      "local_anchor_px": [
+        288,
+        120
+      ],
+      "world_anchor": "pair_midpoint",
+      "terrain_layer": "objective",
+      "cells": {
+        "modest_retirement": [
+          "E3",
+          "F3"
+        ]
+      },
+      "alpha_bounds_px": [
+        56,
+        32,
+        519,
+        216
+      ],
+      "source": "dragon-roost.png",
+      "source_sha256": "b61838d10d4a23afd4b9da3398aaf9d0a446363deaa95b1981b3688328a7d7c3",
+      "sha256": "38eff4b7ba2edc772bf48a0d38f00d21b5c098dead4b4cc750ace78533e656db"
+    },
+    "warning_bell": {
+      "png": "warning_bell.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "empty_mountain": [
+          "F3"
+        ]
+      },
+      "alpha_bounds_px": [
+        10,
+        27,
+        142,
+        143
+      ],
+      "source": "warning-bell.png",
+      "source_sha256": "c62c9ce90bb3b0c0141d86250ea1c65501a1f5bacd268a09a73b3910f57f9d96",
+      "sha256": "b6a6b0954fe6d0b95396bd490e27db75868d73bcb5ea9a4a3b8f464da112396f"
+    },
+    "vent_plate_vacant": {
+      "png": "vent_plate_vacant.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "one_last_flight": [
+          "C2",
+          "D3",
+          "C4"
+        ]
+      },
+      "alpha_bounds_px": [
+        42,
+        94,
+        246,
+        220
+      ],
+      "source": "vent-plate.png",
+      "source_sha256": "addb0dc7419ecb336c9e41dcf668d94f6697c388e2f6ae36044f16f4f0713325",
+      "sha256": "7bcd02546f800b9a109f7f1445b81fa7bb4aae94234f015ab6444ef6a9e47126"
+    },
+    "vent_plate_pressed": {
+      "png": "vent_plate_pressed.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "objective",
+      "cells": {
+        "one_last_flight": [
+          "C2",
+          "D3",
+          "C4"
+        ]
+      },
+      "alpha_bounds_px": [
+        42,
+        94,
+        246,
+        220
+      ],
+      "source": "vent-plate.png",
+      "source_sha256": "addb0dc7419ecb336c9e41dcf668d94f6697c388e2f6ae36044f16f4f0713325",
+      "sha256": "fc0643a0735cf864fe1b643d2936c119aa9e378964c156528989b90d61e7cb30"
+    },
+    "entry_eviction": {
+      "png": "entry_eviction.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "decoration",
+      "cells": {
+        "unreasonable_eviction": [
+          "G1",
+          "G5"
+        ]
+      },
+      "alpha_bounds_px": [
+        104,
+        141,
+        204,
+        186
+      ],
+      "source": "entry-eviction.png",
+      "source_sha256": "9e6412ac70c2505f96d675682b77fbbef99965f254413f665b3d0557a5527b94",
+      "sha256": "582d8ee5be80b6fc801a8b54b171f22a71b6ba800ae6b26d6a3c3b63c65ad0be"
+    },
+    "entry_retirement": {
+      "png": "entry_retirement.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "decoration",
+      "cells": {
+        "modest_retirement": [
+          "G1"
+        ]
+      },
+      "alpha_bounds_px": [
+        92,
+        141,
+        195,
+        184
+      ],
+      "source": "entry-retirement.png",
+      "source_sha256": "d567b69d6abf4b116759b95959471d6c174b76e1863eb3c2f12bc124750b5fee",
+      "sha256": "bca7d4b6db859827ccfb292e51dff645a1ebc75642b7581c642e6f25c400ae99"
+    },
+    "entry_empty_mountain": {
+      "png": "entry_empty_mountain.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "decoration",
+      "cells": {
+        "empty_mountain": [
+          "G1"
+        ]
+      },
+      "alpha_bounds_px": [
+        100,
+        139,
+        196,
+        182
+      ],
+      "source": "entry-empty-mountain.png",
+      "source_sha256": "6e706dadbd14e4eb6872908d14d8b3db9cb3b5e2b72ac066fd35c63e4a7b56c3",
+      "sha256": "1ea1d866080677928a04e0232b0500aa131be5faa9ee03e04b5de4ba4d4fcec9"
+    },
+    "entry_last_flight": {
+      "png": "entry_last_flight.png",
+      "size_px": [
+        288,
+        240
+      ],
+      "draw_size_logical": [
+        96,
+        80
+      ],
+      "local_anchor_px": [
+        144,
+        120
+      ],
+      "world_anchor": "cell_center",
+      "terrain_layer": "decoration",
+      "cells": {
+        "one_last_flight": [
+          "A1",
+          "A5",
+          "G1",
+          "G5"
+        ]
+      },
+      "alpha_bounds_px": [
+        97,
+        121,
+        191,
+        182
+      ],
+      "source": "entry-last-flight.png",
+      "source_sha256": "430556cc0671ce34cebf81e0ed77cadee6c90a1c94efbfb89de8f7f7c9d621b9",
+      "sha256": "7a598f05cde8f87de3b015c2762a9d7df9677dd157f9e1ad1b9c58b1e242b7c6"
+    }
+  },
+  "state_aliases": {
+    "irrigation_pending": "irrigation_intact"
+  }
+}

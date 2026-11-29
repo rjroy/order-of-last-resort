@@ -122,7 +122,7 @@ func _run() -> void:
 	var profile: Dictionary = store.load_profile(profile_path)
 	profile.recruited_ids.append("blacksmith")
 	profile.version = store.FORMAT_VERSION
-	for field in ["board_seed", "board_generation", "points"]:
+	for field in ["board_seed", "board_generation", "points", "lifetime_points"]:
 		profile[field] = str(profile[field])
 	var smith_file := FileAccess.open(profile_path, FileAccess.WRITE)
 	if smith_file == null:

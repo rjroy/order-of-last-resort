@@ -173,9 +173,11 @@ func _leaves_keep_board_exposed() -> void:
 	_check(_staged_move("wizard", A5) and scene.battle_snapshot() == before and leaf.is_visible_in_tree(),
 		"Clicking the formerly blocked A5 stages a real move without closing Forecast or committing")
 	await _click(orders.get_global_rect().get_center())
+	var orders_rect := leaf.get_global_rect()
 	_check(leaf.is_visible_in_tree() and orders.button_pressed and not forecast.button_pressed
-		and board.get_global_rect().is_equal_approx(board_rect) and leaf.get_global_rect().is_equal_approx(sheet_rect),
-		"Switching from Forecast to Standing orders keeps the layout and changes only the active tab")
+		and board.get_global_rect().is_equal_approx(board_rect)
+		and orders_rect.end.is_equal_approx(sheet_rect.end) and not orders_rect.intersects(board_rect),
+		"Standing orders keeps the board exposed and shares Forecast's right and bottom anchor")
 	var picker := scene.find_child("KnightOrder", true, false) as OptionButton
 	_check(picker != null and picker.has_focus(), "Opening Standing orders focuses the first enabled picker")
 	await _click(_cell_point(Vector2i(0, 1))) # A2

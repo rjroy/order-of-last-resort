@@ -64,6 +64,9 @@ func _run() -> void:
 
 func _bridge_uninterrupted_run(party: Array) -> void:
 	await _launch(PackedStringArray(["--mission=bridge_is_out", "--party=" + ",".join(party)]))
+	if not await driver.order("wizard", "order_cautious"):
+		_check(false, "Caster can hold for the unassisted Healer crossing: " + driver.error)
+		return
 	for target in ["1,2", "2,2", "3,2"]:
 		if not await driver.command("healer", "move", target):
 			var state: Dictionary = scene.battle_snapshot()
@@ -128,6 +131,9 @@ func _bridge_knight_bypass(party: Array) -> void:
 
 func _bridge_fall_forecast(party: Array) -> void:
 	await _launch(PackedStringArray(["--mission=bridge_is_out", "--party=" + ",".join(party)]))
+	if not await driver.order("wizard", "order_cautious"):
+		_check(false, "Caster can hold for the Healer fall forecast: " + driver.error)
+		return
 	if not await driver.command("healer", "move", "1,2"):
 		_check(false, "Bridge fall forecast stages Healer's first move: " + driver.error)
 		return

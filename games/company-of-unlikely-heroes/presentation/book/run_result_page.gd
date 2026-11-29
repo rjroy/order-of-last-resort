@@ -79,9 +79,11 @@ func _build_return_leaf(parent: VBoxContainer, model: Dictionary) -> void:
 	var content := detail_scroll(leaf, "ResultDetailsScroll", 180 if _compact else 230, "Scroll the outing result and return details")
 	var record := stack(content, 8 if _compact else 12)
 	record.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if model.conflict or not model.return_error.is_empty():
-		strong_text(record, "Return not saved", 22 if _compact else 26, RUST).name = "ReturnNotSaved"
-		var message: String = CONFLICT_TEXT if model.conflict else model.return_error + " Try returning again."
+	var unconfirmed := bool(model.get("unconfirmed", false))
+	if model.conflict or unconfirmed or not model.return_error.is_empty():
+		strong_text(record, "Return not saved" if model.conflict else "Return unconfirmed", 22 if _compact else 26, RUST).name = "ReturnNotSaved"
+		var message: String = "This outing's return can no longer be confirmed. Load the current guild to continue." if unconfirmed \
+			else (CONFLICT_TEXT if model.conflict else model.return_error + " Try returning again.")
 		text(record, message, 18 if _compact else 21, RUST, "display").name = "ReturnDiagnostic"
 		rule(record, PRINT_RULE)
 	strong_text(record, "Outing receipt" if not model.receipt.is_empty() else "What happened", 31 if _compact else 36)
@@ -92,8 +94,8 @@ func _build_return_leaf(parent: VBoxContainer, model: Dictionary) -> void:
 
 	rule(leaf, PRINT_RULE)
 	var action: Button
-	if model.conflict:
-		action = button(leaf, "ReloadGuild", "Discard outing and load current guild", "ClothButton")
+	if model.conflict or unconfirmed:
+		action = button(leaf, "ReloadGuild", "Load current guild" if unconfirmed else "Discard outing and load current guild", "ClothButton")
 		action.pressed.connect(model.discard)
 	else:
 		var caption := "Return to guild" if model.return_error.is_empty() else "Retry return"
@@ -101,8 +103,8 @@ func _build_return_leaf(parent: VBoxContainer, model: Dictionary) -> void:
 		action.pressed.connect(model.return)
 		if not model.return_error.is_empty():
 			action.accessibility_description = "Retry saving this outing’s return."
-	_style_action(action, model.conflict)
-	if not model.conflict:
+	_style_action(action, model.conflict or unconfirmed)
+	if not model.conflict and not unconfirmed:
 		var direction := "Back to guild recruitment." if model.guild_name.is_empty() else (
 			"Back to %s’s commission board." % model.guild_name)
 		_bound_text(text(leaf, direction, 18 if _compact else 20, SUBTLE, "italic"), "ResultReturnContext")

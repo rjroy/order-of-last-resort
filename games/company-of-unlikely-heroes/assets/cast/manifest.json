@@ -29729,6 +29729,2612 @@
           "path": "res://assets/cast/road_bell_soldier.png"
         }
       }
+    },
+    "dragon_retiree": {
+      "source": "art/models/retired-dragon/retired-dragon-motion.blend",
+      "sha256": "40c5c35eb9a6ab161a9b6d06d41ea6479c22c16573d1ac41c7ead31a5b403988",
+      "clips": {
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 250,
+              "rect": [
+                1520,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 250,
+              "rect": [
+                1813,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 250,
+              "rect": [
+                2106,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 250,
+              "rect": [
+                2399,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 250,
+              "rect": [
+                2692,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 250,
+              "rect": [
+                2985,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 250,
+              "rect": [
+                3278,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 43,
+              "duration_ms": 250,
+              "rect": [
+                3571,
+                2847,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 49,
+              "duration_ms": 250,
+              "rect": [
+                0,
+                3101,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 55,
+              "duration_ms": 250,
+              "rect": [
+                293,
+                3101,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 61,
+              "duration_ms": 250,
+              "rect": [
+                586,
+                3101,
+                293,
+                252
+              ]
+            },
+            {
+              "source_frame": 67,
+              "duration_ms": 250,
+              "rect": [
+                879,
+                3101,
+                293,
+                252
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            168,
+            195
+          ],
+          "action": "Retired Dragon | Ready",
+          "path": "res://assets/cast/dragon_retiree.png"
+        },
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                600,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                904,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                1208,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                1512,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                1816,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                2120,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                2424,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                2728,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 125,
+              "rect": [
+                3032,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 28,
+              "duration_ms": 125,
+              "rect": [
+                3336,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 125,
+              "rect": [
+                3640,
+                2590,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 34,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                2847,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 125,
+              "rect": [
+                304,
+                2847,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 40,
+              "duration_ms": 125,
+              "rect": [
+                608,
+                2847,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 43,
+              "duration_ms": 125,
+              "rect": [
+                912,
+                2847,
+                304,
+                254
+              ]
+            },
+            {
+              "source_frame": 46,
+              "duration_ms": 125,
+              "rect": [
+                1216,
+                2847,
+                304,
+                254
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            174,
+            192
+          ],
+          "action": "Retired Dragon | Walk",
+          "path": "res://assets/cast/dragon_retiree.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                1172,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                1475,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                1778,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                2081,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 166,
+              "rect": [
+                2384,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 167,
+              "rect": [
+                2687,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 250,
+              "rect": [
+                2990,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 250,
+              "rect": [
+                3293,
+                3101,
+                303,
+                250
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 42,
+              "rect": [
+                1172,
+                3101,
+                303,
+                250
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            178,
+            193
+          ],
+          "action": "Retired Dragon | Hit",
+          "path": "res://assets/cast/dragon_retiree.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                361,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                722,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                1083,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                1444,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                1805,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                2166,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                2527,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 167,
+              "rect": [
+                2888,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 167,
+              "rect": [
+                3249,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 41,
+              "duration_ms": 166,
+              "rect": [
+                3610,
+                2044,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 45,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                2317,
+                361,
+                273
+              ]
+            },
+            {
+              "source_frame": 49,
+              "duration_ms": 42,
+              "rect": [
+                361,
+                2317,
+                361,
+                273
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            212,
+            195
+          ],
+          "action": "Retired Dragon | Defeat",
+          "path": "res://assets/cast/dragon_retiree.png"
+        },
+        "roost": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 250,
+              "rect": [
+                722,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 250,
+              "rect": [
+                1022,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 250,
+              "rect": [
+                1322,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 250,
+              "rect": [
+                1622,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 250,
+              "rect": [
+                1922,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 250,
+              "rect": [
+                2222,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 250,
+              "rect": [
+                2522,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 43,
+              "duration_ms": 250,
+              "rect": [
+                2822,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 49,
+              "duration_ms": 250,
+              "rect": [
+                3122,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 55,
+              "duration_ms": 250,
+              "rect": [
+                3422,
+                2317,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 61,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                2590,
+                300,
+                257
+              ]
+            },
+            {
+              "source_frame": 65,
+              "duration_ms": 41,
+              "rect": [
+                300,
+                2590,
+                300,
+                257
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            174,
+            193
+          ],
+          "action": "Retired Dragon | Roost",
+          "path": "res://assets/cast/dragon_retiree.png"
+        },
+        "descent": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                0,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                668,
+                0,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                1336,
+                0,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                2004,
+                0,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                2672,
+                0,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                3340,
+                0,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                511,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                668,
+                511,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 167,
+              "rect": [
+                1336,
+                511,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 167,
+              "rect": [
+                2004,
+                511,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 41,
+              "duration_ms": 166,
+              "rect": [
+                2672,
+                511,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 45,
+              "duration_ms": 167,
+              "rect": [
+                3340,
+                511,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 49,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                1022,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 52,
+              "duration_ms": 125,
+              "rect": [
+                668,
+                1022,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 55,
+              "duration_ms": 42,
+              "rect": [
+                1336,
+                1022,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 56,
+              "duration_ms": 41,
+              "rect": [
+                2004,
+                1022,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 57,
+              "duration_ms": 84,
+              "rect": [
+                2672,
+                1022,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 59,
+              "duration_ms": 83,
+              "rect": [
+                3340,
+                1022,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 61,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                1533,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 65,
+              "duration_ms": 166,
+              "rect": [
+                668,
+                1533,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 69,
+              "duration_ms": 167,
+              "rect": [
+                1336,
+                1533,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 73,
+              "duration_ms": 167,
+              "rect": [
+                2004,
+                1533,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 77,
+              "duration_ms": 166,
+              "rect": [
+                2672,
+                1533,
+                668,
+                511
+              ]
+            },
+            {
+              "source_frame": 81,
+              "duration_ms": 42,
+              "rect": [
+                3340,
+                1533,
+                668,
+                511
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            341,
+            453
+          ],
+          "action": "Retired Dragon | Descent",
+          "path": "res://assets/cast/dragon_retiree.png"
+        }
+      }
+    },
+    "dragon_slayer": {
+      "source": "art/models/dragon-slayer/slayer-animation.blend",
+      "sha256": "c6f8388ba99acf7566580c2e34ead62ff33f02fde605ea6d8ec157853b17b574",
+      "clips": {
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                558,
+                452,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                730,
+                452,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                902,
+                452,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                1074,
+                452,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                0,
+                672,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                672,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                1074,
+                452,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                902,
+                452,
+                172,
+                219
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 167,
+              "rect": [
+                730,
+                452,
+                172,
+                219
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            83,
+            191
+          ],
+          "action": "Slayer | Ready",
+          "path": "res://assets/cast/dragon_slayer.png"
+        },
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                171,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 83,
+              "rect": [
+                342,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 83,
+              "rect": [
+                513,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                684,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                855,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 83,
+              "rect": [
+                1026,
+                1109,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 84,
+              "rect": [
+                0,
+                1324,
+                171,
+                215
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                171,
+                1324,
+                171,
+                215
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            82,
+            185
+          ],
+          "action": "Slayer | Move",
+          "path": "res://assets/cast/dragon_slayer.png"
+        },
+        "strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                174,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                348,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                522,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 83,
+              "rect": [
+                696,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 42,
+              "rect": [
+                870,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 83,
+              "rect": [
+                1044,
+                0,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                226,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 167,
+              "rect": [
+                174,
+                226,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 166,
+              "rect": [
+                348,
+                226,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 30,
+              "duration_ms": 167,
+              "rect": [
+                522,
+                226,
+                174,
+                226
+              ]
+            },
+            {
+              "source_frame": 34,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                0,
+                174,
+                226
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            85,
+            190
+          ],
+          "action": "Slayer | Strike",
+          "path": "res://assets/cast/dragon_slayer.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                696,
+                226,
+                186,
+                220
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 125,
+              "rect": [
+                882,
+                226,
+                186,
+                220
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 125,
+              "rect": [
+                1068,
+                226,
+                186,
+                220
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                452,
+                186,
+                220
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 125,
+              "rect": [
+                186,
+                452,
+                186,
+                220
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 125,
+              "rect": [
+                372,
+                452,
+                186,
+                220
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 42,
+              "rect": [
+                696,
+                226,
+                186,
+                220
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            96,
+            192
+          ],
+          "action": "Slayer | Hit",
+          "path": "res://assets/cast/dragon_slayer.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                172,
+                672,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 167,
+              "rect": [
+                395,
+                672,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                618,
+                672,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 125,
+              "rect": [
+                841,
+                672,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                891,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                223,
+                891,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                446,
+                891,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                669,
+                891,
+                223,
+                218
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 208,
+              "rect": [
+                892,
+                891,
+                223,
+                218
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            135,
+            190
+          ],
+          "action": "Slayer | Defeat",
+          "path": "res://assets/cast/dragon_slayer.png"
+        }
+      }
+    },
+    "dragon_valley_raider": {
+      "source": "art/models/valley-raider/valley-raider-animation.blend",
+      "sha256": "3c04dd62ac200ed41cca56669b34f841589ec9a1254dc039d65ec33985245e60",
+      "clips": {
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                618,
+                693,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                747,
+                693,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                876,
+                693,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                1005,
+                693,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                0,
+                920,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                129,
+                920,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                920,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                1005,
+                693,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 167,
+              "rect": [
+                876,
+                693,
+                129,
+                225
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 167,
+              "rect": [
+                747,
+                693,
+                129,
+                225
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            64,
+            199
+          ],
+          "action": "Valley Raider | Ready",
+          "path": "res://assets/cast/dragon_valley_raider.png"
+        },
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                258,
+                920,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                397,
+                920,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 83,
+              "rect": [
+                536,
+                920,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 83,
+              "rect": [
+                675,
+                920,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                814,
+                920,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                953,
+                920,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                1145,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 84,
+              "rect": [
+                139,
+                1145,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                278,
+                1145,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 83,
+              "rect": [
+                417,
+                1145,
+                139,
+                221
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 84,
+              "rect": [
+                556,
+                1145,
+                139,
+                221
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            68,
+            195
+          ],
+          "action": "Valley Raider | Move",
+          "path": "res://assets/cast/dragon_valley_raider.png"
+        },
+        "strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                147,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                294,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 41,
+              "rect": [
+                441,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                588,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 125,
+              "rect": [
+                735,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 166,
+              "rect": [
+                882,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 125,
+              "rect": [
+                1029,
+                0,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                233,
+                147,
+                233
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                0,
+                147,
+                233
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            77,
+            199
+          ],
+          "action": "Valley Raider | Strike",
+          "path": "res://assets/cast/dragon_valley_raider.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                147,
+                233,
+                136,
+                232
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 125,
+              "rect": [
+                283,
+                233,
+                136,
+                232
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 125,
+              "rect": [
+                419,
+                233,
+                136,
+                232
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 125,
+              "rect": [
+                555,
+                233,
+                136,
+                232
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 125,
+              "rect": [
+                691,
+                233,
+                136,
+                232
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 125,
+              "rect": [
+                827,
+                233,
+                136,
+                232
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 42,
+              "rect": [
+                147,
+                233,
+                136,
+                232
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            64,
+            206
+          ],
+          "action": "Valley Raider | Hit",
+          "path": "res://assets/cast/dragon_valley_raider.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                963,
+                233,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                466,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                206,
+                466,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 125,
+              "rect": [
+                412,
+                466,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                618,
+                466,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                824,
+                466,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                693,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                206,
+                693,
+                206,
+                227
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 208,
+              "rect": [
+                412,
+                693,
+                206,
+                227
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            68,
+            199
+          ],
+          "action": "Valley Raider | Defeat",
+          "path": "res://assets/cast/dragon_valley_raider.png"
+        }
+      }
+    },
+    "mountain_vent_creature": {
+      "source": "art/models/mountain-vent-creature/mountain-vent-creature-motion.blend",
+      "sha256": "afcae07e88fa182e68fda0ec8826fced4173f960d38f6cc399a9ac791e44dbac",
+      "clips": {
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                212,
+                815,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                425,
+                815,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                638,
+                815,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                851,
+                815,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                1064,
+                815,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                956,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                213,
+                956,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                426,
+                956,
+                213,
+                140
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 167,
+              "rect": [
+                639,
+                956,
+                213,
+                140
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            101,
+            97
+          ],
+          "action": "Vent Creature | Ready Idle",
+          "path": "res://assets/cast/mountain_vent_creature.png"
+        },
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                454,
+                1235,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                674,
+                1235,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                894,
+                1235,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                1374,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                220,
+                1374,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                440,
+                1374,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                660,
+                1374,
+                220,
+                137
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                880,
+                1374,
+                220,
+                137
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            104,
+            94
+          ],
+          "action": "Vent Creature | Move",
+          "path": "res://assets/cast/mountain_vent_creature.png"
+        },
+        "emergence": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                852,
+                956,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                1079,
+                956,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                1096,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 167,
+              "rect": [
+                227,
+                1096,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                454,
+                1096,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 125,
+              "rect": [
+                681,
+                1096,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 125,
+              "rect": [
+                908,
+                1096,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 23,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                1235,
+                227,
+                139
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 125,
+              "rect": [
+                227,
+                1235,
+                227,
+                139
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            114,
+            96
+          ],
+          "action": "Vent Creature | Emergence",
+          "path": "res://assets/cast/mountain_vent_creature.png"
+        },
+        "strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                386,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                222,
+                386,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 42,
+              "rect": [
+                444,
+                386,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 83,
+              "rect": [
+                666,
+                386,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 42,
+              "rect": [
+                888,
+                386,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 41,
+              "rect": [
+                0,
+                529,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 42,
+              "rect": [
+                222,
+                529,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 42,
+              "rect": [
+                444,
+                529,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                666,
+                529,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 125,
+              "rect": [
+                888,
+                529,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 166,
+              "rect": [
+                0,
+                672,
+                222,
+                143
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 84,
+              "rect": [
+                0,
+                386,
+                222,
+                143
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            106,
+            100
+          ],
+          "action": "Vent Creature | Paw Strike",
+          "path": "res://assets/cast/mountain_vent_creature.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                222,
+                672,
+                212,
+                141
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                434,
+                672,
+                212,
+                141
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 83,
+              "rect": [
+                646,
+                672,
+                212,
+                141
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 83,
+              "rect": [
+                858,
+                672,
+                212,
+                141
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                1070,
+                672,
+                212,
+                141
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                815,
+                212,
+                141
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                222,
+                672,
+                212,
+                141
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            100,
+            98
+          ],
+          "action": "Vent Creature | Hit",
+          "path": "res://assets/cast/mountain_vent_creature.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                0,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 167,
+              "rect": [
+                223,
+                0,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                446,
+                0,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 125,
+              "rect": [
+                669,
+                0,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                892,
+                0,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                193,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 166,
+              "rect": [
+                223,
+                193,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 84,
+              "rect": [
+                446,
+                193,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 125,
+              "rect": [
+                669,
+                193,
+                223,
+                193
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 291,
+              "rect": [
+                892,
+                193,
+                223,
+                193
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            102,
+            150
+          ],
+          "action": "Vent Creature | Defeat",
+          "path": "res://assets/cast/mountain_vent_creature.png"
+        }
+      }
     }
   }
 }

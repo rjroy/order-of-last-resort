@@ -4,13 +4,16 @@ extends RefCounted
 const DEFAULT_PATH := "user://guild_profile_v1.json"
 const CUSTOM_PATH := "user://custom_guild_profile_v1.json"
 const MAX_NAME_LENGTH := 80
-const FORMAT_VERSION := 3
+const FORMAT_VERSION := 4
+const UNSCOPED_FORMAT_VERSION := 3
 const FOUNDERS := ["knight", "healer", "wizard"]
 const LEGACY_ROSTER := ["knight", "healer", "wizard", "alchemist", "rogue", "necromancer", "bard"]
 const MAX_COUNTER := 9223372036854775807
 const Adventure = preload("res://expedition/adventure.gd")
 const Catalog = preload("res://content/catalog.gd")
+const Commissions = preload("res://expedition/commissions.gd")
 const Progression = preload("res://guild/guild_progression.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 
 
 ## Copy the old profile only when the new location is absent. Leave the source
@@ -131,16 +134,15 @@ static func _migrate_locked(destination: String) -> Dictionary:
 
 
 ## Serialize creation with first-time migration for the default profile paths.
-static func create_default(path: String, guild_name: String, seed: int) -> Dictionary:
+static func create_default(path: String, guild_name: String, seed: int, defs: Dictionary = {}) -> Dictionary:
 	return _with_write_lock(path, func() -> Dictionary:
 		var result := _migrate_locked(ProjectSettings.globalize_path(path))
-		return _create_locked(path, guild_name, seed) if result.is_empty() else result
+		return _create_locked(path, guild_name, seed, defs) if result.is_empty() else result
 	)
 
 
 ## Returns {} for a missing profile, {"error": ...} for invalid or unreadable
-## data, or a profile dictionary for a valid file. v1 migration is read-only
-## until the first successful update, so a failed load/update never rewrites it.
+## data, or a profile dictionary for a valid file. Reading does not rewrite saves.
 static func load_profile(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		var absolute := ProjectSettings.globalize_path(path)
@@ -163,7 +165,8 @@ static func load_profile(path: String) -> Dictionary:
 	var data: Dictionary = json.data
 	var version: Variant = data.get("version")
 	# JSON numbers arrive as floats; Array membership uses strict variant types.
-	if not (version is int or version is float) or float(version) not in [1.0, 2.0, float(FORMAT_VERSION)]:
+	if not (version is int or version is float) \
+			or float(version) not in [1.0, 2.0, float(UNSCOPED_FORMAT_VERSION), float(FORMAT_VERSION)]:
 		return {"error": "Unsupported or invalid profile format."}
 	if not data.get("name") is String or not data.get("board_seed") is String:
 		return {"error": "Invalid profile fields."}
@@ -176,7 +179,7 @@ static func load_profile(path: String) -> Dictionary:
 			return {"error": "Unsupported or invalid profile format."}
 		var legacy_id := ("legacy\n%s\n%s" % [guild_name, data.board_seed]).sha256_text()
 		return _migrate_legacy(_new_profile(guild_name, seed_value, legacy_id, LEGACY_ROSTER))
-	var result := _read_progression(data, seed_value)
+	var result := _read_progression(data, seed_value, float(version) == float(FORMAT_VERSION))
 	if float(version) == 2.0 and not result.has("error"):
 		return _migrate_legacy(result)
 	return result
@@ -191,11 +194,11 @@ static func _migrate_legacy(profile: Dictionary) -> Dictionary:
 
 ## Creates a profile only when no file already exists. Returns the same shapes
 ## as load_profile, with validation and write failures reported as errors.
-static func create(path: String, guild_name: String, seed: int) -> Dictionary:
-	return _with_write_lock(path, func() -> Dictionary: return _create_locked(path, guild_name, seed))
+static func create(path: String, guild_name: String, seed: int, defs: Dictionary = {}) -> Dictionary:
+	return _with_write_lock(path, func() -> Dictionary: return _create_locked(path, guild_name, seed, defs))
 
 
-static func _create_locked(path: String, guild_name: String, seed: int) -> Dictionary:
+static func _create_locked(path: String, guild_name: String, seed: int, defs: Dictionary) -> Dictionary:
 	guild_name = guild_name.strip_edges()
 	if not _valid_name(guild_name):
 		return {"error": "Guild name must contain 1 to %d characters." % MAX_NAME_LENGTH}
@@ -206,10 +209,103 @@ static func _create_locked(path: String, guild_name: String, seed: int) -> Dicti
 	var guild_id := Crypto.new().generate_random_bytes(32).hex_encode()
 	if guild_id.is_empty():
 		return {"error": "Could not create a guild identity."}
-	return _write_profile(path, _new_profile(guild_name, seed, guild_id, FOUNDERS))
+	var profile := _new_profile(guild_name, seed, guild_id, FOUNDERS)
+	if not defs.is_empty():
+		var catalog_error := _board_catalog_error(defs)
+		if not catalog_error.is_empty():
+			return {"error": catalog_error}
+		_initialize_story_board(profile, defs, Commissions.offer_fingerprint(defs))
+	return _write_profile(path, profile)
 
 
-## Unscoped commission compatibility: renew without crediting a receipt.
+## The stock campaign calls this before showing or accepting offers. Unchanged
+## boards remain readable even if another process holds the write lock.
+static func prepare_story_board(path: String, profile: Dictionary, defs: Dictionary) -> Dictionary:
+	var catalog_error := _board_catalog_error(defs)
+	if not catalog_error.is_empty():
+		return {"error": catalog_error}
+	var fingerprint := Commissions.offer_fingerprint(defs)
+	var current := _load_story_guild(path, profile)
+	if current.has("error") or current.get("story_board", {}).get("fingerprint") == fingerprint:
+		return current
+	return _with_write_lock(path, func() -> Dictionary:
+		return _prepare_story_board_locked(path, profile, defs, fingerprint))
+
+
+static func _load_story_guild(path: String, profile: Dictionary) -> Dictionary:
+	var current := _load_existing_profile(path)
+	if current.has("error"):
+		return current
+	if not is_same(current.guild_id, profile.get("guild_id")):
+		return {"error": "The saved guild has changed. Reload the profile."}
+	return current
+
+
+static func _prepare_story_board_locked(path: String, profile: Dictionary, defs: Dictionary,
+		fingerprint: String) -> Dictionary:
+	var current := _load_story_guild(path, profile)
+	if current.has("error") or current.get("story_board", {}).get("fingerprint") == fingerprint:
+		return current
+	var next: Dictionary
+	if not current.has("story_board"):
+		next = current.duplicate(true)
+		_initialize_story_board(next, defs, fingerprint)
+	else:
+		var new_seed := randi()
+		if new_seed == current.board_seed:
+			new_seed ^= 1
+		next = _renewed_profile(current, new_seed)
+		if next.has("error"):
+			return next
+		next.story_board = StoryChains.next_snapshot(defs, next, fingerprint)
+	print_verbose("Saving updated commission content for board generation %d." % next.board_generation)
+	return _write_profile(path, next)
+
+
+static func _board_catalog_error(defs: Dictionary) -> String:
+	if not defs.has("mission_reports"):
+		return "The guild catalog has no commission reports."
+	var errors := Catalog.validate(defs)
+	return "" if errors.is_empty() else "Invalid guild commission catalog:\n" + "\n".join(errors)
+
+
+static func _initialize_story_board(profile: Dictionary, defs: Dictionary, fingerprint: String) -> void:
+	# The old ledger can only establish the unspent balance as lifetime earnings.
+	profile["lifetime_points"] = profile.points
+	profile["story_wins"] = {}
+	profile["story_replay_preferences"] = []
+	profile["story_board"] = StoryChains.next_snapshot(defs, profile, fingerprint)
+
+
+static func set_story_replay_preference(path: String, profile: Dictionary, defs: Dictionary,
+		story_id: String, enabled: bool) -> Dictionary:
+	var catalog_error := _board_catalog_error(defs)
+	if not catalog_error.is_empty():
+		return {"error": catalog_error}
+	var fingerprint := Commissions.offer_fingerprint(defs)
+	return _with_write_lock(path, func() -> Dictionary:
+		var current := _current_profile(path, profile)
+		if current.has("error"):
+			return current
+		if current.get("story_board", {}).get("fingerprint") != fingerprint:
+			return {"error": "The commission board has changed. Reload it before editing the Play set."}
+		if not StoryChains.is_complete(defs, current, story_id):
+			return {"error": "Only completed stories can be added to the Play set."}
+		var next := current.duplicate(true)
+		var preferences: Array = next.story_replay_preferences
+		if enabled == (story_id in preferences):
+			return current
+		if enabled:
+			preferences.append(story_id)
+			preferences.sort()
+		else:
+			preferences.erase(story_id)
+		return _write_profile(path, next)
+	)
+
+
+## Renew without crediting a receipt. The game invokes this for unscoped
+## commissions; a prepared stock guild still gets a coherent next snapshot.
 static func renew(path: String, profile: Dictionary, new_seed: int) -> Dictionary:
 	return _with_write_lock(path, func() -> Dictionary: return _renew_locked(path, profile, new_seed))
 
@@ -219,7 +315,17 @@ static func _renew_locked(path: String, profile: Dictionary, new_seed: int) -> D
 	if current.has("error"):
 		return current
 	var next := _renewed_profile(current, new_seed)
-	return next if next.has("error") else _write_profile(path, next)
+	if next.has("error"):
+		return next
+	if current.has("story_board"):
+		var source := Catalog.read_source(Catalog.DEFAULT_PATH)
+		if source.has("error"):
+			return source
+		var fingerprint := Commissions.offer_fingerprint(source.definitions)
+		if current.story_board.fingerprint != fingerprint:
+			return {"error": "The commission content has changed. Reload the board before renewing."}
+		next.story_board = StoryChains.next_snapshot(source.definitions, next, fingerprint)
+	return _write_profile(path, next)
 
 
 static func balance(profile: Dictionary) -> int:
@@ -291,11 +397,13 @@ static func _settle_return_locked(path: String, profile: Dictionary, run: Dictio
 		return current
 	# Only a return can rebase: validate the run against the caller's board,
 	# then apply the payout to the latest snapshot of that exact board.
-	if not is_same(current.guild_id, profile.get("guild_id")) \
-			or not is_same(current.board_seed, profile.get("board_seed")) \
-			or not is_same(current.board_generation, profile.get("board_generation")):
+	if not Adventure.matches_guild(run, profile) or not Adventure.matches_guild(run, current):
 		return {"error": "This commission cannot be settled on the current board."}
-	var receipt := Adventure.settlement_receipt(run, profile)
+	if not Adventure.matches_board(run, profile) or not Adventure.matches_board(run, current):
+		if _matches_settled_attempt(current, Adventure.terminal_receipt(run)):
+			return current
+		return {"error": "This commission cannot be settled on the current board."}
+	var receipt := Adventure.settlement_receipt(run, current)
 	if receipt.is_empty():
 		return {"error": "This commission cannot be settled on the current board."}
 	if new_seed == current.board_seed:
@@ -307,7 +415,49 @@ static func _settle_return_locked(path: String, profile: Dictionary, run: Dictio
 		return {"error": "The guild point balance is too large."}
 	next.points += receipt.points
 	next.last_receipt = receipt
+	if current.has("story_board"):
+		if current.lifetime_points > MAX_COUNTER - receipt.points:
+			return {"error": "The guild lifetime point total is too large."}
+		next.lifetime_points += receipt.points
+		if _is_story_win(receipt):
+			if not next.story_wins.has(receipt.story_id):
+				next.story_wins[receipt.story_id] = []
+			next.story_wins[receipt.story_id].append(receipt.destination_id)
+		next.story_board = StoryChains.next_snapshot(run.catalog.defs, next, current.story_board.fingerprint)
 	return _write_profile(path, next)
+
+
+## Verify readback separately from the write diagnostic. A failed lock release
+## may follow a successful rename, and a later return can replace its evidence.
+static func return_status(path: String, run: Dictionary) -> Dictionary:
+	var expected := Adventure.terminal_receipt(run)
+	if expected.is_empty():
+		return {"status": "unconfirmed"}
+	var current := load_profile(path)
+	if current.is_empty() or current.has("error"):
+		return {"status": "retryable"}
+	if not Adventure.matches_guild(run, current):
+		return {"status": "unconfirmed", "profile": current}
+	if _matches_settled_attempt(current, expected):
+		return {"status": "settled", "profile": current}
+	if Adventure.matches_board(run, current):
+		return {"status": "retryable", "profile": current}
+	var latest: Dictionary = current.last_receipt
+	if latest.get("board_generation") == expected.board_generation \
+			and latest.get("board_seed") == expected.board_seed \
+			and latest.has("attempt_id") and latest.attempt_id != expected.get("attempt_id"):
+		return {"status": "conflict", "profile": current}
+	return {"status": "unconfirmed", "profile": current}
+
+
+static func _matches_settled_attempt(current: Dictionary, expected: Dictionary) -> bool:
+	return expected.has("attempt_id") and current.last_receipt == expected \
+		and (not _is_story_win(expected) or expected.destination_id in \
+			current.get("story_wins", {}).get(expected.story_id, []))
+
+
+static func _is_story_win(receipt: Dictionary) -> bool:
+	return receipt.get("origin") == "story" and receipt.destination_outcome == "victory"
 
 
 static func _current_profile(path: String, profile: Dictionary) -> Dictionary:
@@ -341,16 +491,17 @@ static func _new_profile(guild_name: String, seed: int, guild_id: String, recrui
 		"preferred_loadouts": {}, "last_receipt": {}}
 
 
-static func _read_progression(data: Dictionary, seed: int) -> Dictionary:
+static func _read_progression(data: Dictionary, seed: int, story_format: bool) -> Dictionary:
 	var points: Variant = _parse_int(data.get("points"))
 	var generation: Variant = _parse_int(data.get("board_generation"))
 	var guild_id: Variant = data.get("guild_id")
-	if data.size() != 10 or points == null or points < 0 or generation == null or generation < 0 \
+	if data.size() != (14 if story_format else 10) \
+			or points == null or points < 0 or generation == null or generation < 0 \
 			or not guild_id is String or guild_id.length() != 64 or not guild_id.is_valid_hex_number() \
 			or not _is_id_array(data.get("recruited_ids")) or not _is_id_array(data.get("purchased_ids")) \
 			or not _valid_stored_loadouts(data.get("preferred_loadouts"), data.get("recruited_ids")):
 		return {"error": "Invalid guild progression fields."}
-	var receipt := _read_receipt(data.get("last_receipt"), generation)
+	var receipt := _read_receipt(data.get("last_receipt"), generation, story_format)
 	if receipt.has("error"):
 		return receipt
 	var result := data.duplicate(true)
@@ -359,7 +510,35 @@ static func _read_progression(data: Dictionary, seed: int) -> Dictionary:
 	result.points = points
 	result.board_generation = generation
 	result.last_receipt = receipt
+	if story_format and not _read_story_progress(result):
+		return {"error": "Invalid guild story progression fields."}
 	return result
+
+
+static func _read_story_progress(profile: Dictionary) -> bool:
+	var lifetime: Variant = _parse_int(profile.get("lifetime_points"))
+	var wins: Variant = profile.get("story_wins")
+	var snapshot: Variant = profile.get("story_board")
+	if lifetime == null or lifetime < profile.points or not wins is Dictionary \
+			or not _is_id_array(profile.get("story_replay_preferences")) \
+			or not snapshot is Dictionary or snapshot.size() != 4 \
+			or not _is_digest(snapshot.get("fingerprint")) \
+			or not _is_id_array(snapshot.get("replay_story_ids")):
+		return false
+	var story_id: Variant = snapshot.get("story_id")
+	var destination_id: Variant = snapshot.get("destination_id")
+	if not ((story_id == "" and destination_id == "") \
+			or (_is_id(story_id) and _is_id(destination_id) and story_id not in snapshot.replay_story_ids)):
+		return false
+	var sorted_ids: Array = snapshot.replay_story_ids.duplicate()
+	sorted_ids.sort()
+	if sorted_ids != snapshot.replay_story_ids:
+		return false
+	for id in wins:
+		if not _is_id(id) or not _is_id_array(wins[id]):
+			return false
+	profile.lifetime_points = lifetime
+	return true
 
 
 static func _valid_stored_loadouts(value: Variant, recruits: Array) -> bool:
@@ -379,11 +558,11 @@ static func _valid_stored_loadouts(value: Variant, recruits: Array) -> bool:
 	return true
 
 
-static func _read_receipt(value: Variant, generation: int) -> Dictionary:
+static func _read_receipt(value: Variant, generation: int, story_format: bool) -> Dictionary:
 	if value is Dictionary and value.is_empty():
 		return {}
 	var invalid := {"error": "Invalid guild receipt."}
-	if not value is Dictionary or value.size() != 7:
+	if not value is Dictionary or (value.size() != 7 and not (story_format and value.size() == 11)):
 		return invalid
 	var source_seed: Variant = _parse_int(value.get("board_seed"))
 	var source_generation: Variant = _parse_int(value.get("board_generation"))
@@ -399,7 +578,19 @@ static func _read_receipt(value: Variant, generation: int) -> Dictionary:
 		var amount: Variant = value.get(key)
 		if not (amount is int or amount is float) or float(amount) != float(receipt[key]):
 			return invalid
+	if value.size() == 11:
+		var origin: Variant = value.get("origin")
+		var story_id: Variant = value.get("story_id")
+		if not _is_digest(value.get("attempt_id")) or not _is_id(value.get("destination_id")) \
+				or not ((origin == "ordinary" and story_id == "") or (origin == "story" and _is_id(story_id))):
+			return invalid
+		for key in ["attempt_id", "origin", "destination_id", "story_id"]:
+			receipt[key] = value[key]
 	return receipt
+
+
+static func _is_digest(value: Variant) -> bool:
+	return value is String and value.length() == 64 and value.is_valid_hex_number()
 
 
 static func _parse_int(value: Variant) -> Variant:
@@ -495,9 +686,11 @@ static func _write_profile(path: String, profile: Dictionary) -> Dictionary:
 		return {"error": "Could not write profile: %s" % error_string(FileAccess.get_open_error())}
 	# Decimal strings preserve 64-bit values through JSON's floating-point parser.
 	var persisted := profile.duplicate(true)
-	persisted.version = FORMAT_VERSION
+	persisted.version = FORMAT_VERSION if persisted.has("story_board") else UNSCOPED_FORMAT_VERSION
 	for field in ["board_seed", "board_generation", "points"]:
 		persisted[field] = str(persisted[field])
+	if persisted.has("story_board"):
+		persisted.lifetime_points = str(persisted.lifetime_points)
 	if not persisted.last_receipt.is_empty():
 		for field in ["board_seed", "board_generation"]:
 			persisted.last_receipt[field] = str(persisted.last_receipt[field])

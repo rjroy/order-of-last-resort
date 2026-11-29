@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "density": 3,
+  "tile_size": [96, 80],
+  "sources": {
+    "yard-sale-shield": "8dc93f7ba03e1018204d7ec1a82cdad7af081016ad59aaa9e6c8e3c770b0b60a",
+    "irrigation-ford": "5b4eba345e187b2ff39b67f1fa328001b13ce041f70aaa4af701de89a07e7d8b",
+    "roadside-grate-steam": "3dde79184270be29bf75a3249725d2b0c7b366d3980086656d6e144ae2d6876b",
+    "scree-shelf-strip": "c12a1e3555ca3325834cef4e64214918f57ea78b8687b505992c49742d74d8ff",
+    "rockfall-drawings": "0ade4094ece13dfb9a0fdbe2d324592d902a7224b24f51b88eed733c65ae7d7a",
+    "enemy-order-mark": "c3c11aaf85042ba781f722f63d3adddf2f0d076ac9f1ea5594cb3b8275d67794"
+  },
+  "shield": {
+    "crop": [0, 84, 1210, 1112], "size": [194, 175], "offset": [47, 45],
+    "paper_aperture_seeds": [[199, 224]]
+  },
+  "ford": {
+    "dry_crop": [40, 117, 649, 814],
+    "flooded_crop": [771, 118, 649, 814],
+    "size": [252, 240], "offset": [18, 0],
+    "feather_px": 10, "end_fade_px": 29,
+    "water_aperture": "polygon 265,5 401,5 406,175 431,298 482,330 582,362 598,422 563,466 467,492 420,521 416,619 388,807 222,807 231,641 230,542 185,490 85,467 53,398 116,362 212,341 242,301 257,166"
+  },
+  "grate": {
+    "calm_crop": [75, 192, 485, 536], "early_crop": [604, 192, 485, 536], "steam_crop": [1132, 192, 485, 536],
+    "size": [186, 169], "offset": [51, 42],
+    "tint": [250, 236, 211], "steam_gain": 1.4,
+    "early_region": "polygon 225,155 263,158 287,194 278,231 270,257 269,305 241,332 222,305 221,275 203,248 199,214 210,184",
+    "steam_region": "polygon 207,21 230,19 214,51 184,82 191,111 249,158 277,184 289,219 284,274 267,314 239,330 225,309 232,261 232,218 209,189 155,147 123,123 110,87 126,58 161,39"
+  },
+  "scree": {
+    "shelf_crop": [13, 169, 784, 396], "shelf_size": [204, 90], "shelf_offset": [42, 81],
+    "edge_crop": [887, 283, 518, 162], "edge_size": [143, 34], "edge_offset": [72, 10]
+  },
+  "rockfall": {
+    "crops": [[0, 249, 512, 468], [512, 249, 512, 468], [1024, 249, 512, 468]],
+    "size": [227, 211], "offset": [31, 14]
+  },
+  "mark": {
+    "crop": [236, 531, 782, 192], "size": [140, 34], "offset": [2, 3],
+    "canvas": [144, 40], "minimum_screen_width": 22
+  }
+}

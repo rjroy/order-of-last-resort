@@ -43,6 +43,10 @@
     "missions/destinations/dont_wake_the_giant.json",
     "missions/destinations/unfortunate_ritual.json",
     "missions/destinations/last_wagon.json",
+    "missions/story/the_dragon_who_retired/empty_mountain.json",
+    "missions/story/the_dragon_who_retired/one_last_flight.json",
+    "missions/story/the_dragon_who_retired/unreasonable_eviction.json",
+    "missions/story/the_dragon_who_retired/modest_retirement.json",
     "missions/roads/harpoon_squad_variants.json",
     "missions/roads/shield_wall_variants.json",
     "missions/roads/explosive_situation_variants.json",
@@ -60,6 +64,12 @@
     "missions/roads/empty_helmets.json",
     "missions/roads/borrowed_armor.json",
     "missions/roads/very_long_spear.json",
-    "expedition/commissions.json"
+    "missions/roads/slayers_yard_sale.json",
+    "missions/roads/knock_before_opening.json",
+    "missions/roads/ditch_right_of_way.json",
+    "missions/roads/scree_run.json",
+    "missions/roads/make_an_example.json",
+    "expedition/commissions.json",
+    "expedition/stories.json"
   ]
 }

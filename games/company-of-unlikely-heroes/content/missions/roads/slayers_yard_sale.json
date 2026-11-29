@@ -1,0 +1,53 @@
+{
+  "missions": {
+    "slayers_yard_sale": {
+      "title": "The Slayers' Yard Sale",
+      "tier": 1,
+      "encounter": "road_slayers_yard_sale",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "defeat_all",
+        "text": "Defeat every opponent. Each Slayer beside the Archer reduces damage to the Archer by 2. Push a guard away, defeat the guards, or circle around the dry field.",
+        "victory_text": "The sale is over, and the road is clear.",
+        "defeat_text": "The company falls.",
+        "victory_event": "The last opponent falls."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "road_slayers_yard_sale": {
+      "board": "frontier_field",
+      "party_slots": [[1, 1], [1, 2], [1, 3]],
+      "placements": [
+        {"id": "sale_guard_north", "character": "sale_shield_slayer", "at": [4, 1]},
+        {"id": "sale_guard_south", "character": "sale_shield_slayer", "at": [4, 3]},
+        {"id": "sale_archer", "character": "archer", "at": [4, 2]}
+      ]
+    }
+  },
+  "characters": {
+    "sale_shield_slayer": {
+      "class": "enemy",
+      "label": "Shield Slayer",
+      "art_key": "enemy",
+      "art_variant": "spear",
+      "max_hp": 5,
+      "abilities": ["move", "shield_bash"],
+      "behavior": "hold",
+      "traits": [{"kind": "adjacent_guard", "protects": "archer", "reduction": 2}],
+      "cast_key": "dragon_slayer",
+      "cast_art_key": "enemy",
+      "cast_variant": "spear",
+      "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {
+          "move": {"handler": "move", "clip": "move"},
+          "shield_bash": {"handler": "attack", "clip": "strike", "impact_frame": 15}
+        },
+        "hit": "hit",
+        "defeat": "defeat"
+      }
+    }
+  }
+}

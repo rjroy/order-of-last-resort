@@ -10,7 +10,7 @@ from math import radians
 from pathlib import Path
 import bpy
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Euler, Vector
+from mathutils import Euler, Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -18,7 +18,7 @@ from takes import DERIVED_TAKES, PILOT, RELEASES, TAKES
 from learner_poses import VIAL_FRAMES
 from motion_library import append_actions_only, append_motion_library
 from recipe import (
-    ART, action_name, capture_config, load_fragment, load_registered, load_supplements,
+    ART, action_name, capture_config, capture_yaw, load_fragment, load_registered, load_supplements,
     prop_hidden_clips, release_prop_hidden, rig_name,
 )
 
@@ -290,6 +290,11 @@ def bake(role, work, recipe=None, supplementary=False, shelf_index=0):
     if role == "rogue" and not supplementary:
         from rogue_vial import GRIP, GRIP_LOCAL, vial_for
         vial = vial_for(s)
+    if yaw := capture_yaw(master):
+        if rig.parent is not None or rig.matrix_world.translation.length >= 0.00001:
+            raise ValueError(f"{role}: capture yaw requires a root rig at the ground origin")
+        rig.matrix_world = Matrix.Rotation(yaw, 4, "Z") @ rig.matrix_world
+        bpy.context.view_layer.update()
     setup(s, role, anchor, size)
     registration = s.camera.location.copy()
     in_place = master.get("in_place", {})

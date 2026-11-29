@@ -46,6 +46,13 @@ For any master, `rig_name` and `action_prefix` independently override native nam
 
 `capture_size` can enlarge the square canvas without changing the camera orientation or pixels per metre. `capture_anchor: [x,y]` places the ground origin in that canvas; for example, `512` and `[256,344]` add 96 pixels on every side of the normal capture. Omitting both keeps the existing 320 px capture and anchor; the legacy `capture_anchor_x` remains supported. The renderer, projectile projections, packer and verifier use the selected size. Enlarging capture does not prove a pose fits: examine the full native motion, outline and three-pixel padding, then verify the rendered staging output. Do not reduce scale to force a fit.
 
+`capture_yaw_deg` optionally rotates a parentless rig at the ground origin in
+memory before capture. It does not rotate the camera, move the registration,
+or save to the approved master. An optional `atlas_limit` (a positive multiple
+of 16) preserves the ordinary shelves if they fit; on overflow it searches
+wider aligned shelves for a fit. Neither option applies to existing stock recipes
+that omit it.
+
 For a detached-prop recipe, an optional master field `release_visible_frames` maps actor clip names to inclusive frame windows during which the prop is attached and visible. Other actor frames hide that prop hierarchy; the separate prop clip remains visible. Omit the field to retain existing release behavior. This affects only the release prop, not other carried or independently released objects.
 
 An optional `projectile_tip_offsets` master map records `[x,y]` in capture pixels from an evaluated detached-prop root to its authored tip. The packer adds the crop-adjusted root anchor and emits clip-local `tip`; the verifier checks the same relation. Derive the offset from the exact approved source at the release frame and common camera, not another actor's geometry.
@@ -160,6 +167,56 @@ The registered `harpooner` uses the [exact accepted rig](../../../../.lore/work/
 
 Each take uses one fixed crop over all poses. `verify_cast.py` checks the delivered PNG alpha, padding, frame bounds, identities and timing. The proof sheet samples every take, including the paired actor and prop drawings at release.
 
+## The Dragon Who Retired
+
+The four registered actor recipes pin the exact accepted editable motion
+masters under `.lore/work/games/company-of-unlikely-heroes/art/models/`.
+The installed PNGs are the verified review sheets, not new renders substituted
+at publication. The recipe files record their full native actions, sampled
+frames, and master hashes.
+
+| Role | Tracked motion master (relative to `art/models`) | Atlas |
+| --- | --- | ---: |
+| `dragon_retiree` | `retired-dragon/retired-dragon-motion.blend` | 4016 × 3353 |
+| `dragon_slayer` | `dragon-slayer/slayer-animation.blend` | 1280 × 1539 |
+| `dragon_valley_raider` | `valley-raider/valley-raider-animation.blend` | 1200 × 1366 |
+| `mountain_vent_creature` | `mountain-vent-creature/mountain-vent-creature-motion.blend` | 1328 × 1511 |
+
+With Blender 5.2.2 LTS and ImageMagick 7.1.2-34, from the repository root:
+
+```sh
+tools=games/company-of-unlikely-heroes/tools/cast
+stage=$(mktemp -d /tmp/opencode/olr-dragon-cast.XXXXXX)
+export TMPDIR="$stage" MAGICK_TEMPORARY_PATH="$stage" MAGICK_THREAD_LIMIT=1
+python3 -B "$tools/bake_subset.py" "$stage/atlases" \
+  dragon_retiree dragon_slayer dragon_valley_raider mountain_vent_creature --threads 3
+python3 -B "$tools/verify_cast.py" --assets "$stage/atlases" \
+  dragon_retiree dragon_slayer dragon_valley_raider mountain_vent_creature
+```
+
+The dragon needs a 960 px capture with extra room above the ground origin. The
+ordinary shelf is 3632 × 4114; repacking to the 4096 px limit moves only
+rectangles, not the sampled RGBA, crop anchors, or durations. The vent rig's
+native +X heading points away from the shared camera. A −62° capture yaw shows
+its face and claws; its proof floor is excluded. Both use the shared camera,
+contour, lighting and display scale.
+
+Slayer, Valley Raider and vent strikes play using the existing actions with
+feedback on source F15, F9 and F12, respectively. The dragon has no authored
+strike. Vent emergence plays only for successful deferred arrivals (not the
+initial placements or blocked entries). The dragon walks and settles in A
+Modest Retirement; the One Last Flight victory replays the descent beside the
+plates, preferring F3, with touchdown at F56. The replay uses another clear
+area if F3 would cover a figure or plate, and skips the descent if none fits.
+The transient drawing does not create a units entry, change settlement, or
+occupy another tile.
+
+In A Modest Retirement, the grounded cast uses the midpoint of the two
+logical cells, with the folded pose's measured 3.05-board-unit contact
+correction. This is a draw-only shift relative to the head; movement, hit
+locations, and the roost cue keep their logical board coordinates. Neither
+the atlas anchors nor the aerial finale use this shift.
+
 ## Supplemental wearer performances
 
 The per-role recipes in `tools/cast/supplements/` add clips without replacing the stock entries. Each recipe pins `source` (relative to the art directory) and `sha256`. `kind: "scene"` opens the exact approved native scene only for the extra takes. `kind: "actions"` appends matching Actions from the pinned library onto the accepted stock rig. A library may serve several roles; only the current role's requested Actions are appended. Optional `additional_actions` lists separate `{source, sha256}` libraries without modifying the approved primary library or master.
@@ -170,6 +227,7 @@ The full build and `bake_subset.py` both build the stock sheet and the supplemen
 
 ```sh
 tools=games/company-of-unlikely-heroes/tools/cast
+mkdir -p "$PWD/.lore/local/cast-bake"
 stage="$(mktemp -d "$PWD/.lore/local/cast-bake/knight.XXXXXXXX")"
 python3 "$tools/bake_subset.py" "$stage" knight --threads 4
 python3 "$tools/verify_cast.py" --assets "$stage" \

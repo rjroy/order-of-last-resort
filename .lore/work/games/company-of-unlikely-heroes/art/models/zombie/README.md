@@ -1,6 +1,6 @@
 # The Zombie
 
-Accepted editable Zombie model for *Barnaby’s Order of Last Resort* (`mind-garage-ddd.11`). Ronald approved the [revised throw](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/action-comparison-throw-v2.mp4) and its [pose sheet](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/contact-sheet-throw-v2.png). Accepted `.blend` SHA-256: `b4b9bb6bca976144125f8f684fcccd774dda178ab83f920c3617ca9674a4ca0d`. The hand stays empty through the follow-through; the flower-tied rock may pop straight back into the hand upon entering Ready. No retrieval or reload animation is needed. This model does not replace the static summon or its board sprite.
+Accepted editable Zombie model for *Barnaby’s Order of Last Resort* (`mind-garage-ddd.11`). Ronald approved the revised throw and pose sheet after review; those generated images were ephemeral local evidence and are not retained. Accepted `.blend` SHA-256: `b4b9bb6bca976144125f8f684fcccd774dda178ab83f920c3617ca9674a4ca0d`. The hand stays empty through the follow-through; the flower-tied rock may pop straight back into the hand upon entering Ready. No retrieval or reload animation is needed. This model does not replace the static summon or its board sprite.
 
 ## Source and silhouette
 
@@ -42,9 +42,7 @@ bash "$model/make_review_previews.sh" "$out" --motion
 
 `--check-only` skips rendering. These helpers reproduce the validation and previews from the saved `.blend`; they do not rebuild the model. Review uses Blender 5.2.2 LTS, Cycles CPU, ImageMagick and Fontconfig. The optional MP4 also uses FFmpeg with `libx264`.
 
-- [Revised pose sheet with six unscaled 65 × 54 samples](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/contact-sheet-throw-v2.png)
-- [Revised silent action comparison](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/action-comparison-throw-v2.mp4)
-- [Dry cheek](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/renders/face.png), [held gift](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/renders/grip.png), [empty hand](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/renders/empty-hand.png), [side release](../../../../../../local/company-of-unlikely-heroes/zombie-blockout/throw-v2/renders/release-side.png)
+The revised pose sheet, action comparison, and diagnostic renders were generated from the accepted model for review; those captures are not retained.
 
 ## Verification
 

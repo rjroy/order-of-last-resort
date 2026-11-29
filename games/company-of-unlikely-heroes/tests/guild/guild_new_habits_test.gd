@@ -12,7 +12,7 @@ var failures: Array[String] = []
 
 
 func _initialize() -> void:
-	defs = Catalog.read_default()
+	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
 	_test_orders()
@@ -449,7 +449,8 @@ func _test_song_noise_and_reset(profile: Dictionary) -> void:
 			and _events(opening, "inspiring_melody").is_empty(),
 			"Fresh unmodified mission performs Sonnet without echoing the previous battle")
 	# A standalone battle must not inherit a guild perk or its song history.
-	var standalone_defs: Dictionary = preload("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(defs)
+	var standalone_defs: Dictionary = preload("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(defs.duplicate(true))
+	standalone_defs.characters.ferryman.behavior = "hold"
 	var standalone: Dictionary = rules.new_game(standalone_defs, "test_escort")
 	if standalone.is_empty():
 		_check(false, "Standalone practice opens")

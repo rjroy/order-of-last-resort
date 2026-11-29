@@ -132,6 +132,8 @@ func _family(ability: String, handler: String, recipe: String) -> String:
 			return "shunt" if ability == "knight_push" else "shield"
 		"apply_status":
 			return "aura" if ability == "knight_aura" else "shield"
+		"shield_wall":
+			return "fitted_shield_seat" if ability == "knight_shield_wall" else ""
 		"blast":
 			return "blast"
 		"sweep":
@@ -143,6 +145,8 @@ func _family(ability: String, handler: String, recipe: String) -> String:
 			return "paste" if ability == "alchemist_etching_paste" else "potion"
 		"heal":
 			return "dressing" if ability == "healer_field_dressing" else "heal"
+		"padding":
+			return "dressing" if ability == "healer_apply_padding" else ""
 		"enemy_heal":
 			return "enemy_heal" if ability in ["frontier_heal", "unfortunate_healer_heal"] else "heal"
 		"healing_potion":
@@ -194,6 +198,9 @@ func _play(kind: String, unit_id: String, ability_id: String, cue_id: String, re
 		stream = Recipes.get_stream(cue_id)
 	if stream == null:
 		stream = _legacy_tone(cue_id)
+	if stream == null:
+		# Ordinary beats can reuse a palette stream without fitted routing.
+		stream = Palette.get_stream(cue_id)
 	if stream == null:
 		push_warning("Missing sound effect %s for %s." % [cue_id, ability_id])
 		return

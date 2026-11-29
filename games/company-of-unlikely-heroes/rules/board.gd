@@ -197,11 +197,11 @@ static func can_enter(state: Dictionary, position: Vector2i, ignore := "") -> bo
 	return true
 
 
-static func is_vacant(state: Dictionary, position: Vector2i) -> bool:
+static func is_vacant(state: Dictionary, position: Vector2i, ignore := "") -> bool:
 	if not passable(state, position):
 		return false
 	for candidate in state.units + state.obstacles:
-		if alive(candidate) and occupies_cell(candidate, position):
+		if candidate.id != ignore and alive(candidate) and occupies_cell(candidate, position):
 			return false
 	return true
 

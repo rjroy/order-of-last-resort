@@ -27,7 +27,7 @@ var failures: Array[String] = []
 
 
 func _initialize() -> void:
-	defs = Catalog.read_default().duplicate(true)
+	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	for example in CASES:
 		_exercise(example)
 	if failures.is_empty():

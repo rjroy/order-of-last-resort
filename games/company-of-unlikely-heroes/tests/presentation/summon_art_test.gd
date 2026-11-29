@@ -76,8 +76,9 @@ func _run() -> void:
 		var unlabelled := await _render(key, 1, {}, "", 2)
 		_check(_difference(right, unlabelled, Rect2i(_tile().position + Vector2i(5, 67), Vector2i(86, 13))) > 0.05,
 			"%s must retain a visible name marker" % key)
-		var no_health := await _render(key, 1, {}, "SUMMON", 0)
-		_check(_difference(right, no_health, Rect2i(_tile().position + Vector2i(30, 60), Vector2i(40, 10))) > 0.08,
+		# Both images are living and otherwise identical; full health hides the bar.
+		var injured := await _render(key, 1, {}, "SUMMON", 2, 3)
+		_check(_difference(right, injured, Rect2i(_tile().position + Vector2i(77, 32), Vector2i(7, 31))) > 0.5,
 			"%s must retain a visible health marker" % key)
 	if frames.size() == 4:
 		_check(_difference(frames[0], frames[2], _tile()) > 0.08,
@@ -90,9 +91,9 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-func _render(key: String, facing := 1, overlay: Dictionary = {}, label := "SUMMON", hp := 2) -> Image:
+func _render(key: String, facing := 1, overlay: Dictionary = {}, label := "SUMMON", hp := 2, max_hp := 2) -> Image:
 	board.set_render_state(CELLS, [{"id": "summon", "art_key": key, "cell": CELL,
-		"facing": facing, "label": label, "hp": hp, "max_hp": hp}], overlay)
+		"facing": facing, "label": label, "hp": hp, "max_hp": max_hp}], overlay)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image()

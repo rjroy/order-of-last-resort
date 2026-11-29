@@ -124,29 +124,45 @@ func target(id: String, ability := "") -> bool:
 	return true
 
 
-func order(hero: String, id: String) -> bool:
+func order(hero: String, id: String, keep_open := false) -> bool:
+	error = ""
 	var toggle := scene.find_child("StandingOrders", true, false) as BaseButton
 	if toggle == null or not toggle.is_visible_in_tree() or toggle.disabled:
 		error = "Standing orders unavailable"
+		return false
+	var label := ""
+	for choice: Dictionary in rules.options(scene.battle_snapshot(), hero):
+		if choice.kind == "order" and choice.id == id:
+			label = choice.label
+			break
+	if label.is_empty():
+		error = "Standing order %s is not offered to %s" % [id, hero]
 		return false
 	if not toggle.button_pressed:
 		toggle.pressed.emit()
 		await tree.process_frame
 	var picker := scene.find_child(hero.to_pascal_case() + "Order", true, false) as OptionButton
-	var label := ""
-	for choice: Dictionary in rules.options(scene.battle_snapshot(), hero):
-		if choice.kind == "order" and choice.id == id:
-			label = choice.label
 	if picker != null and picker.is_visible_in_tree() and not picker.disabled:
 		for index in picker.item_count:
-			if picker.get_item_text(index) == label and not picker.is_item_disabled(index):
-				picker.select(index)
-				picker.item_selected.emit(index)
-				await tree.process_frame
+			if picker.get_popup().is_item_separator(index) or picker.is_item_disabled(index) \
+					or picker.get_item_text(index) != label:
+				continue
+			picker.select(index)
+			picker.item_selected.emit(index)
+			await tree.process_frame
+			# Standing orders apply immediately; the displayed picker alone is not proof.
+			var current: String = scene.battle_snapshot().get("orders", {}).get(hero, "<none>")
+			var planned: Dictionary = scene.get("_planned_state")
+			var forecast_order: String = planned.get("orders", {}).get(hero, "<none>")
+			if not keep_open:
 				toggle.pressed.emit()
 				await tree.process_frame
+			if current == id and forecast_order == id:
 				return true
-	error = "Order %s unavailable for %s" % [id, hero]
+			error = "Standing order %s was not applied for %s (battle: %s, forecast: %s)" % [
+				id, hero, current, forecast_order]
+			return false
+	error = "Standing order %s has no selectable option for %s" % [id, hero]
 	return false
 
 

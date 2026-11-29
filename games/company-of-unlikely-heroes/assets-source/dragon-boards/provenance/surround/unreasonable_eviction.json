@@ -1,0 +1,104 @@
+{
+  "mission": "unreasonable_eviction",
+  "status": "Unaccepted candidate; no integration",
+  "date_utc": "2026-11-29T06:26:23.431578+00:00",
+  "route": "Native OpenAI image_gen through Codex with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_thread": "01a225f8-ed89-7463-a7c9-0d23f4ad1991",
+  "codex_final_report": "Completed exactly one native image generation attempt. The opaque surround painting is staged at:\n\n`/home/rjroy/.codex/generated_images/01a225f8-ed89-7463-a7c9-0d23f4ad1991/exec-af79cf98-b815-41dd-9955-c96912a19bad.png`\n\nThe native output did not expose the image model. No other files were changed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/unreasonable_eviction.jsonl",
+  "prompt": {
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/unreasonable_eviction.prompt.txt",
+    "sha256": "cdeea0596fd16804e0c0fbffb993d7b7f427598eb9a9c7be4aa3ba5bb9cebfda"
+  },
+  "references": [
+    {
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_eviction_board.png",
+      "sha256": "2b50b5d51f830a5ec4e57d750662c682bc3d1a9dd726bc7e4310c59045eec40d",
+      "role": "Exact adjoining terrain and lighting"
+    },
+    {
+      "path": "/tmp/opencode/olr-surround-example.wx1QcR/registered-ground-composite.png",
+      "sha256": "db43d7b5071d7fa264742853aae0c5f71f233f4a7c7daaa9e1401736ca6bd2bb",
+      "role": "Repository Field's reproduced proof, framing and camera only",
+      "rebuild": "python3 -B games/company-of-unlikely-heroes/assets-source/storybook-field/register.py <new dir>"
+    }
+  ],
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7463-a7c9-0d23f4ad1991/exec-af79cf98-b815-41dd-9955-c96912a19bad.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/unreasonable_eviction.png",
+    "format": "PNG",
+    "width": 1566,
+    "height": 1005,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2587752,
+    "sha256": "6c0b9146cf980c104b53da10e343c3cb85a39f4c21151d2dc1f690f6d6fd3999"
+  },
+  "candidate": {
+    "path_in_package": "candidates/unreasonable_eviction.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": false,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1766869,
+    "sha256": "20d4f92101606c351baa4ca6634c8dc5dccf7071d0f748a045d6af984bfda34a"
+  },
+  "checks": {
+    "clear_grid_pixels": 491228,
+    "boundary_bilinear_samples_zero": 11620,
+    "all_zero_alpha_pixels": 494130,
+    "feathered_pixels": 88152,
+    "opaque_pixels": 467318,
+    "paired_ground_pixels_unchanged": 491228
+  },
+  "ground": {
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_eviction_board.png",
+    "sha256": "2b50b5d51f830a5ec4e57d750662c682bc3d1a9dd726bc7e4310c59045eec40d"
+  },
+  "proof": {
+    "path_in_package": "proofs/unreasonable_eviction-paired-ground.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1614689,
+    "sha256": "6b3fd4c85c7acfb6d8331fee3ee88ba5ff3d67b9ce653b2c51e6b48da94074e7"
+  },
+  "method": {
+    "existing_recipe": "games/company-of-unlikely-heroes/assets-source/storybook-field/register.py",
+    "recipe_sha256": "cd86e6413733e9b4d97312cbb64d079d68b172b0116fe7e777f03091e3d82dea",
+    "projection": {
+      "a1_center_px": [
+        272,
+        176
+      ],
+      "column_px": [
+        184,
+        18
+      ],
+      "row_px": [
+        -28,
+        146
+      ]
+    },
+    "left_top_right_bottom": [
+      185.5384615384615,
+      126.98717948717949,
+      1094.4615384615386,
+      668.0128205128204
+    ],
+    "rgb_grade_outside_feather_px": 54,
+    "grade": "Blend to exact projected ground RGB via 1 - smoothstep(distance / width), only outside the aperture",
+    "numpy": "2.5.4",
+    "image_processing": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org"
+  }
+}

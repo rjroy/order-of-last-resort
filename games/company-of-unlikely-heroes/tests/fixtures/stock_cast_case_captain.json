@@ -1,7 +1,17 @@
 {
   "actor": "captain",
   "case": {
-    "automatic_rounds": 4,
+    "rounds": [
+      {},
+      {},
+      {
+        "command": {
+          "actor": "wizard",
+          "ability": "wizard_pull",
+          "target": "captain_3"
+        }
+      }
+    ],
     "cast_key": "captain",
     "minimum_opening": 1,
     "triggers": [

@@ -198,7 +198,7 @@ static func _displace(state: Dictionary, actor: Dictionary, choice: Dictionary, 
 	if not Board.can_enter(state, choice.destination) or Movement.blocks_forced(state, target, events):
 		return
 	var origin: Vector2i = target.position
-	target.position = Movement.forced_destination(state, target, choice.destination, choice.direction, events)
+	Movement.displace(state, target, choice.destination, choice.direction, events)
 	Board.event(events, event_type, "%s: %s %s from %s to %s." % [label,
 		"pull" if event_type == "pull" else "push", Board.display_name(state, target),
 		Board.coordinate(origin), Board.coordinate(target.position)],

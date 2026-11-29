@@ -1,0 +1,146 @@
+{
+  "mission": "one_last_flight",
+  "title": "One Last Flight",
+  "status": "Candidate, not player-approved; not integrated",
+  "staged_utc": "2026-11-29T04:53:53+00:00",
+  "generator": "OpenAI via Codex native image_gen; ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_attempts_requested": 1,
+  "codex_thread_id": "01a225a5-d57c-75d0-b79b-9f6b3f488062",
+  "codex_final_report": "Generated one image and left it in native staging:\n\n`/home/rjroy/.codex/generated_images/01a225a5-d57c-75d0-b79b-9f6b3f488062/exec-2b5f05e7-5450-4241-b04e-ac99ff639e53.png`\n\nThe native result did not provide a generation ID or image model. No project files were changed.",
+  "codex_job_event_log": "/tmp/opencode/story-destination-codex.HiiwdX/one_last_flight.jsonl",
+  "codex_stderr_log": "/tmp/opencode/story-destination-codex.HiiwdX/one_last_flight.stderr",
+  "image_processing_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "references": [
+    {
+      "path_from_repository_root_unless_absolute": "games/company-of-unlikely-heroes/assets/guild-book/destinations/hold_the_line.png",
+      "role": "Existing destination art style only",
+      "sha256": "ee44fa44acd00c1b9fa49c795886336572d7c3133eb02ec19a2b228cc7684dfd"
+    },
+    {
+      "path_from_repository_root_unless_absolute": "games/company-of-unlikely-heroes/assets/guild-book/destinations/dont_wake_the_giant.png",
+      "role": "Existing destination art style only",
+      "sha256": "b8c92d87681676512da9fc657212baf5364b5a0b752f1a2d175862db5396ea70"
+    },
+    {
+      "path_from_repository_root_unless_absolute": "games/company-of-unlikely-heroes/assets-source/guild-book/destinations/native/unreasonable_eviction.png",
+      "role": "Elder dragon identity only",
+      "sha256": "bd9175508f806cd5013b1dc1414bd9cda607524c1cb396afab3c9ee0676354f4"
+    },
+    {
+      "path_from_repository_root_unless_absolute": "/home/rjroy/.codex/generated_images/01a225a4-2c32-7070-a707-9e6ec01926ab/exec-716f8dff-dcf3-4a01-9ec8-f639e261abfb.png",
+      "role": "Returning mountain location only",
+      "sha256": "f7c3b81bf0726155845a969bfa05864b24730ea046c81db6127ce6ebec29e356"
+    }
+  ],
+  "original": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225a5-d57c-75d0-b79b-9f6b3f488062/exec-2b5f05e7-5450-4241-b04e-ac99ff639e53.png",
+    "byte_identical_staged_path": "native/one_last_flight.png",
+    "format": "PNG",
+    "width": 1738,
+    "height": 905,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "opaque": true,
+    "bytes": 3139066,
+    "sha256": "0e7b6397aa3e72daadd627e5f49c154efd65971c50b7dadcd8d843d44c1bc9cd"
+  },
+  "candidate": {
+    "path": "one_last_flight.png",
+    "crop_geometry_from_native": "1728x900+5+2",
+    "arguments": [
+      "-crop",
+      "1728x900+5+2",
+      "+repage",
+      "-filter",
+      "Lanczos",
+      "-resize",
+      "960x500!",
+      "-alpha",
+      "off",
+      "-colorspace",
+      "sRGB",
+      "-depth",
+      "8",
+      "-strip",
+      "-define",
+      "png:exclude-chunks=date,time"
+    ],
+    "format": "PNG",
+    "width": 960,
+    "height": 500,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "opaque": true,
+    "bytes": 931417,
+    "sha256": "e63dfd49fabacd440ddfd7b417ff5bcfc78824b009b252ab6d55cdbb2fbb33ea"
+  },
+  "proofs": {
+    "card": {
+      "path": "proofs/one_last_flight-card.png",
+      "arguments": [
+        "-thumbnail",
+        "355x200^",
+        "-gravity",
+        "center",
+        "-extent",
+        "355x200",
+        "-strip",
+        "-define",
+        "png:exclude-chunks=date,time"
+      ],
+      "format": "PNG",
+      "width": 355,
+      "height": 200,
+      "color_space": "sRGB",
+      "bit_depth": 8,
+      "opaque": true,
+      "bytes": 143376,
+      "sha256": "f6cec0d4a462899bb161efb880f04fbd1d979e9527afd0bae126d625486009d5"
+    },
+    "compact": {
+      "path": "proofs/one_last_flight-compact.png",
+      "arguments": [
+        "-thumbnail",
+        "355x145^",
+        "-gravity",
+        "center",
+        "-extent",
+        "355x145",
+        "-strip",
+        "-define",
+        "png:exclude-chunks=date,time"
+      ],
+      "format": "PNG",
+      "width": 355,
+      "height": 145,
+      "color_space": "sRGB",
+      "bit_depth": 8,
+      "opaque": true,
+      "bytes": 104812,
+      "sha256": "3b0bfcbe51f0b1282390e9d965f74da014a4f070b6c3fa84263f088520038a68"
+    },
+    "floor": {
+      "path": "proofs/one_last_flight-floor.png",
+      "arguments": [
+        "-thumbnail",
+        "355x52^",
+        "-gravity",
+        "center",
+        "-extent",
+        "355x52",
+        "-strip",
+        "-define",
+        "png:exclude-chunks=date,time"
+      ],
+      "format": "PNG",
+      "width": 355,
+      "height": 52,
+      "color_space": "sRGB",
+      "bit_depth": 8,
+      "opaque": true,
+      "bytes": 37781,
+      "sha256": "5de28b88d232cf9a5c800598c19df4eee1073a4668af434c132d9d9f202ba39c"
+    }
+  }
+}

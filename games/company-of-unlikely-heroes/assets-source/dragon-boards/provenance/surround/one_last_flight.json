@@ -1,0 +1,104 @@
+{
+  "mission": "one_last_flight",
+  "status": "Unaccepted candidate; no integration",
+  "date_utc": "2026-11-29T06:26:30.276653+00:00",
+  "route": "Native OpenAI image_gen through Codex with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_thread": "01a225f8-ed89-7c21-8aa9-3ab428aceb92",
+  "codex_final_report": "Completed one native image_gen attempt. The opaque surround painting is staged at `/home/rjroy/.codex/generated_images/01a225f8-ed89-7c21-8aa9-3ab428aceb92/exec-64cc0c3a-dc2a-4992-b6dd-75dfe28945fe.png`.\n\nThe image model was not exposed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/one_last_flight.jsonl",
+  "prompt": {
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/one_last_flight.prompt.txt",
+    "sha256": "9f4348751639d4e54da338b2bcfd5c1d11ac86f00ed1578a94ccb5e60235f48d"
+  },
+  "references": [
+    {
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_last_flight_board.png",
+      "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3",
+      "role": "Exact adjoining terrain and lighting"
+    },
+    {
+      "path": "/tmp/opencode/olr-surround-example.wx1QcR/registered-ground-composite.png",
+      "sha256": "db43d7b5071d7fa264742853aae0c5f71f233f4a7c7daaa9e1401736ca6bd2bb",
+      "role": "Repository Field's reproduced proof, framing and camera only",
+      "rebuild": "python3 -B games/company-of-unlikely-heroes/assets-source/storybook-field/register.py <new dir>"
+    }
+  ],
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7c21-8aa9-3ab428aceb92/exec-64cc0c3a-dc2a-4992-b6dd-75dfe28945fe.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/one_last_flight.png",
+    "format": "PNG",
+    "width": 1564,
+    "height": 1006,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2456152,
+    "sha256": "9b4bb8d6b035f347b038ff19735b2cd105d93b32dbc0aabddc0e5babe01fa075"
+  },
+  "candidate": {
+    "path_in_package": "candidates/one_last_flight.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": false,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1685424,
+    "sha256": "a7f5b03b7a1c2624c5a8d7e093206da343d05e912df5c98c0db4218448708f5e"
+  },
+  "checks": {
+    "clear_grid_pixels": 491228,
+    "boundary_bilinear_samples_zero": 11620,
+    "all_zero_alpha_pixels": 494130,
+    "feathered_pixels": 88152,
+    "opaque_pixels": 467318,
+    "paired_ground_pixels_unchanged": 491228
+  },
+  "ground": {
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_last_flight_board.png",
+    "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3"
+  },
+  "proof": {
+    "path_in_package": "proofs/one_last_flight-paired-ground.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1724096,
+    "sha256": "cfd2d44c5513c35a134ce64cf5f09b3b2f9dfb31a47b29ffe7f226973437cc04"
+  },
+  "method": {
+    "existing_recipe": "games/company-of-unlikely-heroes/assets-source/storybook-field/register.py",
+    "recipe_sha256": "cd86e6413733e9b4d97312cbb64d079d68b172b0116fe7e777f03091e3d82dea",
+    "projection": {
+      "a1_center_px": [
+        272,
+        176
+      ],
+      "column_px": [
+        184,
+        18
+      ],
+      "row_px": [
+        -28,
+        146
+      ]
+    },
+    "left_top_right_bottom": [
+      185.5384615384615,
+      126.98717948717949,
+      1094.4615384615386,
+      668.0128205128204
+    ],
+    "rgb_grade_outside_feather_px": 54,
+    "grade": "Blend to exact projected ground RGB via 1 - smoothstep(distance / width), only outside the aperture",
+    "numpy": "2.5.4",
+    "image_processing": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org"
+  }
+}

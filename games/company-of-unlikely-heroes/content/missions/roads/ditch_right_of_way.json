@@ -1,0 +1,58 @@
+{
+  "missions": {
+    "ditch_right_of_way": {
+      "title": "The Ditch Has Right of Way",
+      "tier": 2,
+      "encounter": "road_ditch_right_of_way",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "defeat_all",
+        "text": "Defeat every opponent. The ford at D3 floods at the end of round 3, or at the first later round end when empty. Cross early or take the dry bridge at D5; the other D-column channel cells are already impassable.",
+        "victory_text": "The valley road is clear.",
+        "defeat_text": "The company falls.",
+        "victory_event": "The last opponent falls."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "road_ditch_right_of_way": {
+      "board": "road_irrigation_board",
+      "party_slots": [[1, 1], [1, 2], [1, 3]],
+      "placements": [
+        {"id": "ditch_raider_north", "character": "road_valley_raider", "at": [5, 1]},
+        {"id": "ditch_raider_south", "character": "road_valley_raider", "at": [5, 3]},
+        {"id": "ditch_archer", "character": "archer", "at": [6, 2]}
+      ],
+      "ford_closure": {"round": 3, "cells": "ford", "closed_tile": "water"}
+    }
+  },
+  "boards": {
+    "road_irrigation_board": {
+      "width": 7, "height": 5, "default_tile": "stone",
+      "tiles": [
+        {"at": [3, 0], "type": "water"},
+        {"at": [3, 1], "type": "water"},
+        {"at": [3, 3], "type": "water"},
+        {"at": [3, 4], "type": "bridge"}
+      ],
+      "locations": {},
+      "zones": {"ford": [[3, 2]]}
+    }
+  },
+  "tiles": {"water": {"label": "Irrigation channel", "art_key": "water", "passable": false}},
+  "characters": {
+    "road_valley_raider": {
+      "class": "enemy", "label": "Valley Raider", "art_key": "enemy", "art_variant": "spear", "max_hp": 5,
+      "abilities": ["move", "grunt_strike"], "behavior": "frontier_grunt_strike",
+      "cast_key": "dragon_valley_raider", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {
+          "move": {"handler": "move", "clip": "move"},
+          "grunt_strike": {"handler": "attack", "clip": "strike", "impact_frame": 9}
+        },
+        "hit": "hit", "defeat": "defeat"
+      }
+    }
+  }
+}

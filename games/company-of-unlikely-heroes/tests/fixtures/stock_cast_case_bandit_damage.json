@@ -1,7 +1,7 @@
 {
   "actor": "bandit_damage",
   "case": {
-    "automatic_rounds": 4,
+    "automatic_rounds": 3,
     "cast_key": "bandit_damage",
     "minimum_opening": 1,
     "triggers": [
@@ -15,7 +15,18 @@
     ],
     "variants": {
       "bonus": {
-        "route_ref": "bandit_guard_first",
+        "rounds": [
+          {},
+          {},
+          {
+            "command": {
+              "actor": "healer",
+              "ability": "healer_bonk",
+              "target": "bandit_guard_2"
+            }
+          },
+          {}
+        ],
         "triggers": [
           {
             "actor_field": "unit_id",

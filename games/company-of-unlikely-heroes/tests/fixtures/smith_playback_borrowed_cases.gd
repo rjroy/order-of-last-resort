@@ -33,7 +33,7 @@ static func _case(row: Array) -> Dictionary:
 	var id := "borrowed_%s_%s" % [hero, row[2]]
 	var result := {"id": id, "state": {}, "actor": hero, "ability": row[2],
 		"target": "", "effective": row[5]}
-	var defs: Dictionary = Catalog.read_default().duplicate(true)
+	var defs: Dictionary = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	var profile := {"guild_id": "borrowed-playback-test", "board_seed": 147258, "board_generation": 0,
 		"points": 1000, "purchased_ids": [], "preferred_loadouts": {},
 		"recruited_ids": ["knight", "healer", "wizard"]}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "scope": "story_arc_reward_road_only",
+  "native_size_px": [1536, 1024],
+  "prepared_size_px": [768, 512],
+  "prepare": {
+    "source_area": "full canvas",
+    "filter": "Lanczos",
+    "format": "opaque 8-bit sRGB PNG24",
+    "verified_with": "ImageMagick 7.1.2-34"
+  },
+  "reports": {
+    "slayers_yard_sale": {
+      "native": "native/slayers_yard_sale.png",
+      "sha256": "23785389821f7180b79b182e049b1a7b3176916c10676fe2e95e597254795f57"
+    },
+    "ditch_right_of_way": {
+      "native": "native/ditch_right_of_way.png",
+      "sha256": "8be846c34605f78e4c2fd0f90b1cd4d8cdf8d819aa8a821fd34ec87eec56a2ab"
+    },
+    "knock_before_opening": {
+      "native": "native/knock_before_opening.png",
+      "sha256": "ff7d36b66dd97aeeabade29cfc300e8edb1dcb19e9fe94874ecb1e4db05324bc"
+    },
+    "scree_run": {
+      "native": "native/scree_run.png",
+      "sha256": "47d3f2b004778a349814a3e800e094c4e9637bc8af0922e01a8b0da7808ad944"
+    },
+    "make_an_example": {
+      "native": "native/make_an_example.png",
+      "sha256": "d011133a65db6674e8befb615e5ffed5df638ab3a61a93e14393e40546b93fc2"
+    }
+  }
+}

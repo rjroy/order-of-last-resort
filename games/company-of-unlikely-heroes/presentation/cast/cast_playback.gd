@@ -115,7 +115,8 @@ func enqueue(cues: Array, art: CastSprites) -> void:
 			has_beat = true
 	for index in cues.size():
 		var value = cues[index]
-		if not value is Dictionary or str(value.get("unit_id", "")).is_empty():
+		if not value is Dictionary or (str(value.get("unit_id", "")).is_empty() \
+				and not value.get("board_boundary", false)):
 			continue
 		if value.get("control") == "clear_pull_recoil":
 			clear_pull_recoil(value.unit_id)
@@ -123,6 +124,10 @@ func enqueue(cues: Array, art: CastSprites) -> void:
 		if value.get("presentation_boundary", false):
 			# Rule boundaries don't invent a cast or sound.
 			var boundary_at := previous_beat
+			if value.get("board_boundary", false):
+				# An environmental hit shares its strike's exact time; it does not
+				# inherit an intervening reaction's later position on the cast clock.
+				boundary_at = float(impacts.get(value.get("after_cue", -1), maxf(previous_beat, movement_barrier)))
 			var effect: Dictionary = value.performance.effects[0]
 			if effect.get("timing") == "round_end" and not reached_round_end:
 				# One boundary for the round-end group, not a pause per HP write.
@@ -178,6 +183,11 @@ func enqueue(cues: Array, art: CastSprites) -> void:
 			start = maxf(start, float(landings.get(cue.unit_id, 0.0)))
 		if parent != null:
 			start = maxf(start, float(parent))
+		if cue.get("after_round", false):
+			# Unlike parallel windups, a result vignette starts only once the
+			# committed board beats have played and all movement has landed.
+			var round_end := maxf(movement_barrier, previous_beat + (BEAT_GAP_MS if has_beat else 0.0))
+			start = maxf(start, round_end)
 		var primary: bool = cue.get("action_beat", not cue.has("after_cue"))
 		var counts := {}
 		for motion: Dictionary in cue.get("motions", []):
@@ -776,6 +786,8 @@ func companion_for(cue_order: int) -> Entry:
 func _advance_presentation(entry: Entry, previous: float) -> void:
 	var use: Dictionary = entry.cue.get("performance", {})
 	if use.is_empty():
+		if entry.cue.get("reveal_at_start", false) and entry.elapsed_ms >= entry.impact_ms:
+			entry.presentation_impact_emitted = true
 		return
 	for kind: String in entry.extra_markers.keys():
 		var marker: float = entry.extra_markers[kind]

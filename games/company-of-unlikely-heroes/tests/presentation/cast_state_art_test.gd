@@ -43,7 +43,9 @@ func _run() -> void:
 	await _wizard_pull_finishes_seated()
 	await _mixologist_pull_recoil()
 	await _resisted_pull_before_later_hit()
-	_test_acid_release_geometry()
+	board.set_actual_draw_capture_enabled(true)
+	await _test_acid_release_geometry()
+	board.set_actual_draw_capture_enabled(false)
 	await _mixologist_knockdown_playback()
 	await _rogue_jelly_potion_playback()
 	if failures == 0:
@@ -384,6 +386,9 @@ func _mixologist_pull_recoil() -> void:
 func _resisted_pull_before_later_hit() -> void:
 	board.clear_action_playback()
 	var defs := Catalog.read_default()
+	# This independent hit deliberately supplies the later knockdown.
+	defs.abilities.wizard_blast.params["status"] = "knockdown"
+	defs.abilities.wizard_blast.params["damage"] = 3
 	defs.classes.alchemist.abilities.append("wizard_pull")
 	defs.characters["hostile_caster"] = defs.characters.wizard.duplicate(true)
 	defs.characters.hostile_caster["team"] = "enemies"
@@ -523,10 +528,12 @@ func _test_acid_release_geometry() -> void:
 		return
 	var after: Dictionary = rules.commit_round(selected, plan)
 	var actor := _entity(after, "alchemist")
-	var cues: Array = Cues.build(selected, after, plan.events)
+	# Keep the complete commit timeline, including the Hookhand's later motion.
+	var cues: Array = Cues.build(selected, after, plan.events, true)
 	var acids := cues.filter(func(cue): return cue.get("unit_id") == "alchemist" and cue.get("clip") == "acid")
 	_check(actor.get("position") == Vector2i(2, 2) and plan.events.any(func(event):
-		return event.get("type") == "pull" and event.get("target_id") == "alchemist"),
+		return event.get("type") == "pull" and event.get("unit_id") == "hookhand" \
+			and event.get("target_id") == "alchemist"),
 		"Hookhand displaces the Mixologist in the stock committed round")
 	if acids.size() != 1:
 		_check(false, "Stock committed round produces one Mixologist acid cue")
@@ -545,7 +552,7 @@ func _test_acid_release_geometry() -> void:
 			units.append({"id": unit.id, "cell": unit.position, "hp": unit.hp,
 				"art_key": rules.entity_profile(after, unit.id).art_key,
 				"cast_key": Cues.cast_key_for(after, unit)})
-	_release_case(cells, units, cue, 1.0, "Displaced stock cast")
+	await _release_case(cells, units, cues, cue, 1.0, "Displaced stock cast", Vector2i(2, 2))
 	# Control cases use the same real clip and drawing projection in both directions.
 	for facing in [1, -1]:
 		var source := Vector2i(3, 2)
@@ -556,31 +563,79 @@ func _test_acid_release_geometry() -> void:
 		control.target_cell = target
 		var control_units := [{"id": "alchemist", "cell": source, "hp": 7,
 			"art_key": "healer", "cast_key": "alchemist"}]
-		_release_case(cells, control_units, control, float(facing), "Stationary facing %d" % facing)
+		await _release_case(cells, control_units, [control], control, float(facing),
+			"Stationary facing %d" % facing)
 
 
-func _release_case(cells: Dictionary, units: Array, cue: Dictionary, facing: float, label: String) -> void:
+func _release_case(cells: Dictionary, units: Array, cues: Array, cue: Dictionary, facing: float,
+		label: String, pull_destination: Variant = null) -> void:
 	board.clear_action_playback()
 	board.set_render_state(cells, units)
-	board.play_committed_actions([cue])
+	board.play_committed_actions(cues)
 	board.set_process(false)
 	var playback = board.get("_playback")
-	var active: Array = playback.active()
+	var active: Array = playback.active().filter(func(candidate): return \
+		candidate.cue.unit_id == "alchemist" and candidate.cue.clip == "acid")
 	if active.size() != 1 or active[0].gift == null:
 		_check(false, label + ": acid flask playback exists")
 		return
 	var entry = active[0]
-	playback.advance(entry.clip.release_ms)
-	board.call("_sync_playback_geometry")
-	var actor: Dictionary = board.get("_units_by_id").get("alchemist", {})
-	var foot: Vector2 = board.call("_tile_origin", actor.cell) + Board.FOOT
-	var hand: Vector2 = foot + entry.clip.release_offset * Vector2(entry.facing, 1.0) * entry.clip.scale
+	if pull_destination is Vector2i:
+		_advance((entry.clip.release_ms - 1.0) / 1000.0)
+		await _capture()
+		var before_release := _drawn_mixologist()
+		_check(before_release.get("clip") == "acid" and before_release.get("cell") == cue.source_cell,
+			label + ": caster is drawn at the opening cell just before release")
+	_advance((entry.clip.release_ms - entry.elapsed_ms) / 1000.0)
+	await _capture()
+	var drawn := board.actual_draw_snapshot()
+	var actor: Dictionary = drawn.get("actors", {}).get("alchemist", {})
+	var flasks: Array = drawn.get("props", []).filter(func(prop): return \
+		prop.actor_id == "alchemist" and prop.clip == "acid_flask")
+	var source_foot: Vector2 = board.call("_tile_origin", cue.source_cell) + Board.FOOT
 	var landing: Vector2 = board.call("_tile_origin", cue.target_cell) + Board.FOOT + Vector2(0, -29)
-	_check(entry.facing == facing, label + ": facing follows the action-time target")
-	_check(entry.gift_from is Vector2 and entry.gift_from.is_equal_approx(hand),
-		label + ": flask starts at the hand projected from the rendered actor's cell")
+	_check(actor.get("clip") == "acid" and actor.get("cell") == cue.source_cell
+		and actor.get("foot") == source_foot, label + ": Acid releases from the cast-time cell")
+	_check(actor.get("facing") == facing, label + ": facing follows the action-time target")
+	if actor.has("foot"):
+		var hand: Vector2 = actor.foot + entry.clip.release_offset * Vector2(facing, 1.0) * entry.clip.scale
+		_check(flasks.size() == 1 and flasks[0].position.is_equal_approx(hand),
+			label + ": flask is drawn at the visible hand on release")
 	_check(entry.gift_to is Vector2 and entry.gift_to.is_equal_approx(landing),
 		label + ": flask lands at the action-time target projection")
+	if pull_destination is Vector2i:
+		_check(playback.movement_source("alchemist") == cue.source_cell
+			and playback.movement_destination("alchemist") == pull_destination
+			and playback.movement_fraction("alchemist") == 0.0,
+			label + ": the later pull is queued but has not begun at release")
+		await _check_acid_pull_motion(source_foot, pull_destination)
+
+
+func _check_acid_pull_motion(source_foot: Vector2, destination: Vector2i) -> void:
+	var playback = board.get("_playback")
+	var destination_foot: Vector2 = board.call("_tile_origin", destination) + Board.FOOT
+	var sampled_motion := false
+	const STEP_MS := 40.0
+	for unused in range(ceili(board.action_playback_remaining_ms() / STEP_MS) + 1):
+		_advance(STEP_MS / 1000.0)
+		if playback.movement_source("alchemist") == null:
+			break
+		var fraction: float = playback.movement_fraction("alchemist")
+		if not sampled_motion and fraction > 0.0:
+			await _capture()
+			var foot: Variant = _drawn_mixologist().get("foot")
+			_check(foot is Vector2 and foot.is_equal_approx(source_foot.lerp(destination_foot, fraction)),
+				"Hookhand visibly pulls the Mixologist between cells after Acid releases")
+			sampled_motion = true
+	_check(sampled_motion, "The stock cast shows the pull in flight, not just the final board")
+	await _capture()
+	var landed := _drawn_mixologist()
+	_check(playback.movement_source("alchemist") == null and landed.get("cell") == destination
+		and landed.get("foot") == destination_foot, "The pull lands the visible Mixologist at the committed cell")
+
+
+func _drawn_mixologist() -> Dictionary:
+	return board.actual_draw_snapshot().get("actors", {}).get("alchemist", {})
 
 
 func _entity(state: Dictionary, id: String) -> Dictionary:

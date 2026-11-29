@@ -22,6 +22,8 @@ func _run_padding() -> void:
 	await _exercise_padding(profile, "patient", "ally_heal")
 	await _exercise_padding(profile, "healer", "self_heal")
 	_moving_patient(profile)
+	# Let the headless audio mixer release stopped playback before engine exit.
+	await create_timer(0.1).timeout
 	_finish_padding()
 
 
@@ -62,7 +64,22 @@ func _exercise_padding(profile: Dictionary, target_id: String, clip_id: String) 
 		scene.queue_free()
 		await process_frame
 		return
+	var impacts: Array[String] = []
+	var effects: Node = scene.get_node_or_null("SoundEffects")
+	_check(effects != null, "Apply Padding scene has the shared sound service")
+	if effects != null:
+		effects.volume = 1.0
+		effects.master_volume = 1.0
+		effects.sound_requested.connect(func(kind: String, unit_id: String, ability_id: String,
+				cue_id: String, _gain: float):
+			if kind == "impact" and unit_id == "healer" and ability_id == "healer_apply_padding":
+				var player := effects.get_child(-1) as AudioStreamPlayer
+				_check(player != null and player.playing and player.stream != null,
+					"Apply Padding impact starts an actual audio player for " + target_id)
+				impacts.append(cue_id))
+	board.set_process(false)
 	commit.pressed.emit()
+	board.set_process(false)
 	await process_frame
 	var after: Dictionary = scene.battle_snapshot()
 	var protected: Dictionary = _unit_at(after, target_id)
@@ -92,6 +109,12 @@ func _exercise_padding(profile: Dictionary, target_id: String, clip_id: String) 
 				and is_equal_approx(entry.clip.time_at_source_frame(17), 667.0) \
 				and is_equal_approx(entry.impact_ms, 667.0),
 				"Padding guard feedback uses F17 contact without a projectile")
+	board.call("_process", 10.0)
+	board.set_process(false)
+	_check(not board.action_playback_pending() and impacts == ["dressing"],
+		"Apply Padding playback drains with one dressing impact for " + target_id)
+	for player in scene.find_children("*", "AudioStreamPlayer", true, false):
+		player.stop()
 	scene.queue_free()
 	await process_frame
 

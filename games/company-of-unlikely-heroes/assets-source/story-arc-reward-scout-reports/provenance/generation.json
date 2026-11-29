@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-29",
+  "issue": "olr-133",
+  "route": {
+    "provider": "OpenAI",
+    "tool": "native Codex image_gen",
+    "client": "Codex CLI 0.172.0",
+    "authentication": "ChatGPT subscription",
+    "image_model": null
+  },
+  "accepted_set": {
+    "style": "Quick teenage colored-pencil drawings for story-arc reward roads only.",
+    "pilot_approval": "User approved the second Yard Sale sketch and requested the other reports in its style.",
+    "set_approval": "User approved the new Make an Example chase and requested integration of all five.",
+    "source_registration": "../registration.json",
+    "runtime_appearance": "Separate from source acceptance."
+  },
+  "reports": {
+    "slayers_yard_sale": {
+      "revision": "Second pilot, loose unshaded shield and blank tag.",
+      "prompt": "slayers_yard_sale.prompt.txt",
+      "prompt_file_sha256": "89831bb511e5422ba0650edccc1e1a9284d566db7423deaa1aef89d32fead995",
+      "native_staging_locator": "01a228c7-7a45-7880-8f2a-7a96d7ad10a2/exec-d58e7dc3-34c1-408b-9ca7-2b1d8c31ce43.png",
+      "style_reference": null
+    },
+    "ditch_right_of_way": {
+      "revision": "Water coming over the nearest ford stone.",
+      "prompt": "ditch_right_of_way.prompt.txt",
+      "prompt_file_sha256": "7c12eedcd7a32f78734a0a8293130f4d49373f6d8a58bcea84f86199c9937e76",
+      "native_staging_locator": "01a228cb-14b7-7893-bcff-7195ffd011bb/exec-8ca403fc-c4b4-4a36-8e6a-87baaceefe6a.png",
+      "style_reference": "../native/slayers_yard_sale.png"
+    },
+    "knock_before_opening": {
+      "revision": "One grate puffing, one quiet.",
+      "prompt": "knock_before_opening.prompt.txt",
+      "prompt_file_sha256": "101eb9fe7ff7e31e92ec36dcdd9597917a0fd296930d205e4cccb9147ebbfb71",
+      "native_staging_locator": "01a228cb-14b7-7a43-977d-864285b09efa/exec-52822a0f-0639-463d-96bc-03186a02ea1e.png",
+      "style_reference": "../native/slayers_yard_sale.png"
+    },
+    "scree_run": {
+      "revision": "Loose chips at the edge of a low slate shelf.",
+      "prompt": "scree_run.prompt.txt",
+      "prompt_file_sha256": "a6dd67178d5b107b44e53e2bfd89d7e72f86c722b32b39f359381cb4ebe1362b",
+      "native_staging_locator": "01a228cb-14b7-7281-9272-ca0c3ff96324/exec-e9ce8d67-ea18-494c-9254-570a22eb1bd4.png",
+      "style_reference": "../native/slayers_yard_sale.png"
+    },
+    "make_an_example": {
+      "revision": "Full-body chase: two rivals run after one traveler. Excludes the rejected hands-and-boot study.",
+      "prompt": "make_an_example.prompt.txt",
+      "prompt_file_sha256": "bf69af1c4635a2b83c9036f67bfdc7be0b4dc077cea11cd7ab781ff9c7b02f22",
+      "native_staging_locator": "01a228ce-cb9b-7d02-88c9-19c2cf680e5a/exec-0e13a46e-d197-4842-8658-083fa35c015c.png",
+      "style_reference": "../native/slayers_yard_sale.png"
+    }
+  }
+}

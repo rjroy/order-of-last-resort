@@ -1,0 +1,93 @@
+{
+  "story_chains": {
+    "the_dragon_who_retired": {
+      "title": "The Dragon Who Retired",
+      "unlock_points": 0,
+      "chapters": [
+        {
+          "destination_id": "unreasonable_eviction",
+          "description": "The village paid us to move a dragon. He says he'll go. A company of slayers says it's too late to cancel."
+        },
+        {
+          "destination_id": "modest_retirement",
+          "description": "We found him a quiet valley. Nobody mentioned the old irrigation channels run beneath the path to his new roost."
+        },
+        {
+          "destination_id": "empty_mountain",
+          "description": "The mountain has gone quiet. The village would be relieved if things hadn't started coming up through the drains.",
+          "return_note": "The marks inside the mountain tell us what the village never knew: the old dragon kept the vents clear. With him gone, pressure has been building below."
+        },
+        {
+          "destination_id": "one_last_flight",
+          "description": "The old dragon has agreed to return and reopen the mountain. He needs the Order on the ground before he can make the descent.",
+          "return_note": "The vents are clear. The village has agreed to keep them that way, and the old dragon has gone back to his retirement in the valley."
+        }
+      ]
+    }
+  },
+  "mission_kinds": {
+    "cave_defense": {
+      "label": "Cave defense",
+      "descriptors": ["Keep the shelter standing until the slayers give up."]
+    },
+    "roost_escort": {
+      "label": "Roost escort",
+      "descriptors": ["Clear the path to the roost and watch the irrigation channels."]
+    },
+    "vent_warning": {
+      "label": "Vent warning",
+      "descriptors": ["Get a warning to the bell when the rumble is low enough."]
+    },
+    "vent_plates": {
+      "label": "Vent plates",
+      "descriptors": ["Keep all three plates occupied to open a landing window."]
+    }
+  },
+  "mission_reports": {
+    "unreasonable_eviction": {
+      "kind": "cave_defense",
+      "descriptors": ["Slayers are coming for the cave door from two approaches. Keep it standing through the siege."],
+      "destination_descriptors": ["An elderly dragon needs a guard for his cave door. A company of slayers is coming from both sides."]
+    },
+    "modest_retirement": {
+      "kind": "roost_escort",
+      "descriptors": ["Clear the dragon's next step and keep enemies away from him. The channels can open behind him once their tiles are clear."],
+      "destination_descriptors": ["Escort a dragon to a valley roost. The old irrigation channels may cut the path behind him."]
+    },
+    "empty_mountain": {
+      "kind": "vent_warning",
+      "descriptors": ["Reach the bell with the rumble low enough to sound a warning. Keep an eye on the vent as more threats emerge."],
+      "destination_descriptors": ["Creatures are climbing out of a blocked vent. Get the warning to the village bell without raising the rumble too high."]
+    },
+    "one_last_flight": {
+      "kind": "vent_plates",
+      "descriptors": ["Hold all three vent plates at the end of two consecutive rounds. Any living body can weigh a plate down."],
+      "destination_descriptors": ["Open a landing window for the dragon by holding three vent plates while enemies come from alternating approaches."]
+    },
+    "slayers_yard_sale": {
+      "kind": "skirmish",
+      "requires_chapter_win": "unreasonable_eviction",
+      "descriptors": ["A price tag still dangles from the Slayers' big shield. Each guard beside the Archer reduces the damage the Archer takes. Push a guard away or circle around the dry field."]
+    },
+    "ditch_right_of_way": {
+      "kind": "ambush",
+      "requires_chapter_win": "modest_retirement",
+      "descriptors": ["Raiders wait across the channel. The shallow ford floods at the end of round 3, or at the first later round end when empty. Cross early or keep the company together on the dry bridge."]
+    },
+    "knock_before_opening": {
+      "kind": "skirmish",
+      "requires_chapter_win": "empty_mountain",
+      "descriptors": ["Steam is lifting a roadside grate. More vent creatures try the north entry in rounds 3 and 7 and the south in round 5. An occupied entry skips that arrival."]
+    },
+    "scree_run": {
+      "kind": "ambush",
+      "requires_chapter_win": "one_last_flight",
+      "descriptors": ["A shelf of loose stone overlooks the lane. Stepping onto it triggers one rockfall across the middle strip at round's end, hurting friend and foe. The outer shoulder avoids the fall."]
+    },
+    "make_an_example": {
+      "kind": "formation",
+      "requires_chapter_win": "one_last_flight",
+      "descriptors": ["The Caller marks the nearest hero at the start of each round, and both flankers go after the mark. Protect that hero or go around the flankers to reach the Caller."]
+    }
+  }
+}

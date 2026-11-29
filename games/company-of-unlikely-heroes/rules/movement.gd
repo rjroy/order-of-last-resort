@@ -21,16 +21,43 @@ static func blocks_voluntary(state: Dictionary, unit: Dictionary, events: Array,
 
 
 static func blocks_forced(state: Dictionary, unit: Dictionary, events: Array) -> bool:
+	if state.objective.get("handler") in ["dragon_escort", "protect_shelter"] \
+			and unit.get("id") == state.objective.subject:
+		var subject := "The dragon" if state.objective.handler == "dragon_escort" else "The shelter"
+		Board.event(events, "wait", "%s cannot be displaced." % subject, {"unit_id": unit.id})
+		return true
 	return Statuses.consume_alchemy(state, unit, "cork_soles", "resists the forced move", events)
 
 
-static func forced_destination(state: Dictionary, unit: Dictionary, destination: Vector2i,
+## Record entry against actual steps, not just the unit's final position or a
+## projected path. Jumps and swaps enter only their landing cells.
+static func relocate(state: Dictionary, unit: Dictionary, destination: Vector2i) -> void:
+	var origin: Vector2i = unit.position
+	unit.position = destination
+	if not state.has("rockfall") or state.rockfall.status != "ready" \
+			or not unit.has("character_id") or origin == destination or not Board.alive(unit):
+		return
+	# Translate each candidate into the moved footprint to check old occupancy.
+	var shift := destination - origin
+	for cell: Vector2i in state.rockfall.trigger:
+		if Board.occupies_cell(unit, cell) and not Board.occupies_cell(unit, cell + shift):
+			state.rockfall.status = "armed"
+			state.rockfall["entry"] = {"unit_id": unit.id, "position": cell, "round": state.round}
+			return
+
+
+static func displace(state: Dictionary, unit: Dictionary, destination: Vector2i,
 		direction: Vector2i, events: Array) -> Vector2i:
-	if Statuses.alchemy_status(unit, "ball_bearings").is_empty():
-		return destination
-	var extra := destination + direction
-	var can_extend := direction != Vector2i.ZERO and Board.is_vacant(state, extra)
-	var effect := "slides an extra tile to " + Board.coordinate(extra) if can_extend \
-		else "cannot slide an extra tile"
-	Statuses.consume_alchemy(state, unit, "ball_bearings", effect, events)
-	return extra if can_extend else destination
+	var landing := destination
+	if not Statuses.alchemy_status(unit, "ball_bearings").is_empty():
+		var extra := destination + direction
+		var can_extend := direction != Vector2i.ZERO and Board.is_vacant(state, extra)
+		var effect := "slides an extra tile to " + Board.coordinate(extra) if can_extend \
+			else "cannot slide an extra tile"
+		Statuses.consume_alchemy(state, unit, "ball_bearings", effect, events)
+		if can_extend:
+			landing = extra
+	relocate(state, unit, destination)
+	if landing != destination:
+		relocate(state, unit, landing)
+	return landing

@@ -1,6 +1,6 @@
 extends "res://tests/journeys/ferryman_rescue_scene_test.gd"
 ## godot --path games/company-of-unlikely-heroes --script res://tests/presentation/ferryman_impact_geometry_scene_test.gd -- --output="$PWD/.lore/local/ferryman-impact"
-## Stock rescue route; compare actual rendered pixels with a civilian-hidden
+## Stock rescue actors with test-owned positioning; compare rendered pixels with a civilian-hidden
 ## reference at each frozen point on the committed board timeline.
 
 
@@ -43,6 +43,15 @@ func _run() -> void:
 	await process_frame
 	var opening: Dictionary = Rules.open_mission(Catalog.read_default(), "company_rescue",
 		["knight", "healer", "wizard"])
+	# Set up the precise impact geometry without relying on a particular rescue route.
+	for unit: Dictionary in opening.units:
+		match unit.id:
+			"knight": unit.position = Vector2i(3, 1)
+			"civilian": unit.position = Vector2i(2, 2)
+			"harpooner": unit.position = Vector2i(3, 3)
+	for obstacle: Dictionary in opening.obstacles:
+		if obstacle.id == "crate":
+			obstacle.position = Vector2i(2, 3)
 	scene.set("_opening_state", opening.duplicate(true))
 	scene.call("_show_battle", opening)
 	await process_frame
@@ -50,23 +59,8 @@ func _run() -> void:
 	if board == null:
 		_finish("Stock rescue board did not open.")
 		return
-	var driver = load("res://tests/support/storybook_driver.gd").new(self, scene)
-	for command in [["knight", "move", "2,1"], ["knight", "knight_push", "crate"],
-			["wizard", "move", "1,1"]]:
-		if not await driver.command(command[0], command[1], command[2]):
-			_finish(driver.error)
-			return
-		if not await _commit():
-			_finish("")
-			return
-		board.call("_process", 30.0)
-		board.set_process(false)
-	if not await driver.order("knight", "order_advance") \
-			or not await driver.command("wizard", "wizard_pull", "harpooner"):
-		_finish(driver.error)
-		return
 	var plan: Dictionary = scene.get("_plan").duplicate(true)
-	_check(plan.get("valid", false), "Stock fourth-round forecast is valid")
+	_check(plan.get("valid", false), "Positioned rescue forecast is valid")
 	var hit_index := -1
 	var move_index := -1
 	for i in plan.get("events", []).size():

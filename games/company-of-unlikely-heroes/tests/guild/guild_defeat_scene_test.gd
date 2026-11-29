@@ -205,6 +205,7 @@ func _case(hero: String, shield_away: bool) -> void:
 		label + ": Pull can target a living ally but not the fallen hero")
 	var board = scene.get("_board")
 	board.set_process(false)
+	board.set_actual_draw_capture_enabled(true)
 	var snapshot: Array = board.action_playback_snapshot()
 	_check(snapshot.any(func(cue): return cue.get("unit_id") == "fallen" \
 		and cue.get("cast_key") == hero and cue.get("clip") == "defeat"),
@@ -212,7 +213,9 @@ func _case(hero: String, shield_away: bool) -> void:
 	var art = board.get("_cast")
 	var defeat_name := "defeat_unshielded" if shield_away else "defeat"
 	_check(art.clip_for(hero, defeat_name) != null, label + ": equipment-appropriate defeat clip is packaged")
-	var terminal_frame: Image
+	var terminal_draw: Dictionary = {}
+	var terminal_serial := -1
+	var terminal_pixels: Dictionary = {}
 	for tick in 200:
 		var own: Array = board.get("_playback").active().filter(func(entry): return \
 			entry.cue.get("unit_id") == "fallen" and entry.cue.get("clip") == "defeat")
@@ -223,22 +226,51 @@ func _case(hero: String, shield_away: bool) -> void:
 				entry.cue.get("unit_id") == "fallen" and entry.cue.get("clip") == "defeat" \
 				and entry.clip.frame_index(entry.elapsed_ms) == entry.clip.frames.size() - 1)
 			if at_end.size() == 1:
-				terminal_frame = await _capture()
+				board.get("_figures").queue_redraw()
+				await _capture()
+				var evidence: Dictionary = board.actual_draw_snapshot()
+				terminal_draw = evidence.get("actors", {}).get("fallen", {})
+				terminal_serial = evidence.get("frame_serial", -1)
+				if not terminal_draw.is_empty():
+					terminal_pixels = await _fallen_pixel_mask(board, terminal_draw,
+						art.clip_for(hero, defeat_name))
 			break
 		if board.action_playback_snapshot().is_empty():
 			break
 		board._process(0.025)
 		board.set_process(false)
-	_check(terminal_frame != null, label + ": sampled the active defeat clip's final frame")
+	_check(not terminal_draw.is_empty() and terminal_draw.get("clip") == defeat_name \
+		and terminal_draw.get("frame_index") == art.clip_for(hero, defeat_name).frames.size() - 1 \
+		and terminal_draw.get("cell") == CELL \
+		and terminal_draw.get("foot") == board.call("_unit_foot", CELL),
+		label + ": actual active draw paints the final defeat frame at the fallen cell and foot")
 	if hero == "rogue":
 		# Exercise the original failure between the two scene captures.
 		root.size = Vector2i(960, 640) if root.size != Vector2i(960, 640) else SCENE_SIZE
 	board._process((board.action_playback_remaining_ms() + 1.0) / 1000.0)
 	board.set_process(false)
-	var held := await _capture()
-	if terminal_frame != null:
-		_check(terminal_frame.get_size() == SCENE_SIZE and held.get_size() == SCENE_SIZE \
-			and terminal_frame.get_data() == held.get_data(), label + ": final defeat frame holds after playback")
+	board.get("_figures").queue_redraw()
+	await _capture()
+	var held_evidence: Dictionary = board.actual_draw_snapshot()
+	var held_draw: Dictionary = held_evidence.get("actors", {}).get("fallen", {})
+	_check(terminal_serial >= 0 and held_evidence.get("frame_serial", -1) > terminal_serial \
+		and not terminal_draw.is_empty() and held_draw == terminal_draw,
+		label + ": a fresh draw holds the painted final frame, cell, foot, and facing after playback")
+	if not terminal_pixels.is_empty() and not held_draw.is_empty():
+		var held_pixels := await _fallen_pixel_mask(board, held_draw, art.clip_for(hero, defeat_name))
+		var overlap := 0
+		var first: PackedByteArray = terminal_pixels.mask
+		var second: PackedByteArray = held_pixels.mask
+		if terminal_pixels.rect == held_pixels.rect and first.size() == second.size():
+			for i in first.size():
+				if first[i] and second[i]:
+					overlap += 1
+		_check(terminal_pixels.count > 30 and held_pixels.count > 30 \
+			and overlap >= maxi(terminal_pixels.count, held_pixels.count) * 0.7,
+			label + ": live final-frame actor pixels remain visible in the same crop after playback (%d/%d/%d)" \
+				% [overlap, terminal_pixels.count, held_pixels.count])
+	else:
+		_check(false, label + ": live final-frame actor pixel evidence is available")
 	var rows: Array = board.get("_units")
 	var fallen_rows := rows.filter(func(row): return row.get("id") == "fallen")
 	_check(fallen_rows.size() == 1 and fallen_rows[0].get("hp", 1) == 0,
@@ -290,6 +322,46 @@ func _case(hero: String, shield_away: bool) -> void:
 			await _check_underlap(board, label)
 	else:
 		_check(false, label + ": living movement round is available")
+
+
+func _fallen_pixel_mask(board: Control, actor: Dictionary, clip) -> Dictionary:
+	# Compare the live scene with and without only the fallen actor, at a fixed
+	# board time. Restrict the mask to the painted frame's actual destination.
+	var frame: Rect2 = actor.rect
+	var facing: float = actor.facing
+	var left: float = -clip.anchor.x if facing > 0.0 else clip.anchor.x - frame.size.x
+	var local := Rect2(Vector2(left, -clip.anchor.y) * clip.scale, frame.size * clip.scale)
+	var origin: Vector2 = board.get("_map_origin")
+	var scale: float = board.get("_map_scale")
+	var rect := Rect2i(board.get_global_transform_with_canvas() * Rect2(
+		origin + (actor.foot + local.position) * scale, local.size * scale))
+	rect = rect.intersection(Rect2i(Vector2i.ZERO, SCENE_SIZE))
+	var figures: CanvasItem = board.get("_figures")
+	figures.queue_redraw()
+	var drawn := await _capture()
+	var rows: Array = board.get("_units")
+	var by_id: Dictionary = board.get("_units_by_id")
+	var playback = board.get("_playback")
+	var entries: Array = playback.get("_entries")
+	var without_by_id := by_id.duplicate()
+	without_by_id.erase("fallen")
+	board.set("_units", rows.filter(func(row): return row.get("id") != "fallen"))
+	board.set("_units_by_id", without_by_id)
+	playback.set("_entries", entries.filter(func(entry): return entry.cue.get("unit_id") != "fallen"))
+	figures.queue_redraw()
+	var without := await _capture()
+	board.set("_units", rows)
+	board.set("_units_by_id", by_id)
+	playback.set("_entries", entries)
+	figures.queue_redraw()
+	var mask := PackedByteArray()
+	var count := 0
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var changed := _color_distance(drawn.get_pixel(x, y), without.get_pixel(x, y)) > 0.04
+			mask.append(1 if changed else 0)
+			count += 1 if changed else 0
+	return {"rect": rect, "mask": mask, "count": count}
 
 
 func _check_underlap(board: Control, label: String) -> void:

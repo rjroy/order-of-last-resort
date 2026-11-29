@@ -7,13 +7,15 @@ const EncounterRandom = preload("res://rules/encounter_random.gd")
 const Progression = preload("res://guild/guild_progression.gd")
 const Rewards = preload("res://expedition/rewards.gd")
 const Rules = preload("res://rules/rules.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 const DESTINATION_POINTS := 5
 
 
 static func start_commission(definitions: Dictionary, offer: Dictionary, picks: Array,
 		reward_seed: Variant = null) -> Dictionary:
 	if (reward_seed != null and not reward_seed is int) or not Catalog.validate(definitions).is_empty() \
-			or not Commissions.valid_offer(definitions, offer):
+			or not Commissions.valid_offer(definitions, offer) \
+			or StoryChains.destination_owners(definitions).has(offer.destination_id):
 		return {}
 	if not _valid_picks(definitions, offer, picks):
 		return {}
@@ -30,7 +32,7 @@ static func start_guild_commission(definitions: Dictionary, offer: Dictionary, p
 	if not guild_id is String or guild_id.is_empty() or not board_seed is int \
 			or not board_generation is int or board_generation < 0 \
 			or (reward_seed != null and not reward_seed is int) \
-			or offer not in Commissions.board(definitions, board_seed) \
+			or not _is_offered(definitions, profile, offer) \
 			or not Catalog.validate_guild_progression(definitions).is_empty():
 		return {}
 	if not _valid_picks(definitions, offer, picks):
@@ -48,16 +50,33 @@ static func start_guild_commission(definitions: Dictionary, offer: Dictionary, p
 		if kit.is_empty():
 			return {}
 		kits[hero_id] = kit
-	var run := _new_commission(definitions, offer, picks, reward_seed)
-	run["_guild"] = Catalog.FrozenCatalog.new({"guild_id": guild_id, "board_seed": board_seed,
-		"board_generation": board_generation, "kits": kits})
-	return run
+	var attempt_id := Crypto.new().generate_random_bytes(32).hex_encode()
+	if attempt_id.is_empty():
+		return {}
+	var guild := {"guild_id": guild_id, "board_seed": board_seed,
+		"board_generation": board_generation, "kits": kits, "attempt_id": attempt_id,
+		"fingerprint": profile.get("story_board", {}).get("fingerprint", ""),
+		"offer": offer, "origin": offer.get("origin", "ordinary"),
+		"unlocked_road_ids": Commissions.unlocked_reward_roads(definitions, profile)}
+	return _new_commission(definitions, offer, picks, reward_seed, guild)
+
+
+static func _is_offered(defs: Dictionary, profile: Dictionary, offer: Dictionary) -> bool:
+	if not profile.has("story_board"):
+		# A story catalog requires a saved snapshot even for ordinary departures.
+		return not defs.has("story_chains") and offer in Commissions.board(defs, profile.board_seed)
+	if offer not in Commissions.guild_board(defs, profile):
+		return false
+	return offer.origin == "ordinary" or \
+		StoryChains.eligible_destination(defs, profile, offer.story_id) == offer.destination_id
 
 
 static func _new_commission(definitions: Dictionary, offer: Dictionary, picks: Array,
-		reward_seed: Variant) -> Dictionary:
+		reward_seed: Variant, guild := {}) -> Dictionary:
 	var outing_seed: int = offer.seed if reward_seed == null else reward_seed
 	var run := _new_run(definitions, picks, outing_seed, reward_seed)
+	if not guild.is_empty():
+		run["_guild"] = Catalog.FrozenCatalog.new(guild)
 	run["destination_id"] = offer.destination_id
 	run["mission_count"] = offer.length
 	run["route_rng_state"] = Commissions.starting_rng_state(offer.seed)
@@ -74,9 +93,13 @@ static func receipt(run: Dictionary) -> Dictionary:
 	if guild.is_empty():
 		return {}
 	var destination := "not_reached"
-	if run.get("phase") == "finished" and run.mission.get("mission_id") == run.destination_id:
-		destination = "forfeit" if Rules.new().is_forfeit(run.mission) else run.outcome
-	return accounting(guild.board_seed, guild.board_generation, run.mission_index, destination)
+	if run.get("phase") == "finished" and run.mission.get("mission_id") == guild.offer.destination_id:
+		destination = "forfeit" if Rules.new().is_forfeit(run.mission) else run.mission.outcome
+	var result := accounting(guild.board_seed, guild.board_generation, run.mission_index, destination)
+	if not guild.fingerprint.is_empty():
+		result.merge({"attempt_id": guild.attempt_id, "origin": guild.origin,
+			"destination_id": guild.offer.destination_id, "story_id": guild.offer.get("story_id", "")})
+	return result
 
 
 static func accounting(board_seed: int, board_generation: int, road_wins: int, destination: String) -> Dictionary:
@@ -88,15 +111,42 @@ static func accounting(board_seed: int, board_generation: int, road_wins: int, d
 
 static func settlement_receipt(run: Dictionary, profile: Dictionary) -> Dictionary:
 	var guild := _guild_data(run)
+	var settled := terminal_receipt(run)
+	if settled.is_empty() or not matches_board(run, profile) \
+			or not _is_offered(run.catalog.defs, profile, guild.offer):
+		return {}
+	return settled
+
+
+static func terminal_receipt(run: Dictionary) -> Dictionary:
+	var guild := _guild_data(run)
 	var mission: Variant = run.get("mission")
+	var roads: Variant = run.get("mission_index")
 	if guild.is_empty() or run.get("phase") != "finished" \
-			or not is_same(guild.guild_id, profile.get("guild_id")) \
-			or not is_same(guild.board_seed, profile.get("board_seed")) \
-			or not is_same(guild.board_generation, profile.get("board_generation")) \
+			or not roads is int or roads < 0 or roads >= guild.offer.length \
+			or run.get("destination_id") != guild.offer.destination_id \
+			or run.get("mission_count") != guild.offer.length \
 			or not mission is Dictionary or mission.get("_guild") != run.get("_guild") \
+			or run.get("outcome") != mission.get("outcome") \
 			or not Rules.new().is_committed_terminal(mission):
 		return {}
+	var at_destination: bool = mission.get("mission_id") == guild.offer.destination_id
+	if at_destination != (roads == guild.offer.length - 1) \
+			or (not at_destination and mission.outcome == "victory"):
+		return {}
 	return receipt(run)
+
+
+static func matches_guild(run: Dictionary, profile: Dictionary) -> bool:
+	var guild := _guild_data(run)
+	return not guild.is_empty() and is_same(guild.guild_id, profile.get("guild_id"))
+
+
+static func matches_board(run: Dictionary, profile: Dictionary) -> bool:
+	var guild := _guild_data(run)
+	return matches_guild(run, profile) and is_same(guild.board_seed, profile.get("board_seed")) \
+		and is_same(guild.board_generation, profile.get("board_generation")) \
+		and is_same(guild.fingerprint, profile.get("story_board", {}).get("fingerprint", ""))
 
 
 static func _guild_data(run: Dictionary) -> Dictionary:
@@ -260,7 +310,8 @@ static func _prepare_next_mission(run: Dictionary) -> void:
 		run.phase = "ready"
 		return
 	var draw := Commissions.draw_reports(run.catalog.defs, run.destination_id, remaining == 2,
-		run.mission_ids, run.get("promised_kind", ""), run.route_rng_state, run.mission_index)
+		run.mission_ids, run.get("promised_kind", ""), run.route_rng_state, run.mission_index,
+		_guild_data(run).get("unlocked_road_ids", {}))
 	run.reports = draw.reports
 	run.route_rng_state = draw.rng_state
 	run.erase("promised_kind")
@@ -271,6 +322,7 @@ static func _is_active_result(run: Dictionary, committed: Dictionary) -> bool:
 	return committed.get("catalog") == run.mission.catalog \
 		and committed.get("mission_id") == run.mission.mission_id \
 		and committed.get("party") == run.party \
+		and committed.get("_guild") == run.mission.get("_guild") \
 		and Rules.new().is_committed_terminal(committed)
 
 

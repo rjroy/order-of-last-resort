@@ -62,6 +62,7 @@ func _fixture(source: Dictionary) -> Dictionary:
 	# Every report deploys the same controlled defeat-all encounter.
 	for id in defs.mission_reports:
 		defs.missions[id] = source.missions.goblin_mob.duplicate(true)
+		defs.missions[id]["tier"] = source.missions[id].get("tier")
 	return defs
 
 

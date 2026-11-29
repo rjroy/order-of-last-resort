@@ -16,12 +16,7 @@
     "variants": {
       "retaliate": {
         "rounds": [
-          {
-            "command": {
-              "ability": "wizard_blast",
-              "actor": "wizard"
-            }
-          },
+          {},
           {
             "command": {
               "ability": "wizard_pull",

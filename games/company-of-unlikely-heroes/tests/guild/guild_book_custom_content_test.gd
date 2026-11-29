@@ -12,6 +12,10 @@ func _run() -> void:
 	root.add_child(container)
 	var catalog = load("res://content/catalog.gd")
 	var defs: Dictionary = catalog.read_default()
+	defs.erase("story_chains")
+	preload("res://tests/fixtures/controlled_commission.gd").remove_story_reward_reports(defs)
+	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		defs.mission_reports.erase(id)
 	_check(not defs.has("adventures"), "Commission catalog has no fixed routes")
 	defs.classes.wizard["guild_portrait"] = "rogue"
 	defs.characters["test_custom"] = defs.characters.rogue.duplicate(true)

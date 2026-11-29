@@ -15,7 +15,7 @@
       },
       "objective": {
         "handler": "defeat_all",
-        "text": "Defeat every opponent. When a Bomber dies, it deals 2 damage to every adjacent living character, friend or foe. Bombers can set each other off.",
+        "text": "Defeat every opponent. When a Bomber dies, it deals 3 damage to every adjacent living character, friend or foe. Bombers can set each other off.",
         "victory_text": "The company survives the veteran explosive situation.",
         "defeat_text": "The company falls in the veteran explosive situation.",
         "victory_event": "The last opponent falls."

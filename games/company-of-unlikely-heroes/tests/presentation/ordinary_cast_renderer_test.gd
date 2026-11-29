@@ -1,6 +1,6 @@
 extends SceneTree
 ## godot --path games/company-of-unlikely-heroes --script res://tests/presentation/ordinary_cast_renderer_test.gd
-## Test-owned in-memory atlas. No unapproved runtime artwork is required.
+## Test-owned temporary atlas. No unapproved runtime artwork is required.
 
 const Board = preload("res://presentation/battle/bridge_art.gd")
 const Sprites = preload("res://presentation/cast/cast_sprites.gd")
@@ -8,6 +8,7 @@ const CELL := Vector2i.ZERO
 var failures: Array[String] = []
 var board := Board.new()
 var viewport := SubViewport.new()
+var atlas_path := ""
 
 
 func _initialize() -> void:
@@ -29,7 +30,9 @@ func _run() -> void:
 	container.add_child(viewport)
 	root.add_child(container)
 	await process_frame
-	_install_test_atlas()
+	if not _install_test_atlas():
+		quit(1)
+		return
 	var alive := {"id": "instance", "cell": CELL, "art_key": "unknown",
 		"cast_key": "fixture_actor", "cast_lifecycle": {"hit": "flinch", "defeat": "fall"}, "hp": 1}
 	var dead := alive.merged({"hp": 0, "prone": true}, true)
@@ -136,10 +139,15 @@ func _run() -> void:
 		"An actor already prone before the hit does not stand up while waiting")
 	await _test_hold(alive)
 	if failures.is_empty():
-		print("PASS: ordinary actor renderer with in-memory atlas")
+		print("PASS: ordinary actor renderer with temporary atlas")
 	else:
 		for failure in failures:
 			push_error("FAIL: " + failure)
+	Sprites._textures.erase(atlas_path)
+	var cleanup := DirAccess.remove_absolute(ProjectSettings.globalize_path(atlas_path))
+	if cleanup != OK:
+		push_error("Failed to remove test atlas: " + atlas_path)
+		failures.append("Test atlas cleanup failed")
 	quit(0 if failures.is_empty() else 1)
 
 
@@ -166,16 +174,18 @@ func _test_hold(alive: Dictionary) -> void:
 		"Removing the contextual state restores the original ready pose")
 
 
-func _install_test_atlas() -> void:
-	var path := "res://tests/ordinary-test-memory.png"
+func _install_test_atlas() -> bool:
+	atlas_path = "user://ordinary-renderer-%d-%d.png" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var image := Image.create(96, 32, false, Image.FORMAT_RGBA8)
 	for i in 3:
 		image.fill_rect(Rect2i(i * 32, 0, 32, 32), [Color.RED, Color.GREEN, Color.BLUE][i])
-	Sprites._textures[path] = ImageTexture.create_from_image(image)
+	if image.save_png(atlas_path) != OK:
+		push_error("Failed to create test atlas: " + atlas_path)
+		return false
 	var clips := {}
 	for i in 3:
 		var clip = Sprites.Clip.new()
-		clip.path = path
+		clip.path = atlas_path
 		clip.anchor = Vector2(16, 30)
 		clip.scale = 1.0
 		clip.loop = false
@@ -187,6 +197,7 @@ func _install_test_atlas() -> void:
 	board.get("_cast").get("_actors")["fixture_actor"] = clips
 	clips["flinch"] = clips["poke"]
 	clips["penned"] = clips["fall"]
+	return true
 
 
 func _set_state(unit: Dictionary) -> void:

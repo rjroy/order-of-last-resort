@@ -1,0 +1,18 @@
+{
+  "role": "dragon_valley_raider",
+  "master": {
+    "source": "models/valley-raider/valley-raider-animation.blend",
+    "sha256": "3c04dd62ac200ed41cca56669b34f841589ec9a1254dc039d65ec33985245e60",
+    "rig_name": "Valley Raider_Rig",
+    "action_prefix": "Valley Raider",
+    "capture_size": 448,
+    "capture_anchor": [225, 319]
+  },
+  "takes": {
+    "ready": ["Ready", [1, 5, 9, 13, 17, 21, 25, 29, 33, 37], 41, true],
+    "move": ["Move", [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21], 23, true],
+    "strike": ["Strike", [1, 4, 6, 8, 9, 11, 14, 18, 21, 24], 25, false],
+    "hit": ["Hit", [1, 3, 6, 9, 12, 15, 18], 19, false],
+    "defeat": ["Defeat", [1, 4, 8, 11, 14, 17, 19, 22, 25], 30, false]
+  }
+}

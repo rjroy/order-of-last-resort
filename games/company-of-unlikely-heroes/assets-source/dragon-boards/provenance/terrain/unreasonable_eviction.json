@@ -1,0 +1,50 @@
+{
+  "mission": "unreasonable_eviction",
+  "title": "An Unreasonable Eviction",
+  "status": "Candidate, not accepted or integrated",
+  "staged_utc": "2026-11-29T06:14:41.430899+00:00",
+  "route": "Codex native OpenAI image_gen with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_threads": [
+    "01a225ef-cc9f-7050-8164-0e95266495e7"
+  ],
+  "codex_final_report": "Completed one native image generation attempt. The artwork is in native staging at `/home/rjroy/.codex/generated_images/01a225ef-cc9f-7050-8164-0e95266495e7/exec-199060cc-2194-4ebd-aa5d-728839169756.png`. The image model wasn’t exposed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/unreasonable_eviction.jsonl",
+  "codex_stderr_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/unreasonable_eviction.stderr",
+  "prompt": {
+    "relative_path": "provenance/unreasonable_eviction.prompt.txt",
+    "sha256": "2126870e4e1d3825608d400b739bb4dcf75b928cb217e581164a54a576a9e195"
+  },
+  "references": [
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_ritual_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "d2a1bc37659f5c922082eb072b932993e669583cb30a277e305e7898b283fc04"
+    },
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_line_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "8acffdbcd389e8e75b64c81a160bc18de67e176f396cca4c82faafc57cda3807"
+    }
+  ],
+  "authored_story": {
+    "project_relative_path": "games/company-of-unlikely-heroes/content/expedition/stories.json",
+    "sha256": "ed4f03aff25513b1564691dbb696d9931822d1b0c95d33db1532df9c21a1c78f"
+  },
+  "verification_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225ef-cc9f-7050-8164-0e95266495e7/exec-199060cc-2194-4ebd-aa5d-728839169756.png",
+    "byte_identical_candidate": "native/unreasonable_eviction.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2625544,
+    "sha256": "2b50b5d51f830a5ec4e57d750662c682bc3d1a9dd726bc7e4310c59045eec40d"
+  }
+}

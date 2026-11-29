@@ -190,6 +190,9 @@ func _blast_impact_handoff() -> void:
 
 func _fixture(hero: String, attack := "wizard") -> Dictionary:
 	var defs: Dictionary = load("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(Catalog.read_default())
+	# Preserve the Blast animation seam with a test-owned knockdown attack.
+	defs.abilities.wizard_blast.params["status"] = "knockdown"
+	defs.abilities.wizard_blast.params["damage"] = 3
 	# These lethal-transition fixtures intentionally exercise two points of recoil.
 	defs.abilities.wizard_pull.params.recoil_damage = 2
 	if hero == "alchemist":

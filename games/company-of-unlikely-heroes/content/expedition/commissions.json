@@ -365,7 +365,7 @@
       "kind": "pressure_gate",
       "descriptors": [
         "The plate at C2 opens the gate at D3 while any living character stands on it. Send a hero through to F3.",
-        "Two Goblins wait beyond the gate. More come from behind on odd rounds starting in round three. The plate works under a Goblin too."
+        "Two Goblins wait beyond the gate. More attempt to enter from behind in round three and every four rounds after that. The plate works under a Goblin too."
       ],
       "destination_descriptors": [
         "Goblins stole the village payroll. The watch sent for the Order when it realized nobody leaves a trail that good by accident.",
@@ -408,8 +408,8 @@
     "dont_wake_the_giant": {
       "kind": "quiet_retrieval",
       "descriptors": [
-        "The treasure is at G3. Moves and holds are silent; hero abilities add two noise, performances three, and enemy abilities one.",
-        "A round without hero noise reduces noise by one, to a minimum of zero. An enemy enters G1 every third round if clear. Finish the whole round at six noise or less, even if a hero reaches the treasure early."
+        "The treasure is at G3. Moves, holds, and Reflecting Aura are silent. Most other hero abilities add two noise, performances add three, and noisy enemy abilities add one.",
+        "A round without hero noise reduces noise by one, to a minimum of zero. A Goblin attempts to enter at G1 every fifth round if clear. Finish the whole round at ten noise or less, even if a hero reaches the treasure early."
       ],
       "destination_descriptors": [
         "The flood washed the miller's strongbox into the ravine. It holds the money to repair the mill, and a giant is sleeping beside it.",
@@ -419,8 +419,8 @@
     "unfortunate_ritual": {
       "kind": "ritual_circles",
       "descriptors": [
-        "All three circles must have living occupants at the end of two rounds in a row. Enemies and summons count. Two goblins start east; more arrive every other round from round three, alternating west and east if the entries are clear.",
-        "Two goblins start east. From round three, two more attempt to enter every other round, alternating west and east; blocked entries are skipped. One empty circle at round's end resets the count."
+        "All three circles must have living occupants at the end of two rounds in a row. Enemies and summons count. Two Goblins start east; more attempt to enter in round three and every four rounds after that, alternating west and east.",
+        "Two Goblins start east. In round three and every four rounds after that, two more attempt to enter, alternating sides starting in the west. Blocked entries are skipped. One empty circle at round's end resets the count."
       ],
       "destination_descriptors": [
         "The village tried an old rite on the moor to bring rain. It brought a fog that won't lift, and nobody dares go back to end the rite.",
@@ -430,7 +430,7 @@
     "last_wagon": {
       "kind": "wagon_defense",
       "descriptors": [
-        "Two raiders start on the road. Another comes from the north every fourth round if the entry is clear.",
+        "Two raiders start on the road. Another attempts to enter from the north every fifth round if the entry is clear.",
         "Keep the route clear and the wagon can take one step at round's end. It has to reach the village intact."
       ],
       "destination_descriptors": [

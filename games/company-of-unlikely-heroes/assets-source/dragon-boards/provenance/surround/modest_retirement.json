@@ -1,0 +1,104 @@
+{
+  "mission": "modest_retirement",
+  "status": "Unaccepted candidate; no integration",
+  "date_utc": "2026-11-29T06:26:26.052244+00:00",
+  "route": "Native OpenAI image_gen through Codex with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_thread": "01a225f8-ed89-7252-8967-f8da2a1abc62",
+  "codex_final_report": "One native image generation attempt completed. The output is in staging at `/home/rjroy/.codex/generated_images/01a225f8-ed89-7252-8967-f8da2a1abc62/exec-7b4a252a-aec4-402d-b4b8-30af4a963176.png`. The image model was not exposed. No project files were changed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/modest_retirement.jsonl",
+  "prompt": {
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/modest_retirement.prompt.txt",
+    "sha256": "565020bcdec227120e0ebbc37283044e041eb4a96acffa9db113e269e1b8384b"
+  },
+  "references": [
+    {
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_retirement_board.png",
+      "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4",
+      "role": "Exact adjoining terrain and lighting"
+    },
+    {
+      "path": "/tmp/opencode/olr-surround-example.wx1QcR/registered-ground-composite.png",
+      "sha256": "db43d7b5071d7fa264742853aae0c5f71f233f4a7c7daaa9e1401736ca6bd2bb",
+      "role": "Repository Field's reproduced proof, framing and camera only",
+      "rebuild": "python3 -B games/company-of-unlikely-heroes/assets-source/storybook-field/register.py <new dir>"
+    }
+  ],
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7252-8967-f8da2a1abc62/exec-7b4a252a-aec4-402d-b4b8-30af4a963176.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/modest_retirement.png",
+    "format": "PNG",
+    "width": 1551,
+    "height": 1014,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 3164702,
+    "sha256": "0314767e190ea936c582b11c0b8554944d1ac195197d67c28d57be76414fdbc4"
+  },
+  "candidate": {
+    "path_in_package": "candidates/modest_retirement.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": false,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2153365,
+    "sha256": "9d50486b30ea239e930eb2b0ffa6127fc93bec3a5a5e2e2834c181d52e34d30b"
+  },
+  "checks": {
+    "clear_grid_pixels": 491228,
+    "boundary_bilinear_samples_zero": 11620,
+    "all_zero_alpha_pixels": 494130,
+    "feathered_pixels": 88152,
+    "opaque_pixels": 467318,
+    "paired_ground_pixels_unchanged": 491228
+  },
+  "ground": {
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_retirement_board.png",
+    "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4"
+  },
+  "proof": {
+    "path_in_package": "proofs/modest_retirement-paired-ground.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1995766,
+    "sha256": "5dfaba88c12067f3c4c32b67249f784f2e5d3889f1ed475e124e1e857b4d3a24"
+  },
+  "method": {
+    "existing_recipe": "games/company-of-unlikely-heroes/assets-source/storybook-field/register.py",
+    "recipe_sha256": "cd86e6413733e9b4d97312cbb64d079d68b172b0116fe7e777f03091e3d82dea",
+    "projection": {
+      "a1_center_px": [
+        272,
+        176
+      ],
+      "column_px": [
+        184,
+        18
+      ],
+      "row_px": [
+        -28,
+        146
+      ]
+    },
+    "left_top_right_bottom": [
+      185.5384615384615,
+      126.98717948717949,
+      1094.4615384615386,
+      668.0128205128204
+    ],
+    "rgb_grade_outside_feather_px": 54,
+    "grade": "Blend to exact projected ground RGB via 1 - smoothstep(distance / width), only outside the aperture",
+    "numpy": "2.5.4",
+    "image_processing": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org"
+  }
+}

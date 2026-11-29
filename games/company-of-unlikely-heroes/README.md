@@ -114,7 +114,7 @@ Additional orders are unlocked separately, including orders for the other base a
 - **Teach the Healer: Blast** adds an offense option. It does not replace Bonk until you equip Blast during recruitment. Heal and Support remain available. Pursue and Bonk requires both its order unlock and Bonk equipped. A direct Blast lets you choose a legal character or obstacle, including an eligible ally; its separately unlocked standing order seeks the nearest target. The Caster keeps his spell. **Triage** costs 6 points and orders the equipped Heal to treat the legal patient missing the most HP, including the Healer; it waits if nobody in range is wounded.
 - A Knight equipped with **Rescue Line** can directly pull an ally toward him instead of using Push. He keeps his utility and can still use Guard, but **Advance and Push** requires Push equipped. A new Mixologist can throw Acid directly from her first mission; **Throw Samples** teaches her to do it while you command someone else.
 - **Shield Wall** is an optional Knight utility in place of Reflecting aura. Aim one tile away to block the chosen center and the two tiles across it. All three must be open. Any segment can be attacked, and the whole wall shares 1 base HP, increased by Shield rewards. Guard chooses the first legal center in right, down, up, left order, or waits if no span is open or the Knight's wall is still up. A Smith fitting can throw the center exactly two tiles away instead; if no throw is legal, an ordinary placement keeps the fitting.
-- **Apply Padding** is an optional Healer utility in place of Heal. It protects a patient within Heal's range with a two-point damage buffer instead of restoring HP. Reapplying tops the buffer up to two; it lasts until spent or the mission ends. Support and Triage use the equipped choice.
+- **Apply Padding** is an optional Healer utility in place of Heal. It protects a patient within 3 tiles (Heal reaches 2) with a two-point damage buffer instead of restoring HP. Reapplying tops the buffer up to two; it lasts until spent or the mission ends. Support and Triage use the equipped choice.
 - **Through Shot** replaces the Caster's Blast when equipped. It deals 2 damage to the primary target and 1 to the first eligible target directly behind it in the same row or column, within Blast's range. A diagonal primary has no follow-up. Blast Nearest uses the equipped choice. A fitting turns Through Shot into Mending Blast, healing one wounded hero for 2 instead.
 - **Sweep** replaces the Smith's Hammer Time when equipped. It deals 1 damage to the chosen adjacent opponent and one other adjacent opponent, if present. Pursue uses the equipped choice. The Smith cannot fit himself, and Sweep has no fitted form.
 - **Blame the Furniture** replaces Wasn't Me when equipped. Mark an enemy; when it next attacks, the hit goes to an adjacent damageable obstacle if one is present, otherwise the attack proceeds normally. Pass the Blame uses the equipped choice. A fitting changes it to the It Was Me bonk and taunt.
@@ -143,6 +143,83 @@ Before replacing a profile, the game saves and verifies its previous committed b
 
 All 20 built-in missions remain available for standalone play. The earlier fixed practice routes have been retired; commissions are the multi-mission mode.
 
+**The Dragon Who Retired** starts on the Commission Board at zero lifetime
+guild points. A story offer takes one of the three commission slots. Win its
+destination and return to the guild to make the next chapter eligible. After
+the last win, **Play set** lets you opt the destinations into future ordinary
+draws. Story wins also unlock optional roads, separately from the Play set.
+
+The four dragon destinations are also available as standalone battles with the
+starting Knight, Healer and Caster:
+
+```sh
+godot --path games/company-of-unlikely-heroes -- --mission=unreasonable_eviction
+godot --path games/company-of-unlikely-heroes -- --mission=modest_retirement
+godot --path games/company-of-unlikely-heroes -- --mission=empty_mountain
+godot --path games/company-of-unlikely-heroes -- --mission=one_last_flight
+```
+
+These use chapter-specific painted boards and animated sprites for the slayer,
+valley raider, retired dragon and vent creature. Read the mission brief,
+objective line and Forecast for the door, dragon, channels, bell and vent
+plates. The dragon's final descent plays on the battle board after a victory
+in One Last Flight; it is not a combatant in that mission. Standalone battles
+do not advance the story.
+
+#### Try the five dragon side roads
+
+Return to the guild after winning a story destination to add its side roads
+to later ordinary and story commissions. The first three chapters unlock one
+road each; the last unlocks two. Unlocked roads can appear at forks of their
+tier but aren't guaranteed. The tier-3 road can appear as mission 5 of a
+ten-mission outing; in a five-mission outing that slot is always the named
+finale. The Play set only affects destination replays.
+
+You can try any of the five without unlocking it. From the repository root,
+launch one at a time:
+
+```sh
+godot --path games/company-of-unlikely-heroes -- --mission=slayers_yard_sale
+godot --path games/company-of-unlikely-heroes -- --mission=ditch_right_of_way
+godot --path games/company-of-unlikely-heroes -- --mission=knock_before_opening
+godot --path games/company-of-unlikely-heroes -- --mission=scree_run
+godot --path games/company-of-unlikely-heroes -- --mission=make_an_example
+```
+
+Each starts with the Knight, Healer and Caster. Read the objective and Forecast,
+commit rounds, and use Restart to compare approaches. Defeat every opponent;
+losing every deployed hero loses even if the last opponent falls too.
+
+- **The Slayers' Yard Sale:** Inspect the Archer at E3 and both adjacent
+  Slayers. Push a guard away or take the open outer field around them, then
+  compare the protection in Forecast.
+- **The Ditch Has Right of Way:** Inspect D3 and the channel. Try crossing the
+  ford before the end of round 3, then restart and keep the company together
+  over the bridge at D5. Occupying D3 delays its flooding until a round ends
+  with it empty.
+- **Knock Before Opening:** Watch the scheduled entries at G1, G5 and G1 in
+  rounds 3, 5 and 7. Occupy an entry to skip that arrival, or clear the
+  opening enemies before the schedule finishes.
+- **Scree Run:** Preview entering the shelf at D2 and inspect the danger strip
+  C3–E3. Compare the round-end fall against using the outer shoulder. The
+  fall hurts either side once and leaves the ground passable.
+- **Make an Example:** Inspect the Caller's marked hero and both flankers'
+  forecasts. Compare protecting the marked hero with circling around to
+  interrupt the Caller; after the Caller or mark falls, the flankers pursue
+  normally.
+
+The field, valley and empty-mountain paintings and existing cast are reused.
+To finish the presentation, the side roads need art for the Slayers' oversized
+sale shield, an irrigation ford and persistent footbridge, roadside grates
+and steam, the scree shelf and rockfall, and a distinct rival Caller and
+flankers if their borrowed cast is not retained. Scout sketches are deferred.
+
+In **A Modest Retirement**, the grounded dragon occupies two cells: head B3
+and rear A3 at the start, head F3 and rear E3 at his roost. Both cells share
+one HP pool. Inspect either cell, and keep enemies away from both halves
+to let him advance. The outlined span shows his occupied cells; the thin
+outline in Forecast shows where the span would move.
+
 In **Unwelcome Guest**, get the troll outside the marked village square alive. If it dies or your party falls, you lose. There is no deadline. The troll follows the nearest living party hero one tile each time it acts, stopping when adjacent. Your heroes' damaging standing orders remain active, so check and change them as needed. In particular, a carried Bad Bard **Healing Sonnet** can damage or kill the troll even after it crosses the square's edge if the song happens later that round. Read the forecast before committing to see the troll's intended step and any pulls or follow-up actions.
 
 The groupings below identify missions by their former practice outings; they are not playable routes.
@@ -155,19 +232,19 @@ The groupings below identify missions by their former practice outings; they are
 | | The Harpoon Squad (`harpoon_squad`) | Prevent Hookhand from setting up a Bruiser's strike. |
 | | The Unwelcome Guest (`unwelcome_guest`) | Get the troll outside the village square alive. |
 | **Border Watch** (`border_watch`) | The Shield Wall (`shield_wall`) | Separate the Archer from the Shieldbearers or take out the guards first. |
-| | The Wrong Side of the Door (`wrong_side_of_the_door`) | Get one hero to the exit while a living character holds the plate. Two Goblins start beyond the gate; more enter behind the heroes at A1 and A5 on odd rounds starting in round 3. |
+| | The Wrong Side of the Door (`wrong_side_of_the_door`) | Get one hero to the exit while a living character holds the plate. Two Goblins start beyond the gate; more attempt A1 and A5 in round 3 and every four rounds after that. Blocked entries are skipped. |
 | | The Cowardly Captain (`cowardly_captain`) | Grunts hit harder next to the Captain. Split them up or cut off the Captain's retreat. |
 | **Powder Run** (`powder_run`) | The Explosive Situation (`explosive_situation`) | A dying Bomber hurts anyone adjacent. Set off a chain reaction without catching your own company in it. |
 | | The Bridge Is Out (`bridge_is_out`) | Get one hero to the far bank. Raiders keep coming to destroy the crossing; each section takes two hits to fall. Delay them long enough to get across. |
-| | The Last Wagon (`last_wagon`) | Raiders target the wagon. Clear adjacent enemies to keep it moving. Another raider enters at F1 every fourth round if the entry is clear. |
+| | The Last Wagon (`last_wagon`) | Raiders target the wagon. Clear adjacent enemies to keep it moving. Another raider attempts to enter at F1 every fifth round if the entry is clear. |
 | **Fairground Fracas** (`fairground_fracas`) | The Duelists (`duelists`) | A surviving Duelist retaliates if the attacker is still adjacent after the hit. Use range or end the attack out of reach. |
 | | The Great Sheep Escape (`great_sheep_escape`) | Get all three living sheep into the east pen at once. Unpenned sheep flee nearby characters, including the opposing shepherd. |
 | | The Odd Couple (`odd_couple`) | The Trickster can swap with the hard-hitting Ogre once. Watch where that leaves exposed heroes. |
 | **Night Duty** (`night_duty`) | The Unfortunate Healer (`unfortunate_healer`) | The enemy Healer can repeatedly restore 3 HP to a wounded ally within 2 tiles. Separate the Bruisers from their support or finish one before it can be healed. |
-| | Don't Wake the Giant (`dont_wake_the_giant`) | Reach G3 and finish the round at 6 noise or less. Moves and holds are silent; hero abilities add 2, performances 3, and enemy abilities 1. A round without hero noise reduces noise by 1 to a minimum of 0. A goblin enters G1 every third round if clear. |
+| | Don't Wake the Giant (`dont_wake_the_giant`) | Reach G3 and finish the round at 10 noise or less. Moves, holds, and Reflecting Aura are silent. Most other hero abilities add 2 noise, performances add 3, and noisy enemy abilities add 1. A round without hero noise reduces noise by 1 to a minimum of 0. A Goblin attempts G1 every fifth round if clear. |
 | | Hold the Line (`hold_the_line`) | Keep one hero standing through round 8. Goblins and Archers attack from both sides; Bruisers arrive in round 3, Archers and a War Drummer in round 5, and War Drummers in round 7. Blocked entries wait. You do not have to defeat the attackers. |
 | **Rival Claims** (`rival_claims`) | The Last One Standing (`last_one_standing`) | Kill order matters: surviving Bandits gain damage, movement, or damage reduction, depending on which Bandit remains. |
-| | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap resets progress. Two goblins start east; two more attempt to enter every other round from round 3, alternating west and east. Blocked entries are skipped. |
+| | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap resets progress. Two Goblins start east; two more attempt to enter in round 3 and every four rounds after that, alternating west and east. Blocked entries are skipped. |
 | | The Mirror Company (`mirror_company`) | Watch the rival Knight's pushes and the Wizard's nearest-target blast. Decide when to go after their Healer. |
 
 #### Launch a standalone mission
@@ -357,7 +434,7 @@ From the game directory, run the suites with `godot --headless --script res://te
 | `presentation/laughter_presentation_test` | A laughing hero loses their turn without being shown as knocked down in the command editor or debrief |
 | `presentation/storybook_gate_scene_test` | Board clicks, keyboard movement, automatic and aimed actions, and standing orders |
 | `journeys/commission_storybook_scene_test` | Normal launch through commission, recruitment, route selection, board input, and round commitment |
-| `presentation/storybook_gate_outcome_scene_test` | Forecast-vacated movement, tile inspection, and a legal eight-round victory followed by restart |
+| `presentation/storybook_gate_outcome_scene_test` | Forecast-vacated movement, tile inspection, and a legal nine-round victory followed by restart |
 
 These two scene tests should use fresh isolated player data; the help test requires `OLR_TEST_SANDBOX` and `XDG_DATA_HOME` to be the same fresh absolute directory. From the repository root:
 

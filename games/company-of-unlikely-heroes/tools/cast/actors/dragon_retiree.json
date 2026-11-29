@@ -1,0 +1,20 @@
+{
+  "role": "dragon_retiree",
+  "master": {
+    "source": "models/retired-dragon/retired-dragon-motion.blend",
+    "sha256": "40c5c35eb9a6ab161a9b6d06d41ea6479c22c16573d1ac41c7ead31a5b403988",
+    "rig_name": "Retired Dragon | FK",
+    "action_prefix": "Retired Dragon",
+    "capture_size": 960,
+    "capture_anchor": [480, 675],
+    "atlas_limit": 4096
+  },
+  "takes": {
+    "ready": ["Ready", [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67], 73, true],
+    "move": ["Walk", [1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46], 49, true],
+    "hit": ["Hit", [1, 4, 6, 8, 11, 15, 19, 25, 31], 32, false],
+    "defeat": ["Defeat", [1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49], 50, false],
+    "roost": ["Roost", [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 65], 66, false],
+    "descent": ["Descent", [1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49, 52, 55, 56, 57, 59, 61, 65, 69, 73, 77, 81], 82, false]
+  }
+}

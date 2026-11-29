@@ -58,6 +58,7 @@ func _fixture() -> Dictionary:
 	# Match the route integration fixture: cloned combat and test-owned route
 	# reports, so route choice and reward randomness do not depend on live tuning.
 	var defs: Dictionary = Catalog.read_default().duplicate(true)
+	defs.erase("story_chains")
 	defs.commission_settings.tiered = false
 	var combat: Dictionary = defs.missions.shield_wall.duplicate(true)
 	defs.mission_reports = {}
@@ -135,10 +136,29 @@ func _test_register_order(defs: Dictionary) -> void:
 		if not hero_id.is_empty() and _option_ids(heroes).find(hero_id) < 0:
 			heroes.append({"id": hero_id, "label": str(petition.get("recipient_label", hero_id))})
 	ordered = PetitionOrder.ordered_hero_options(heroes, profile.get("recruited_ids", []))
-	_check(_option_ids(ordered) == PackedStringArray(["knight", "wizard", "healer",
-			"bard", "rogue", "necromancer", "blacksmith", "alchemist"]),
-		"Fresh register lists the founders first, then locked heroes alphabetically")
+	var actual_ids := _option_ids(ordered)
+	var expected_ids := PackedStringArray(["knight", "wizard", "healer",
+			"bard", "rogue", "necromancer", "blacksmith", "alchemist"])
+	actual_ids.sort()
+	expected_ids.sort()
+	_check(actual_ids == expected_ids, "Fresh register contains each expected hero exactly once")
+	var recruited: Array = profile.get("recruited_ids", [])
+	var locked_seen := false
+	var previous_label := ""
+	for option in ordered:
+		var is_recruited: bool = str(option.id) in recruited
+		if not is_recruited and not locked_seen:
+			locked_seen = true
+			previous_label = ""
+		_check(not is_recruited or not locked_seen, "Recruited heroes precede locked heroes")
+		var label := str(option.label).to_lower()
+		_check(previous_label.is_empty() or previous_label <= label,
+			"Each register tier is alphabetical by display name")
+		previous_label = label
+	_check(recruited.size() == PARTY.size() and _has_founders(recruited),
+		"Fresh register's recruited tier contains exactly the founders")
 	# The rows follow the same section order, keeping authored order within a hero.
+	var hero_order := _option_ids(ordered)
 	var register_rows: Array = PetitionOrder.rows(defs, profile_store.call("petitions", defs, profile))
 	ordered = PetitionOrder.ordered_rows(register_rows, ordered)
 	var hero_sequence: Array = []
@@ -148,11 +168,13 @@ func _test_register_order(defs: Dictionary) -> void:
 		if hero != previous_hero:
 			hero_sequence.append(hero)
 			previous_hero = hero
-	_check(PackedStringArray(hero_sequence) == PackedStringArray(["knight", "wizard",
-			"healer", "bard", "rogue", "necromancer", "blacksmith", "alchemist"]),
+	_check(PackedStringArray(hero_sequence) == hero_order,
 		"Register rows follow the hero section order")
-	_check(str(ordered[0].id) == "knight_rescue_line",
-		"The first register row is the fresh guild's default selection")
+	var first_hero_rows: Array = register_rows.filter(
+		func(row: Dictionary) -> bool: return str(row.get("hero_id", "")) == hero_order[0])
+	_check(not ordered.is_empty() and not first_hero_rows.is_empty()
+		and ordered[0].id == first_hero_rows[0].id,
+		"The default selection is the first authored row for the first hero")
 
 
 func _option_ids(options: Array) -> PackedStringArray:
@@ -509,8 +531,8 @@ func _test_direct_blast(deployed: Dictionary) -> void:
 	for unit in result.get("units", []):
 		if unit.id == "wizard":
 			_check(unit.hp < wizard_hp, "Healer Blast hits the nearest damageable ally")
-			_check(rules.has_status_handler(result, "wizard", "skip_action"),
-				"Healer Blast inflicts the actual Blast knockdown")
+			_check(not rules.has_status_handler(result, "wizard", "skip_action"),
+				"Borrowed stock Blast leaves the allied Wizard standing")
 			return
 	_check(false, "Healer Blast result retains the nearest ally")
 

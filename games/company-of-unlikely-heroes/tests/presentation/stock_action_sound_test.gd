@@ -10,6 +10,7 @@ const Sprites = preload("res://presentation/cast/cast_sprites.gd")
 const Playback = preload("res://presentation/cast/cast_playback.gd")
 const Effects = preload("res://presentation/audio/sound_effects.gd")
 const Recipes = preload("res://presentation/audio/sound_recipes.gd")
+const Palette = preload("res://presentation/audio/fitted_sound_palette.gd")
 const BOW = preload("res://assets/audio/bow_harpoon.wav")
 const SHIELD = preload("res://assets/audio/shield_strike.wav")
 const ROPE = preload("res://assets/audio/rope_pull.wav")
@@ -48,10 +49,23 @@ func _run() -> void:
 			"target": "harpooner", "at": Vector2i(4, 3), "id": "target", "grant": true},
 		{"label": "thrown Acid", "actor": "alchemist", "ability": "alchemist_acid",
 			"target": "harpooner", "at": Vector2i(4, 3), "id": "target"},
+		{"label": "Shield Wall", "actor": "knight", "ability": "knight_shield_wall",
+			"target": "harpooner", "at": Vector2i(6, 3), "id": "4,3", "grant": true,
+			"cue_id": "fitted_shield_seat", "stream": Palette.get_stream("fitted_shield_seat")},
+		{"label": "Apply Padding", "actor": "healer", "ability": "healer_apply_padding",
+			"target": "knight", "at": Vector2i(4, 3), "id": "target", "grant": true, "direct": true,
+			"cue_id": "dressing", "stream": Recipes.get_stream("dressing")},
 	]
 	var results := {}
 	for example: Dictionary in cases:
-		results[example.label] = _resolve_and_play(example)
+		var result := _resolve_and_play(example)
+		results[example.label] = result
+		if example.has("stream") and not result.is_empty():
+			_check(result.cue_id == example.cue_id and result.stream == example.stream,
+				example.label + ": committed impact reuses the intended stream")
+			_check(is_equal_approx(result.gain,
+				db_to_linear(Effects.IMPACT_REFERENCE_DB) / Effects.REFERENCE_SFX_VOLUME),
+				example.label + ": keeps normal stock impact gain at full volume")
 	var adjacent: Dictionary = results["adjacent harpoon"]
 	var ranged: Dictionary = results["ranged harpoon"]
 	if not adjacent.is_empty() and not ranged.is_empty():
@@ -205,6 +219,7 @@ func _dispatch_catalog() -> void:
 		_check(cached == first, ability + ": generated stream is shared across services")
 		Recipes._cache.erase(key)
 		Effects._tones.erase(key)
+		Palette._streams.erase(key)
 		var cold := _dispatch(kind, ability, handler, recipe, other)
 		_check(cold != null and cold != first and _same_audio(first, cold),
 			ability + ": independent cold synthesis reproduces the PCM")
@@ -265,7 +280,7 @@ func _resolve_and_play(example: Dictionary) -> Dictionary:
 		_unit("target", example.target, example.at)]
 	state.orders = {}
 	state.overrides = {}
-	var plan: Dictionary = rules.preview(state, "actor", example.ability, example.id)
+	var plan: Dictionary = rules.preview(state, "actor", example.ability, example.id, example.get("direct", false))
 	if not _check(plan.get("valid", false), example.label + ": real rules action resolves"):
 		return {}
 	if example.has("damage"):

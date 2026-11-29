@@ -251,6 +251,8 @@ func _legacy_reaction_exclusivity() -> void:
 
 func _ferryman_ordinary_knockdown() -> void:
 	var defs: Dictionary = Fixtures.add_fixed_escort(Catalog.read_default())
+	defs.abilities.wizard_blast.params["status"] = "knockdown"
+	defs.abilities.wizard_blast.params["damage"] = 3
 	defs.characters.ferryman.cast_presentation = {"hit": "ordinary_hit", "defeat": "ordinary_defeat"}
 	var state: Dictionary = rules.new_game(defs, "test_escort")
 	state.width = 12
@@ -267,12 +269,12 @@ func _ferryman_ordinary_knockdown() -> void:
 	state.overrides = {}
 	state.objective = {"handler": "escort", "subject": "civilian", "destination": Vector2i(11, 11)}
 	var plan: Dictionary = rules.preview(state, "attacker", "wizard_blast")
-	_check(plan.get("valid", false), "Ordinary Ferryman knockdown uses a real Wizard Blast")
+	_check(plan.get("valid", false), "Ordinary Ferryman knockdown uses a fixture attack")
 	if not plan.get("valid", false):
 		return
 	_check(plan.events.any(func(event): return event.get("type") == "damage" \
 		and event.get("target_id") == "civilian" and event.get("status_id") == "knockdown"),
-		"Wizard Blast actually knocks the living Ferryman down")
+		"Fixture attack actually knocks the living Ferryman down")
 	var reactions: Array = Cues.build(state, plan.result, plan.events).filter(
 		func(cue): return cue.get("unit_id") == "civilian")
 	_check(reactions.size() == 1 and reactions[0].get("clip") == "ordinary_hit",

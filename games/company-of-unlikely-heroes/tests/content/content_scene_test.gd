@@ -109,6 +109,10 @@ func _run_child() -> void:
 		_check(false, "Default catalog is available to construct the test-owned fixture")
 		_finish()
 		return
+	data.erase("story_chains")
+	preload("res://tests/fixtures/controlled_commission.gd").remove_story_reward_reports(data)
+	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		data.mission_reports.erase(id)
 	data.missions[MISSION].title = "A courier crossing"
 	data.missions[MISSION].default_party = ["knight", "second_knight", "healer"]
 	data.missions[MISSION].objective.subject = "passenger"

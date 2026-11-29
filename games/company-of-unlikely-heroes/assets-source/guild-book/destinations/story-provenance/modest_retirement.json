@@ -1,0 +1,44 @@
+{
+  "mission": "modest_retirement",
+  "title": "A Modest Retirement",
+  "status": "Candidate, not accepted or integrated",
+  "staged_utc": "2026-11-29T06:09:08.276635+00:00",
+  "route": "Codex native OpenAI image_gen with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_threads": [
+    "01a225ea-c2df-77e1-9ca7-d9d0ad0a63b8"
+  ],
+  "codex_final_report": "Generated the image in native staging: [exec-6b28c8e7-65dc-4f1d-aaac-abe75c3c0ffa.png](/home/rjroy/.codex/generated_images/01a225ea-c2df-77e1-9ca7-d9d0ad0a63b8/exec-6b28c8e7-65dc-4f1d-aaac-abe75c3c0ffa.png).\n\nThe tool did not report an image model.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-story-paintings.l1Sy6D/modest_retirement.jsonl",
+  "codex_stderr_log": "/tmp/opencode/olr-dragon-story-paintings.l1Sy6D/modest_retirement.stderr",
+  "prompt": {
+    "relative_path": "story-provenance/modest_retirement.prompt.txt",
+    "sha256": "e381b6d35ed2bc9618d99b604497f3ecdcb7c24f58601fa05b80965131d4af6b"
+  },
+  "reference": {
+    "historical_project_relative_path": ".lore/local/story-destination-art/modest_retirement.png",
+    "availability": "Historical reference; no byte-identical tracked copy identified. The installed Retirement painting is a different image.",
+    "role": "Approved Commission painting for material, style and identity only",
+    "sha256": "f8673e49891fdc757bda78f28d0d9197cafc8b92d1a11d52aec18d178fb2f749"
+  },
+  "authored_story": {
+    "project_relative_path": "games/company-of-unlikely-heroes/content/expedition/stories.json",
+    "sha256": "ed4f03aff25513b1564691dbb696d9931822d1b0c95d33db1532df9c21a1c78f"
+  },
+  "verification_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225ea-c2df-77e1-9ca7-d9d0ad0a63b8/exec-6b28c8e7-65dc-4f1d-aaac-abe75c3c0ffa.png",
+    "byte_identical_candidate": "native/modest_retirement.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 3761246,
+    "sha256": "56fd30ca23b4b3833edc354a13a576451340a2d9f7b13580059bd73ea13ff3d2"
+  }
+}

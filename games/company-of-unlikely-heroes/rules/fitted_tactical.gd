@@ -110,6 +110,7 @@ static func apply(state: Dictionary, actor: Dictionary, source_id: String, _base
 				Support.heal(state, actor, secondary, ceili(base_amount * 0.5), events, "Conductive Personality")
 			_report_idle(state, actor, "demolition_practice", "Demolition Practice", "no obstacle hit", events)
 			_report_idle(state, actor, "duck", "Duck!", "no knockdown", events)
+			_report_idle(state, actor, "duck_blast_damage", "Duck!", "no Blast damage", events)
 			_report_idle(state, actor, "parting_gift", "Parting Gift", "no hostile shove", events)
 		"send_off", "safety_distance":
 			_shove(state, actor, target, choice, form.label, events)
@@ -323,7 +324,7 @@ static func _shove(state: Dictionary, actor: Dictionary, target: Dictionary, cho
 		events.back()["resisted_target_id"] = target.id
 		return
 	var origin: Vector2i = target.position
-	target.position = Movement.forced_destination(state, target, choice.destination, choice.direction, events)
+	Movement.displace(state, target, choice.destination, choice.direction, events)
 	Board.event(events, "push", "%s pushes %s from %s to %s." % [label, Board.display_name(state, target),
 		Board.coordinate(origin), Board.coordinate(target.position)],
 		{"unit_id": actor.id, "target_id": target.id, "from_position": origin, "position": target.position})
@@ -333,7 +334,7 @@ static func _shove(state: Dictionary, actor: Dictionary, target: Dictionary, cho
 static func _jump(state: Dictionary, actor: Dictionary, opponent: Dictionary, landing: Vector2i,
 		events: Array) -> void:
 	var origin: Vector2i = actor.position
-	actor.position = landing
+	Movement.relocate(state, actor, landing)
 	Board.event(events, "move", "Clear Jump: %s jumps from %s to %s, beside %s." % [
 		Board.display_name(state, actor), Board.coordinate(origin), Board.coordinate(landing),
 		Board.display_name(state, opponent)], {"unit_id": actor.id, "target_id": opponent.id,

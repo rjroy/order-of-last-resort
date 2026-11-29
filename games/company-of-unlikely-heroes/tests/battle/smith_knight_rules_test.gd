@@ -15,6 +15,7 @@ func _initialize() -> void:
 	defs.statuses.aura.params.range = 2
 	defs.abilities.knight_push.params.collision_damage = 2
 	defs.abilities.enemy_attack.params.damage = 2
+	defs.characters.bomber.traits = [{"kind": "death_blast", "damage": 2, "range": 1}]
 	# A test-owned negative control reproduces the pre-conversion ability
 	# definitions without changing the production catalog or assertions.
 	if "--pre-slice-control" in OS.get_cmdline_user_args():

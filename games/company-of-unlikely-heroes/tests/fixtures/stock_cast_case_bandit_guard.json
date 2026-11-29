@@ -25,15 +25,16 @@
           },
           {
             "command": {
-              "ability": "wizard_blast",
-              "actor": "wizard"
+              "ability": "move",
+              "actor": "healer",
+              "target": "2,1"
             }
           },
           {
             "command": {
               "ability": "healer_bonk",
               "actor": "healer",
-              "target": "bandit_guard_2"
+              "target": "bandit_damage_1"
             }
           }
         ],

@@ -1,0 +1,104 @@
+{
+  "mission": "empty_mountain",
+  "status": "Unaccepted candidate; no integration",
+  "date_utc": "2026-11-29T06:26:28.063680+00:00",
+  "route": "Native OpenAI image_gen through Codex with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_thread": "01a225f8-ed89-7260-b7d3-8d0fc5586f50",
+  "codex_final_report": "The single native image_gen attempt succeeded. The output is staged at [exec-9e24cd71-6051-445a-a00b-2dce3ea90843.png](/home/rjroy/.codex/generated_images/01a225f8-ed89-7260-b7d3-8d0fc5586f50/exec-9e24cd71-6051-445a-a00b-2dce3ea90843.png). The image model was not exposed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/empty_mountain.jsonl",
+  "prompt": {
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/empty_mountain.prompt.txt",
+    "sha256": "699f0cc6e80f936d19c66584903bfc4696244ea9a76dfa93d6984a1b0775106b"
+  },
+  "references": [
+    {
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
+      "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4",
+      "role": "Exact adjoining terrain and lighting"
+    },
+    {
+      "path": "/tmp/opencode/olr-surround-example.wx1QcR/registered-ground-composite.png",
+      "sha256": "db43d7b5071d7fa264742853aae0c5f71f233f4a7c7daaa9e1401736ca6bd2bb",
+      "role": "Repository Field's reproduced proof, framing and camera only",
+      "rebuild": "python3 -B games/company-of-unlikely-heroes/assets-source/storybook-field/register.py <new dir>"
+    }
+  ],
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7260-b7d3-8d0fc5586f50/exec-9e24cd71-6051-445a-a00b-2dce3ea90843.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/empty_mountain.png",
+    "format": "PNG",
+    "width": 1567,
+    "height": 1004,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 3040237,
+    "sha256": "d6438ebd120adcc06d65022923fbb9485b2ac0ba038dc2f28d63db1eebdc2037"
+  },
+  "candidate": {
+    "path_in_package": "candidates/empty_mountain.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": false,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1956455,
+    "sha256": "813306de7cae06651909248c4d2f9230f013bd40dc86425cd5dea49f3428cdb0"
+  },
+  "checks": {
+    "clear_grid_pixels": 491228,
+    "boundary_bilinear_samples_zero": 11620,
+    "all_zero_alpha_pixels": 494130,
+    "feathered_pixels": 88152,
+    "opaque_pixels": 467318,
+    "paired_ground_pixels_unchanged": 491228
+  },
+  "ground": {
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
+    "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4"
+  },
+  "proof": {
+    "path_in_package": "proofs/empty_mountain-paired-ground.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1835891,
+    "sha256": "84c2522fe6ef56969da11db2666061d8838b61916cdfdc33735bd7b29998453c"
+  },
+  "method": {
+    "existing_recipe": "games/company-of-unlikely-heroes/assets-source/storybook-field/register.py",
+    "recipe_sha256": "cd86e6413733e9b4d97312cbb64d079d68b172b0116fe7e777f03091e3d82dea",
+    "projection": {
+      "a1_center_px": [
+        272,
+        176
+      ],
+      "column_px": [
+        184,
+        18
+      ],
+      "row_px": [
+        -28,
+        146
+      ]
+    },
+    "left_top_right_bottom": [
+      185.5384615384615,
+      126.98717948717949,
+      1094.4615384615386,
+      668.0128205128204
+    ],
+    "rgb_grade_outside_feather_px": 54,
+    "grade": "Blend to exact projected ground RGB via 1 - smoothstep(distance / width), only outside the aperture",
+    "numpy": "2.5.4",
+    "image_processing": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org"
+  }
+}

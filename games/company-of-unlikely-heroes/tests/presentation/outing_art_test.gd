@@ -67,10 +67,15 @@ func _run() -> void:
 	var tactical := zone.merged({"selected": CELL, "commanded": CELL, "impact": [CELL],
 		"paths": [[CELL, NEIGHBOR]]})
 	var combined := await _render("village_troll", "", tactical)
+	var full := await _render("village_troll", "", {}, 5)
+	var combined_full := await _render("village_troll", "", tactical, 5)
 	var tile := _tile(CELL).position
-	var hp := Rect2i(tile + Vector2i(36, 69), Vector2i(26, 3))
+	var hp := Rect2i(tile + Vector2i(77, 32), Vector2i(7, 31))
+	_check(_changed_fraction(occupied, full, hp) > 0.5
+		and _changed_fraction(combined, combined_full, hp) > 0.5,
+		"The injured occupant must show a health bar with and without overlays")
 	_check(_changed_fraction(combined, occupied, hp) == 0.0,
-		"The zone and tactical overlays must not alter the occupied tile's HP pips")
+		"The zone and tactical overlays must not alter the occupied tile's health bar")
 	_check(_changed_fraction(combined, occupied_zone, Rect2i(tile, Vector2i(20, 20))) > 0.04,
 		"Selection brackets must remain visible above the objective mark")
 	_check(_changed_fraction(combined, occupied_zone, Rect2i(tile + Vector2i(64, 0), Vector2i(32, 26))) > 0.04,
@@ -88,11 +93,11 @@ func _run() -> void:
 	quit(1 if failures else 0)
 
 
-func _render(role := "", variant := "", overlay: Dictionary = {}) -> Image:
+func _render(role := "", variant := "", overlay: Dictionary = {}, hp := 3) -> Image:
 	var units := []
 	if not role.is_empty():
 		units.append({"id": role, "art_key": role, "variant": variant, "cell": CELL,
-			"hp": 3, "max_hp": 5, "facing": -1})
+			"hp": hp, "max_hp": 5, "facing": -1})
 	board.set_render_state(CELLS, units, overlay)
 	await process_frame
 	await RenderingServer.frame_post_draw

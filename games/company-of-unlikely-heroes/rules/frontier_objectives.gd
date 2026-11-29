@@ -14,7 +14,7 @@ static func controls_movement(state: Dictionary, id: String) -> bool:
 	match state.objective.handler:
 		"herd_sheep":
 			return id in state.objective.subjects
-		"wagon":
+		"wagon", "dragon_escort", "protect_shelter":
 			return id == state.objective.subject
 	return false
 
@@ -30,15 +30,22 @@ static func finish_round(state: Dictionary, events: Array) -> void:
 			_hold_circles(state, events)
 		"wagon":
 			_advance_wagon(state, events)
-		"treasure_noise":
+		"dragon_escort":
+			_advance_dragon(state, events)
+		"treasure_noise", "warning_bell":
 			if not state.objective.get("hero_noise_this_round", false):
 				var before: int = state.objective.noise
 				state.objective.noise = maxi(0, before - 1)
 				if before != state.objective.noise:
-					Board.event(events, "objective_noise", "A quiet hero round lowers noise to %d / %d." % [
+					Board.event(events, "objective_noise", "A quiet hero round lowers %s to %d / %d." % [
+						"rumble" if state.objective.handler == "warning_bell" else "noise",
 						state.objective.noise, state.objective.threshold],
 						{"amount": -1, "noise": state.objective.noise, "threshold": state.objective.threshold})
 			state.objective.erase("hero_noise_this_round")
+			if state.objective.handler == "warning_bell" and _hero_at(state, state.objective.treasure) \
+					and state.objective.noise > state.objective.threshold:
+				Board.event(events, "wait", "The bell cannot sound yet: rumble remains above the limit.",
+					{"position": state.objective.treasure})
 
 
 ## Only an ongoing battle prepares the upcoming round.
@@ -54,28 +61,18 @@ static func prepare_next_round(state: Dictionary, events: Array) -> void:
 static func _admit_encounter_reinforcements(state: Dictionary, events: Array) -> void:
 	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
 	var waves: Dictionary = encounter.get("reinforcements", {})
-	if waves.is_empty():
-		return
-	var interval := int(waves.interval)
-	var start := int(waves.get("start_round", interval))
-	if state.round < start or (state.round - start) % interval != 0 \
+	if waves.is_empty() or _next_wave_round(waves, state.round - 1) != state.round \
 			or state.get("reinforcement_round", 0) == state.round:
 		return
 	state["reinforcement_round"] = state.round
-	var entries: Dictionary = waves.get("entries", {})
-	if waves.has("entry_cycle"):
-		var cycle: Array = waves.entry_cycle
-		var wave_index := int((state.round - start) / interval)
-		entries = cycle[wave_index % cycle.size()]
+	var entries := _wave_entries(waves, state.round)
 	for template_id in waves.placements:
-		var placement: Dictionary = {}
-		for candidate in encounter.placements:
-			if candidate.id == template_id:
-				placement = candidate
-				break
-		var entry: Array = entries.get(template_id, placement.at)
-		var position := Vector2i(int(entry[0]), int(entry[1]))
+		var placement := _wave_placement(encounter, template_id)
+		var position := _entry_cell(placement, entries)
 		if not Board.is_vacant(state, position):
+			if waves.get("show_schedule", false):
+				Board.event(events, "reserve_blocked", "Enemy entry at %s is blocked for round %d; that arrival is skipped." % [
+					Board.coordinate(position), state.round], {"position": position, "round": state.round})
 			continue
 		var id := "%s_wave_%d" % [template_id, state.round]
 		var suffix := 0
@@ -96,6 +93,26 @@ static func _admit_encounter_reinforcements(state: Dictionary, events: Array) ->
 			{"unit_id": id, "position": position, "round": state.round})
 
 
+static func _wave_entries(waves: Dictionary, round_number: int) -> Dictionary:
+	if not waves.has("entry_cycle"):
+		return waves.get("entries", {})
+	var start := int(waves.get("start_round", waves.interval))
+	var index := int((round_number - start) / int(waves.interval))
+	return waves.entry_cycle[index % waves.entry_cycle.size()]
+
+
+static func _wave_placement(encounter: Dictionary, id: String) -> Dictionary:
+	for candidate in encounter.placements:
+		if candidate.id == id:
+			return candidate
+	return {}
+
+
+static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
+	var raw: Array = entries.get(placement.id, placement.at)
+	return Vector2i(int(raw[0]), int(raw[1]))
+
+
 ## Outcome queries are read-only so a commit can recheck the forecast result.
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
@@ -104,15 +121,22 @@ static func met(state: Dictionary) -> bool:
 			return _hero_at(state, objective.exit)
 		"survive":
 			return state.round >= objective.turns
+		"protect_shelter":
+			return state.round >= objective.turns
 		"herd_sheep":
 			return _penned_count(state) == objective.subjects.size()
 		"treasure_noise":
 			return _hero_at(state, objective.treasure)
+		"warning_bell":
+			return _hero_at(state, objective.treasure) and objective.noise <= objective.threshold
 		"ritual":
 			return objective.held_turns >= objective.required_turns
 		"wagon":
 			var wagon := Board.entity(state, objective.subject)
 			return Board.alive(wagon) and wagon.position == objective.destination
+		"dragon_escort":
+			var dragon := Board.entity(state, objective.subject)
+			return Board.alive(dragon) and dragon.position == objective.destination
 	return false
 
 
@@ -132,7 +156,8 @@ static func failure(state: Dictionary) -> String:
 		"ritual":
 			# Future recurring arrivals may restore capacity, even if an entry is blocked now.
 			var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
-			if encounter.get("reinforcements", {}).is_empty() \
+			var waves: Dictionary = encounter.get("reinforcements", {})
+			if (waves.is_empty() or _next_wave_round(waves, state.round) == 0) \
 					and not RitualCapacity.has_enough_occupants(state, objective.circles.size()):
 				return "The ritual fails: there are not enough characters left to occupy every circle."
 		"sabotaged_bridge":
@@ -141,6 +166,12 @@ static func failure(state: Dictionary) -> String:
 		"wagon":
 			if not Board.alive(Board.entity(state, objective.subject)):
 				return "The supply wagon was destroyed."
+		"dragon_escort":
+			if not Board.alive(Board.entity(state, objective.subject)):
+				return "The dragon fell before reaching the roost."
+		"protect_shelter":
+			if not Board.alive(Board.entity(state, objective.subject)):
+				return "The cave door was destroyed."
 	return ""
 
 
@@ -158,6 +189,8 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 	if handler in ["hold", "move", "quick_release"]:
 		return
 	var hero := Board.deployed_hero(state, actor)
+	if state.objective.handler == "warning_bell" and not hero:
+		return
 	if not hero and Board.team(state, actor) != "enemies":
 		return
 	var amount := (3 if handler == "perform" else 2) if hero else 1
@@ -165,8 +198,9 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 	if hero:
 		objective["hero_noise_this_round"] = true
 	objective.noise += amount
-	Board.event(events, "objective_noise", "%s makes %d noise (%d / %d)." % [
-		Board.display_name(state, actor), amount, objective.noise, objective.threshold],
+	Board.event(events, "objective_noise", "%s makes %d %s (%d / %d)." % [
+		Board.display_name(state, actor), amount, "rumble" if objective.handler == "warning_bell" else "noise",
+		objective.noise, objective.threshold],
 		{"unit_id": actor.id, "amount": amount, "noise": objective.noise, "threshold": objective.threshold})
 
 
@@ -208,11 +242,15 @@ static func progress(state: Dictionary) -> Dictionary:
 		"sabotaged_bridge":
 			return {"text": "Saboteurs keep coming · Exit %s" % Board.coordinate(objective.exit)}
 		"treasure_noise":
-			return {"text": "Noise %d / %d · Treasure %s · Move/hold silent; hero ability +2, performance +3, enemy ability +1 · No hero noise: -1 at round end" % [
+			return {"text": "Noise %d / %d · Treasure %s · Move/hold/Aura silent; most hero abilities +2, performance +3, enemy ability +1 · No hero noise: -1 at round end" % [
 				objective.noise, objective.threshold, Board.coordinate(objective.treasure)]}
+		"warning_bell":
+			return {"text": "Rumble %d / %d · Bell %s · Aura silent; most hero abilities +2, performance +3 · Quiet hero round: -1%s" % [
+				objective.noise, objective.threshold, Board.coordinate(objective.treasure), _dragon_wave_label(state)]}
 		"ritual":
-			return {"text": "%d / %d circles occupied · %d / %d consecutive rounds" % [
-				_occupied_circles(state), objective.circles.size(), objective.held_turns, objective.required_turns]}
+			return {"text": "%d / %d circles occupied · %d / %d consecutive rounds%s" % [
+				_occupied_circles(state), objective.circles.size(), objective.held_turns, objective.required_turns,
+				_dragon_wave_label(state) if state.get("mission_id") == "one_last_flight" else ""]}
 		"wagon":
 			var wagon := Board.entity(state, objective.subject)
 			if wagon.is_empty():
@@ -222,6 +260,21 @@ static func progress(state: Dictionary) -> Dictionary:
 			if Board.alive(wagon) and _enemy_adjacent(state, wagon):
 				line += " · Stalled: enemy adjacent"
 			return {"text": line}
+		"protect_shelter":
+			var door := Board.entity(state, objective.subject)
+			return {"text": "Cave door %d / %d HP · Siege %d / %d rounds%s" % [
+				door.get("hp", 0), door.get("max_hp", 0),
+				state.round if state.outcome == "victory" else state.round - 1, objective.turns, _dragon_wave_label(state)]}
+		"dragon_escort":
+			var dragon := Board.entity(state, objective.subject)
+			var route := "%s → %s" % [Board.coordinate(dragon.position), Board.coordinate(objective.destination)]
+			var cells := Board.occupied_cells(dragon)
+			if cells.size() == 2:
+				route = "%s/%s → %s/%s" % [Board.coordinate(cells[0]), Board.coordinate(cells[1]),
+					Board.coordinate(objective.destination), Board.coordinate(objective.destination + cells[1] - cells[0])]
+			return {"text": "Dragon %d / %d HP · %s · Pending channels: %d%s" % [
+				dragon.get("hp", 0), dragon.get("max_hp", 0), route, objective.pending_channels.size(),
+				_dragon_wave_label(state) if state.get("mission_id") == "modest_retirement" else ""]}
 	return {}
 
 
@@ -251,13 +304,70 @@ static func markers(state: Dictionary) -> Dictionary:
 			result[objective.exit] = _marker("exit", "Far bank")
 		"treasure_noise":
 			result[objective.treasure] = _marker("treasure", "Treasure")
+		"warning_bell":
+			result[objective.treasure] = _marker("treasure", "Warning bell")
 		"ritual":
 			for cell in objective.circles:
 				var label := "Ritual circle — occupied" if Board.living_character_at(state, cell) else "Ritual circle — empty"
 				result[cell] = _marker("ritual", label)
 		"wagon":
 			result[objective.destination] = _marker("destination", "Village")
+		"dragon_escort":
+			result[objective.destination] = _marker("destination", "Dragon's roost")
+			for cell in objective.channels:
+				result[cell] = _marker("collapse", "Open channel" if not Board.passable(state, cell) else (
+					"Pending channel" if cell in objective.pending_channels else "Irrigation channel"))
+	if state.get("mission_id") in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		var wave := next_dragon_wave(state)
+		for cell in wave.get("cells", []):
+			if not result.has(cell):
+				result[cell] = _marker("exit", "Enemy entry, round %d if clear" % wave.round)
 	return result
+
+
+static func _next_wave_round(waves: Dictionary, current_round: int) -> int:
+	var due := int(waves.get("start_round", waves.interval))
+	if due <= current_round:
+		due += (int((current_round - due) / int(waves.interval)) + 1) * int(waves.interval)
+	return due if due <= int(waves.get("end_round", 2147483647)) else 0
+
+
+static func shows_reinforcement_schedule(state: Dictionary) -> bool:
+	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
+	return encounter.get("reinforcements", {}).get("show_schedule", false)
+
+
+## Read-only; occupancy at the transition decides whether each entry succeeds.
+static func next_reinforcement_wave(state: Dictionary) -> Dictionary:
+	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
+	var waves: Dictionary = encounter.get("reinforcements", {})
+	if waves.is_empty() or state.outcome != "ongoing":
+		return {}
+	var due := _next_wave_round(waves, state.round)
+	if due == 0:
+		return {}
+	if state.objective.handler == "protect_shelter" and due > state.objective.turns:
+		return {}
+	var entries := _wave_entries(waves, due)
+	var cells: Array[Vector2i] = []
+	for id in waves.placements:
+		cells.append(_entry_cell(_wave_placement(encounter, id), entries))
+	return {"round": due, "cells": cells}
+
+
+## Retain the chapter presentation entry point.
+static func next_dragon_wave(state: Dictionary) -> Dictionary:
+	return next_reinforcement_wave(state)
+
+
+static func _dragon_wave_label(state: Dictionary) -> String:
+	var wave := next_dragon_wave(state)
+	if wave.is_empty():
+		return ""
+	var cells := PackedStringArray()
+	for cell: Vector2i in wave.cells:
+		cells.append(Board.coordinate(cell))
+	return " · Next entry R%d: %s if clear" % [wave.round, ", ".join(cells)]
 
 
 static func _marker(kind: String, label: String) -> Dictionary:
@@ -422,11 +532,11 @@ static func _flee_sheep(state: Dictionary, events: Array) -> void:
 			if sidestepping:
 				if Movement.blocks_voluntary(state, sheep, events):
 					continue
+				Movement.relocate(state, sheep, best)
 			else:
 				if Movement.blocks_forced(state, sheep, events):
 					continue
-				best = Movement.forced_destination(state, sheep, best, best - sheep.position, events)
-			sheep.position = best
+				best = Movement.displace(state, sheep, best, best - sheep.position, events)
 			var sheep_name := Board.display_name(state, sheep)
 			var cell_name := Board.coordinate(best)
 			var text := "%s sidesteps toward the pen at %s." % [sheep_name, cell_name] if sidestepping \
@@ -515,11 +625,13 @@ static func _hold_circles(state: Dictionary, events: Array) -> void:
 		Board.event(events, "ritual_progress", "A circle is empty. Ritual progress resets.", {"held_turns": 0})
 
 
-static func _enemy_adjacent(state: Dictionary, wagon: Dictionary) -> bool:
+static func _enemy_adjacent(state: Dictionary, subject: Dictionary) -> bool:
+	var cells := Board.occupied_cells(subject)
 	for unit in state.units:
-		if Board.alive(unit) and Board.distance(unit.position, wagon.position) == 1 \
-				and Board.team(state, unit) == "enemies":
-			return true
+		if Board.alive(unit) and Board.team(state, unit) == "enemies":
+			for cell in cells:
+				if Board.distance(unit.position, cell) == 1:
+					return true
 	return false
 
 
@@ -544,6 +656,41 @@ static func _advance_wagon(state: Dictionary, events: Array) -> void:
 	data.position = step
 	data["objective_movement"] = "wagon_advance"
 	Board.event(events, "move", "The wagon advances to %s." % Board.coordinate(step), data)
+
+
+static func _advance_dragon(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	var dragon := Board.entity(state, objective.subject)
+	if not Board.alive(dragon):
+		return
+	var next_index: int = objective.route_index + 1
+	if next_index < objective.route.size():
+		var next: Vector2i = objective.route[next_index]
+		var shift: Vector2i = next - dragon.position
+		var room := Board.occupied_cells(dragon).all(
+			func(cell: Vector2i) -> bool: return Board.is_vacant(state, cell + shift, dragon.id))
+		if room and not _enemy_adjacent(state, dragon) \
+				and not _skip_objective_movement(state, dragon, events) \
+				and not Movement.blocks_voluntary(state, dragon, events):
+			dragon.position = next
+			objective.route_index = next_index
+			Board.event(events, "move", "The dragon advances to %s." % Board.coordinate(next),
+				{"unit_id": dragon.id, "position": next})
+		else:
+			Board.event(events, "wait", "The dragon waits: the route is blocked or an enemy is adjacent.",
+				{"unit_id": dragon.id, "position": dragon.position})
+	if not objective.channels_triggered and objective.route_index >= objective.trigger:
+		objective.channels_triggered = true
+		objective.pending_channels = objective.channels.duplicate()
+	var waiting: Array = []
+	for cell: Vector2i in objective.pending_channels:
+		if Board.is_vacant(state, cell):
+			Board.set_tile(state, cell, "void")
+			Board.event(events, "terrain_collapse", "The channel opens at %s." % Board.coordinate(cell), {"cells": [cell]})
+		else:
+			waiting.append(cell)
+			Board.event(events, "wait", "The channel at %s waits for the tile to clear." % Board.coordinate(cell), {"position": cell})
+	objective.pending_channels = waiting
 
 
 static func _skip_objective_movement(state: Dictionary, unit: Dictionary, events: Array) -> bool:

@@ -8,7 +8,10 @@ import struct
 import subprocess
 from pathlib import Path
 from takes import RELEASES, TAKES
-from recipe import action_name, capture_config, load_fragment, load_registered, load_supplements, manifest_supplements
+from recipe import (
+    action_name, atlas_limit, capture_config, load_fragment, load_registered, load_supplements,
+    manifest_supplements,
+)
 
 
 def verify_layer(role, clips, master, takes, release, alpha, width, height):
@@ -114,6 +117,8 @@ def main():
         verify_sources(root, actor, master, shelf_sources)
         png = dest / f"{role}.png"
         width, height = struct.unpack(">II", png.read_bytes()[16:24])
+        if limit := atlas_limit(master):
+            assert max(width, height) <= limit, (role, width, height, limit)
         alpha = subprocess.check_output(
             ["magick", str(png), "-alpha", "extract", "-depth", "8", "gray:-"]
         )

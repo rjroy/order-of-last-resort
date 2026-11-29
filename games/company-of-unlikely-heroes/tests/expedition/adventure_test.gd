@@ -7,10 +7,13 @@ var adventure: Script
 var catalog: Script
 var rules: RefCounted
 var defs: Dictionary
-var route_hostile_attack := false
 
 
 func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
 	if not ResourceLoader.exists("res://expedition/adventure.gd"):
 		failures.append("Missing adventure.gd")
 	else:
@@ -19,14 +22,17 @@ func _initialize() -> void:
 		rules = load("res://rules/rules.gd").new()
 		defs = catalog.read_default()
 		_test_selection()
-		_test_deployment_and_override()
+		_test_deployment()
+		_test_manual_reservation()
 		_test_pressure()
 		_test_invalid_transitions()
 		for seed_value in [1, 12345, 98765]:
 			_test_controlled_carry_and_reset(seed_value)
 		_test_controlled_carry_and_reset(12345, true)
-		_test_authored_patrol_route()
-		_test_authored_defeat()
+		await _test_authored_victories()
+		await _test_authored_defeat()
+		# Let Godot's audio mixer release the queued final launch before shutdown.
+		await create_timer(0.1).timeout
 	if failures.is_empty():
 		print("PASS: adventure integration")
 	else:
@@ -94,7 +100,7 @@ func _test_selection() -> void:
 		"A second distinct legal company can embark")
 
 
-func _test_deployment_and_override() -> void:
+func _test_deployment() -> void:
 	for picks in [["wizard", "knight", "alchemist"], ["knight", "healer", "wizard"], ["rogue", "healer", "wizard"], ["necromancer", "healer", "wizard"], ["bard", "healer", "wizard"]]:
 		var ready := _start(picks)
 		if ready.is_empty():
@@ -121,30 +127,56 @@ func _test_deployment_and_override() -> void:
 			if actor in party and actor not in acted:
 				acted.append(actor)
 		_check(acted == party, "Forecast resolves each hero in chosen order")
-		var first: String = party[0]
-		var second: String = party[1]
-		var ability: String = rules.entity_profile(state, first).abilities[0]
-		var second_ability: String = rules.entity_profile(state, second).abilities[0]
-		var chosen: Dictionary = rules.choose_manual(state, first, ability, "")
-		_check(chosen.get("overrides", {}) == {first: {"ability_id": ability, "target_id": ""}},
-			"Hybrid reserves the chosen override")
-		var abilities: Array = rules.entity_profile(state, first).abilities
-		if abilities.size() > 1:
-			var edited: Dictionary = rules.choose_manual(chosen, first, abilities[1], "")
-			_check(edited.get("overrides", {}) == {first: {"ability_id": abilities[1], "target_id": ""}},
-				"Reserved actor can edit its override without consuming another slot")
-		var rejected: Dictionary = rules.choose_manual(chosen, second, second_ability, "")
-		_check(rejected == chosen, "Cannot reserve a second actor")
-		if not rules.has_method("clear_manual"):
-			_check(false, "Rules exposes clear_manual for reassignment")
-			continue
-		var cleared: Dictionary = rules.call("clear_manual", chosen)
-		_check(cleared.get("overrides", {}).is_empty(),
-			"Clearing releases the override")
-		var reassigned: Dictionary = rules.choose_manual(cleared, second, second_ability, "")
-		_check(reassigned.get("overrides", {}) == {second: {"ability_id": second_ability, "target_id": ""}},
-			"Released override can be reassigned")
-		_check(chosen.get("overrides", {}).has(first), "Reassignment does not mutate prior snapshot")
+
+
+func _test_manual_reservation() -> void:
+	var fixture := _combat_fixture()
+	# The open board gives Wizard a free step or an aimed Blast, and Healer
+	# a separate free step even after Wizard's edited action.
+	fixture.encounters.test_commission_battle.placements[0].at = [3, 1]
+	fixture.classes.test_commission_enemy.max_hp = 20
+	var ready := _choose_first_route(_commission_start(fixture, ["wizard", "healer", "knight"], 12345))
+	var run: Dictionary = adventure.call("begin_mission", ready)
+	var state: Dictionary = run.get("mission", {})
+	if state.is_empty():
+		_check(false, "Manual reservation fixture deploys")
+		return
+	state = rules.set_order(state, "wizard", "order_cautious")
+	_check(state.orders.get("wizard") == "order_cautious", "Wizard would otherwise hold")
+	var before := state.duplicate(true)
+	var wizard_turn: Dictionary = rules.state_before_action(state, "wizard")
+	_check(rules.preview(wizard_turn, "wizard", "move", "2,1", true).valid
+		and rules.preview(wizard_turn, "wizard", "wizard_blast", "fixture_foe", true).valid,
+		"Both of Wizard's direct actions are legal")
+	var chosen: Dictionary = rules.choose_manual(state, "wizard", "move", "2,1")
+	_check(chosen.overrides == {"wizard": {"ability_id": "move", "target_id": "2,1"}},
+		"Hybrid reserves Wizard's move")
+	var edited: Dictionary = rules.choose_manual(chosen, "wizard", "wizard_blast", "fixture_foe")
+	var command: Dictionary = edited.overrides.get("wizard", {})
+	_check(edited.overrides.size() == 1 and command.get("ability_id") == "wizard_blast"
+		and command.get("target_id") == "fixture_foe",
+		"Reserved actor can replace the move with an aimed Blast without taking another slot")
+	var healer_turn: Dictionary = rules.state_before_action(edited, "healer")
+	_check(rules.preview(healer_turn, "healer", "move", "2,2", true).valid,
+		"Healer's competing input is legal on the edited forecast board")
+	_check(rules.choose_manual(edited, "healer", "move", "2,2") == edited,
+		"Cannot reserve a second actor with a legal input in the same round")
+	var cleared: Dictionary = rules.clear_manual(edited)
+	_check(cleared.overrides.is_empty(), "Clearing releases the override")
+	var reassigned: Dictionary = rules.choose_manual(cleared, "healer", "move", "2,2")
+	_check(reassigned.overrides == {"healer": {"ability_id": "move", "target_id": "2,2"}},
+		"Released override can be reassigned")
+	_check(state == before and chosen.overrides.get("wizard", {}).get("ability_id") == "move"
+		and edited.overrides.get("wizard", {}) == command,
+		"Editing and reassignment do not mutate prior snapshots")
+	var plan: Dictionary = rules.preview_round(edited)
+	var committed: Dictionary = rules.commit_round(edited, plan)
+	_check(_matches_preview(committed, plan) and committed.get("round") == before.round + 1,
+		"Edited override commits in the same round")
+	_check(_entity(committed, "fixture_foe").hp < _entity(before, "fixture_foe").hp
+		and _entity(committed, "wizard").position == _entity(before, "wizard").position,
+		"Committing the edit executes Blast instead of the original move")
+	_check(committed.get("overrides", {}).is_empty(), "Committing resets the reservation")
 
 
 func _test_pressure() -> void:
@@ -309,101 +341,130 @@ func _test_controlled_carry_and_reset(reward_seed: int, force_hp := false) -> vo
 	_check_fresh(picks, "Defeat")
 
 
-func _test_authored_patrol_route() -> void:
-	# Three historical recipes require the former Mixologist kit and patrol.
-	# Keep both test-owned; the founder recipe uses the public standalone catalog.
-	var current_defs := defs
-	defs = defs.duplicate(true)
-	defs.characters.alchemist = {
-		"class": "healer", "label": "Mixologist", "guild_portrait": "alchemist",
-		"description": "Fixture brewer with a volatile throw and a ward.",
-		"abilities": ["move", "alchemist_splash", "knight_aura"],
-		"habits": {"order_guard": "guard", "order_blast": "alchemist_blast"},
-		"default_order": "order_guard", "color": "#a5c77c"}
-	defs.abilities.alchemist_splash = {
-		"label": "Volatile splash", "help": "Hit the nearest unit or obstacle.",
-		"handler": "blast", "params": {"damage": 3, "status": "knockdown"},
-		"targeting": {"kind": "automatic", "objects": true, "capabilities": ["damageable"]}}
-	defs.behaviors.alchemist_blast = {"handler": "use_ability", "params": {"ability": "alchemist_splash"}}
-	defs.encounters.road_patrol.placements = [
-		{"id": "raider_one", "character": "harpooner", "at": [4, 1]},
-		{"id": "raider_two", "character": "harpooner", "at": [4, 3]}
-	]
-	for id in defs.get("upgrades", {}).keys():
-		if defs.upgrades[id].get("hero_id") == "alchemist":
-			defs.upgrades.erase(id)
+func _test_authored_victories() -> void:
+	# These routes show that each of the four original rosters can win both
+	# authored battles independently. They are not balance benchmarks.
+	var pursue := "healer:order=order_aggressive"
+	var samples := "alchemist:order=order_throw_samples"
+	var advance_knight := {"knight": "order_knight_advance_move"}
+	var hold_wizard := {"wizard": "order_cautious"}
 	var routes := [
 		{
 			"party": ["knight", "healer", "wizard"],
-			"rescue_orders": {"wizard": "order_blast"},
 			"patrol": [
-				{"orders": [{"unit": "wizard", "order": "order_blast"}]}, {},
-				{"action": {"unit": "wizard", "ability": "wizard_pull", "target": "raider_two"}}
+				["wizard", "wizard_blast", "raider_two"],
+				["wizard", "wizard_blast", "raider_two"],
+				["wizard", "wizard_blast", "raider_three"],
+				["wizard", "wizard_blast", "raider_three"],
 			],
-			"rescue": [{}, {}, {}, {}, {}]
+			"rescue_loadouts": [pursue],
+			"rescue": [
+				["wizard", "wizard_blast", "near_north"],
+				["wizard", "wizard_blast", "crate"],
+				["wizard", "wizard_blast", "near_north"],
+				["wizard", "wizard_blast", "near_south"],
+				["wizard", "move", "0,0"], # Block the first north respawn.
+				["wizard", "wizard_blast", "near_south_wave_6"],
+				{"orders": hold_wizard, "command": ["healer", "move", "2,3"]},
+				{"orders": advance_knight, "command": ["wizard", "wizard_blast", "near_south_wave_6"]},
+				# The Knight opens the lane by nudging the Ferryman ahead.
+				["knight", "knight_push", "civilian"],
+				["knight", "move", "2,2"],
+				["knight", "knight_push", "civilian"],
+				{"orders": {"wizard": "order_blast"}, "command": ["knight", "move", "3,2"]},
+				["knight", "knight_push", "civilian"],
+				["knight", "move", "4,2"],
+				["knight", "knight_push", "civilian"],
+			],
 		},
 		{
 			"party": ["wizard", "alchemist", "knight"],
-			"rescue_orders": {"wizard": "order_blast"},
+			"loadouts": [samples],
 			"patrol": [
-				{"action": {"unit": "knight", "ability": "knight_push", "target": "alchemist"}},
-				{"orders": [{"unit": "wizard", "order": "order_blast"}],
-					"action": {"unit": "knight", "ability": "knight_push", "target": "alchemist"}},
-				{}
+				["wizard", "wizard_blast", "raider_one"],
+				["wizard", "wizard_blast", "raider_one"],
+				["wizard", "wizard_blast", "raider_three"],
+				["wizard", "wizard_blast", "raider_three"],
 			],
 			"rescue": [
-				{"action": {"unit": "wizard", "ability": "move", "target": "1,0"}},
-				{"action": {"unit": "alchemist", "ability": "alchemist_splash"}}, {}, {}, {}, {}
-			]
+				{"orders": hold_wizard, "command": ["wizard", "wizard_blast", "harpooner"]},
+				["wizard", "wizard_pull", "knight"],
+				{}, # Wizard recovers from Pull.
+				["wizard", "wizard_blast", "harpooner"],
+				["wizard", "wizard_blast", "near_south"],
+				{"orders": advance_knight, "command": ["wizard", "wizard_blast", "near_south"]},
+				["knight", "knight_push", "civilian"],
+				["wizard", "wizard_blast", "near_south_wave_6"],
+				["knight", "knight_push", "civilian"],
+				["knight", "move", "3,2"],
+				["knight", "knight_push", "civilian"],
+				["knight", "move", "4,2"],
+				["knight", "knight_push", "civilian"],
+			],
 		},
 		{
 			"party": ["healer", "knight", "alchemist"],
-			"rescue_orders": {"alchemist": "order_blast"},
+			"loadouts": [pursue, samples],
 			"patrol": [
-				{"orders": [{"unit": "alchemist", "order": "order_blast"}]}, {}, {}, {}
+				["healer", "move", "1,0"],
+				["healer", "healer_heal", "healer"],
+				["alchemist", "alchemist_acid", "raider_three"],
+				{}, {}, {},
 			],
-			"rescue": [{"action": {"unit": "healer", "ability": "move", "target": "2,1"}}, {}, {}, {}, {}, {}]
+			"rescue_loadouts": ["healer:offense=wizard_blast", samples],
+			"rescue": [
+				["healer", "wizard_blast", "harpooner"],
+				["healer", "wizard_blast", "harpooner"],
+				["healer", "wizard_blast", "near_south"],
+				["healer", "move", "2,1"],
+				{"orders": {"healer": "order_healer_triage", "knight": "order_knight_advance_move"},
+					"command": ["alchemist", "move", "0,0"]},
+				["knight", "knight_push", "civilian"],
+				{"orders": {"knight": "order_guard"}, "command": ["healer", "wizard_blast", "near_south"]},
+				["knight", "move", "2,2"],
+				{"orders": {"healer": "order_support"}, "command": ["knight", "knight_push", "civilian"]},
+				["knight", "move", "3,2"],
+				{"orders": {"healer": "order_healer_triage"}, "command": ["knight", "knight_push", "civilian"]},
+				["knight", "move", "4,2"],
+				["knight", "knight_push", "civilian"],
+			],
 		},
 		{
 			"party": ["wizard", "healer", "alchemist"],
+			"loadouts": [pursue, samples],
 			"patrol": [
-				{"orders": [{"unit": "healer", "order": "order_aggressive"}],
-					"action": {"unit": "wizard", "ability": "wizard_pull", "target": "raider_one"}},
-				# The Healer's ward redirects this Blast to raider_two.
-				{}, {"action": {"unit": "wizard", "ability": "wizard_blast", "target": "healer"}}
+				["wizard", "wizard_pull", "raider_two"],
+				["alchemist", "move", "2,3"],
+				["wizard", "wizard_blast", "raider_three"],
+				["wizard", "wizard_blast", "raider_three"],
+				{},
 			],
+			"rescue_loadouts": [pursue, samples, "wizard:utility=rogue_confusing_dodge"],
 			"rescue": [
-				{"action": {"unit": "healer", "ability": "move", "target": "0,3"}},
-				{"orders": [{"unit": "wizard", "order": "order_blast"}]},
-				{"orders": [{"unit": "healer", "order": "order_support"}]}, {}, {}, {}
-			]
-		}
+				# Without a Knight, position the Wizard to swap the Ferryman onto the landing.
+				{"orders": {"wizard": "order_wizard_dodge"},
+					"command": ["wizard", "rogue_confusing_dodge", "alchemist"]},
+				["alchemist", "alchemist_acid", "near_north"],
+				{"orders": {"wizard": "order_wizard_stand_back"},
+					"command": ["alchemist", "alchemist_potion", "civilian"]},
+				["alchemist", "alchemist_potion", "civilian"],
+				["wizard", "rogue_confusing_dodge", "civilian"],
+			],
+		},
 	]
-	var legacy_defs := defs
-	for fixture in routes:
-		var picks: Array = fixture.party
-		defs = current_defs if picks == ["knight", "healer", "wizard"] else legacy_defs
-		var label := "Standalone route %s" % [picks]
-		var patrol: Dictionary = rules.open_mission(defs, "bridge_patrol", picks)
-		var terminal := _play_route({"mission": patrol}, fixture.patrol, "victory", label + " patrol")
-		if terminal.get("outcome") == "victory":
-			_check(route_hostile_attack, label + ": patrol victory survives an actual hostile attack")
-		var rescue: Dictionary = rules.open_mission(defs, "company_rescue", picks)
-		# These orders were previously carried from the patrol. Set them on the
-		# fresh opening rather than silently relying on the removed fixed route.
-		for hero in fixture.get("rescue_orders", {}):
-			var order: String = fixture.rescue_orders[hero]
-			rescue = rules.set_order(rescue, hero, order)
-			_check(rescue.orders.get(hero) == order, label + ": rescue starting order is accepted")
-		var rescued := _play_route({"mission": rescue}, fixture.rescue, "victory", label + " rescue")
-		if rescued.get("outcome") == "victory":
-			_check(_entity(rescued, rescued.objective.subject).get("position") == rescued.objective.destination,
-				label + ": escort actually reaches its destination")
-	defs = current_defs
+	for route in routes:
+		for entry in [["bridge_patrol", "patrol"], ["company_rescue", "rescue"]]:
+			var mission_id: String = entry[0]
+			var key: String = entry[1]
+			var loadouts: Array = route.get(key + "_loadouts", route.get("loadouts", []))
+			var state := await _open_standalone(mission_id, route.party, loadouts)
+			_play_victory(state, route.get(key, []), "%s %s" % [mission_id, route.party])
 
 
 func _test_authored_defeat() -> void:
-	var state: Dictionary = rules.open_mission(defs, "company_rescue", ["knight", "healer", "wizard"])
+	var state := await _open_standalone("company_rescue", ["knight", "healer", "wizard"], [])
+	if state.is_empty():
+		return
 	state = rules.set_order(state, "wizard", "order_cautious")
 	_check(state.orders.get("wizard") == "order_cautious", "Defeat route sets a legal cautious order")
 	for round_index in range(20):
@@ -419,47 +480,92 @@ func _test_authored_defeat() -> void:
 	_check(state.get("outcome") == "defeat", "Actual standalone rescue produces defeat")
 
 
-## Route entries contain optional orders [{unit, order}] and optional
-## action {unit, ability, target}; each entry commits exactly one round.
-## A route is deliberately not considered successful merely because it ends.
-func _play_route(run: Dictionary, route: Array, expected: String, label: String) -> Dictionary:
-	var state: Dictionary = run.get("mission", {}).duplicate(true)
-	route_hostile_attack = false
-	for step in route:
-		if state.get("outcome") != "ongoing":
-			_check(false, label + ": route continues after the mission ended")
-			return {}
-		for order in step.get("orders", []):
-			var changed: Dictionary = rules.set_order(state, order.unit, order.order)
-			_check(changed.get("orders", {}).get(order.unit) == order.order,
-				label + ": standing order was accepted")
-			state = changed
-		var action: Dictionary = step.get("action", {})
+func _open_standalone(mission_id: String, party: Array, loadouts: Array) -> Dictionary:
+	var label := "%s %s" % [mission_id, party]
+	var launch := PackedStringArray(["--mission=" + mission_id, "--party=" + ",".join(party)])
+	for loadout in loadouts:
+		launch.append("--loadout=" + loadout)
+	var scene: Node = load("res://main.tscn").instantiate()
+	scene.configure_launch(launch)
+	root.add_child(scene)
+	await process_frame
+	var state: Dictionary = scene.battle_snapshot()
+	_check(scene.current_screen() == "battle" and state.get("mission_id") == mission_id
+		and state.get("party") == party and state.get("round") == 1
+		and state.get("outcome") == "ongoing", label + ": standalone launch deploys this fresh party")
+	scene.queue_free()
+	await process_frame
+	return state
+
+
+## Each step is one round: a direct [actor, ability, target] tuple, or a
+## dictionary with optional order changes and a command tuple. {} uses only standing orders.
+func _play_victory(state: Dictionary, route: Array, label: String) -> void:
+	if state.is_empty():
+		return
+	var escort: bool = state.objective.handler == "escort"
+	var hostile_attack := false
+	var hybrid_round := false
+	for index in route.size():
+		var round_label := "%s round %d" % [label, index + 1]
+		if state.outcome != "ongoing":
+			_check(false, round_label + ": route continues after the mission ended")
+			return
+		var step: Variant = route[index]
+		var orders: Dictionary = step.get("orders", {}) if step is Dictionary else {}
+		for actor in orders:
+			state = rules.set_order(state, actor, orders[actor])
+			_check(state.orders.get(actor) == orders[actor], round_label + ": standing order accepted for " + actor)
+		var action: Array = step.get("command", []) if step is Dictionary else step
 		if not action.is_empty():
-			var actor: String = action.get("unit", "")
-			var ability: String = action.get("ability", "")
-			var target: String = action.get("target", "")
-			var chosen: Dictionary = rules.choose_manual(state, actor, ability, target)
-			_check(chosen.get("overrides", {}).get(actor, {}) == {"ability_id": ability, "target_id": target},
-				label + ": manual action was accepted")
-			state = chosen
-			var turn_state: Dictionary = rules.state_before_action(state, actor)
-			var action_preview: Dictionary = rules.preview(turn_state, actor, ability, target, true)
-			_check(action_preview.get("valid", false), label + ": action is legal at the actor's turn")
+			state = _stage_route_command(state, action, round_label)
 		var before := state.duplicate(true)
 		var plan: Dictionary = rules.preview_round(state)
-		_check(state == before and plan.get("valid", false), label + ": valid non-mutating forecast")
+		_check(state == before and plan.get("valid", false), round_label + ": valid non-mutating forecast")
 		if not plan.get("valid", false):
-			return {}
+			return
+		var direct_performed := false
+		var standing_performed := false
 		for event in plan.get("events", []):
-			if event.get("type") == "damage":
+			if event.get("type") == "damage" and event.get("target_id") in state.party:
 				var source: String = event.get("source_id", "")
-				if not _entity(state, source).is_empty() and rules.entity_profile(state, source).get("team") == "enemies":
-					route_hostile_attack = true
+				if rules.entity_profile(state, source).get("team") == "enemies":
+					hostile_attack = true
+			var resolved: Dictionary = event.get("resolved_action", {})
+			var actor: String = resolved.get("unit_id", "")
+			if not action.is_empty() and actor == action[0]:
+				direct_performed = resolved.get("ability_id") == action[1]
+			elif actor in state.party:
+				standing_performed = true
+		if not action.is_empty():
+			_check(direct_performed, round_label + ": forecast executes the direct command")
+			hybrid_round = hybrid_round or (direct_performed and standing_performed)
 		state = rules.commit_round(state, plan)
-		_check(_matches_preview(state, plan), label + ": commit matches every forecast gameplay field")
-	_check(state.get("outcome") == expected, label + ": route produces " + expected)
-	return state
+		_check(_matches_preview(state, plan) and state.orders == before.orders,
+			round_label + ": commit matches forecast and preserves standing orders")
+	_check(hybrid_round, label + ": a direct command and another hero's standing action resolve together")
+	_check(state.outcome == "victory" and rules.is_committed_terminal(state),
+		label + ": route produces a committed victory")
+	if escort:
+		var ferryman := _entity(state, state.objective.subject)
+		_check(ferryman.hp > 0 and ferryman.position == state.objective.destination,
+			label + ": living escort actually reaches the landing")
+	else:
+		_check(hostile_attack, label + ": patrol victory survives an actual hostile attack")
+
+
+func _stage_route_command(state: Dictionary, action: Array, label: String) -> Dictionary:
+	var actor: String = action[0]
+	var ability: String = action[1]
+	var target: String = action[2]
+	var chosen: Dictionary = rules.choose_manual(state, actor, ability, target)
+	var command: Dictionary = chosen.overrides.get(actor, {})
+	_check(chosen.overrides.size() == 1 and command.get("ability_id") == ability
+		and command.get("target_id") == target, label + ": manual action accepted: %s" % [action])
+	var turn_state: Dictionary = rules.state_before_action(chosen, actor)
+	_check(rules.preview(turn_state, actor, ability, target, true).get("valid", false),
+		label + ": action is legal at the actor's turn")
+	return chosen
 
 
 func _check_fresh(picks: Array, label: String) -> void:

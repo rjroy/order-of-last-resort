@@ -60,15 +60,16 @@ const CAST_ACTION_HANDLERS := ["move", "attack", "hook", "push", "blast", "enemy
 const CAST_EVENTS := ["recover", "adjacent_guard", "adjacent_damage_bonus", "ally_death_guard",
 	"retaliate", "swapped", "displaced", "reserve_arrival", "tactical_retreat",
 	"sheep_flee", "sheep_entry", "wagon_advance", "wagon_stall", "leave_zone",
-	"death_heal", "borrowed_armor", "health_damage_bonus", "windup_strike", "corpse_bell_raised"]
-const CAST_HOLDS := ["sheep_penned", "wagon_wreck"]
+	"death_heal", "borrowed_armor", "health_damage_bonus", "windup_strike", "corpse_bell_raised",
+	"dragon_advance", "dragon_roost"]
+const CAST_HOLDS := ["sheep_penned", "wagon_wreck", "dragon_roost"]
 const CAST_BONUS_STATS := {"attack": "damage", "move": "movement"}
 const STATUS_EXPIRY := {"reflect": "actor_turn_start", "skip_action": "consume_action",
 	"retarget": "actor_turn_end", "misdirect": "consume_attack", "stop_move": "actor_turn_end",
 	"block_voluntary_move": "consume_move"}
 const REWARD_EFFECTS := ["max_hp", "shield_damage", "dig_in", "shield_throw", "wide_guard",
 	"bonk_damage", "heal_amount", "long_staff", "strong_swing", "me_or_you",
-	"blast_damage", "padded_landing", "demolition_practice", "duck", "braced_casting", "parting_gift", "conductive_personality",
+	"blast_damage", "padded_landing", "demolition_practice", "duck", "duck_blast_damage", "braced_casting", "parting_gift", "conductive_personality",
 	"cheap_shot", "exit_strategy", "borrowed_courage", "pass_the_buck", "pocket_sand", "long_finger", "body_double",
 	"sonnet_damage", "buskers_hat", "front_row_seats", "laughing_fit", "heckler", "house_lights",
 	"spare_ribs", "good_soil", "heavy_bouquet", "broad_wave", "long_stemmed", "warm_welcome",
@@ -120,7 +121,7 @@ static func read_default() -> Dictionary:
 
 
 ## Use for explicit content files as well, so built-in and injected JSON share diagnostics.
-static func read_source(path: String) -> Dictionary:
+static func read_source(path: String, builtin_launch := true) -> Dictionary:
 	var source := _read_json(path)
 	if source.has("error"):
 		return source
@@ -147,8 +148,11 @@ static func read_source(path: String) -> Dictionary:
 					if defs[table].has(id):
 						return {"error": "Duplicate %s ID '%s' in content part \"%s\"." % [table, id, part_path]}
 					defs[table][id] = records[id]
+	var builtin: bool = builtin_launch and path == DEFAULT_PATH
+	if not builtin and defs.has("story_chains"):
+		return {"error": "Invalid content in \"%s\": story_chains are only supported by the built-in guild campaign." % path}
 	var errors := validate(defs)
-	if errors.is_empty() and path == DEFAULT_PATH:
+	if errors.is_empty() and builtin:
 		errors = validate_guild_progression(defs)
 	if not errors.is_empty():
 		return {"error": "Invalid content in \"%s\":\n%s" % [path, "\n".join(errors)]}
@@ -287,6 +291,8 @@ static func build(defs: Dictionary, mission_id: String, chosen_ids: Array = [], 
 			var maximum := int(mission.get("enemy_max_hp", {}).get(placement.id, unit_profile.max_hp))
 			instance.merge({"character_id": placement.character,
 				"hp": int(placement.get("hp", maximum)), "max_hp": maximum})
+			if objective.get("two_tile", false) and placement.id == objective.subject:
+				instance["footprint_offsets"] = [Objectives.DRAGON_REAR_OFFSET]
 			if reserve_rounds.has(placement.id):
 				instance["reserve_round"] = reserve_rounds[placement.id]
 				reserves.append(instance)
@@ -369,7 +375,7 @@ class Validator:
 		_each("boards", _check_board)
 		_each("encounters", _check_encounter)
 		_each("missions", _check_mission)
-		if COMMISSION_TABLES.any(func(table: String) -> bool: return _defs.has(table)):
+		if _defs.has("story_chains") or COMMISSION_TABLES.any(func(table: String) -> bool: return _defs.has(table)):
 			_check_commissions()
 		if _defs.has("reward_weights"):
 			_check_reward_weights(_dictionary(_defs.reward_weights, "reward_weights"))
@@ -660,7 +666,8 @@ class Validator:
 				_error(param_path + "prefer_wounded_civilians", "requires automatic heal targeting")
 		match handler:
 			"move":
-				pass
+				if params.has("steps"):
+					_integer(params.steps, param_path + "steps", 1)
 			"quick_release":
 				if not targeting.has("range"):
 					_error(path + ".targeting.range", "Quick Release requires an adjacent cell")
@@ -687,7 +694,7 @@ class Validator:
 					_error(param_path + "status", "status must use the misdirect handler")
 			"bonk", "blast":
 				_integer(params.get("damage"), param_path + "damage")
-				if handler != "blast" or not ability.has("variant_of") or params.has("status"):
+				if handler != "blast" or params.has("status"):
 					_ref(params.get("status"), "statuses", param_path + "status")
 			"heal", "padding":
 				_integer(params.get("amount"), param_path + "amount")
@@ -1052,6 +1059,8 @@ class Validator:
 		_text(character.get("label"), path + ".label")
 		if character.has("epithet"):
 			_text(character.get("epithet"), path + ".epithet")
+		if character.has("surround_as"):
+			_ref(character.surround_as, "characters", path + ".surround_as")
 		if _ref(character.get("class"), "classes", path + ".class"):
 			var profile := _effective_profile(character)
 			_check_profile(profile, path)
@@ -1262,11 +1271,22 @@ class Validator:
 				if _blocked(terrain.get(at, board.get("default_tile"))):
 					_error(slot_path, "slot is on impassable terrain")
 				occupied[at] = "party slot"
+		_check_road_wrinkles(encounter, board, terrain, path)
 		if encounter.has("reinforcements"):
 			var waves := _dictionary(encounter.reinforcements, path + ".reinforcements")
 			_integer(waves.get("interval"), path + ".reinforcements.interval", 2)
+			if waves.has("show_schedule"):
+				_boolean(waves.show_schedule, path + ".reinforcements.show_schedule")
+				if is_same(waves.show_schedule, true) and not (waves.has("entry_cycle") and waves.has("end_round")):
+					_error(path + ".reinforcements.show_schedule", "requires entry_cycle and end_round")
 			if waves.has("start_round"):
 				_integer(waves.start_round, path + ".reinforcements.start_round", 2)
+			if waves.has("end_round"):
+				_integer(waves.end_round, path + ".reinforcements.end_round", 2)
+				var effective_start: Variant = waves.get("start_round", waves.get("interval"))
+				if _is_integer(waves.end_round, 2) and _is_integer(effective_start, 2) \
+						and int(waves.end_round) < int(effective_start):
+					_error(path + ".reinforcements.end_round", "must not precede start_round")
 			var templates := _id_list(waves.get("placements"), path + ".reinforcements.placements")
 			if templates.is_empty():
 				_error(path + ".reinforcements.placements", "expected at least one character placement")
@@ -1312,6 +1332,69 @@ class Validator:
 								_error(entry_path, "entry overlaps another reinforcement entry")
 							seen[at] = true
 
+	func _check_road_wrinkles(encounter: Dictionary, board: Dictionary, terrain: Dictionary, path: String) -> void:
+		if encounter.has("ford_closure"):
+			var at := path + ".ford_closure"
+			var ford := _road_record(encounter.ford_closure, ["round", "cells", "closed_tile"], at)
+			_integer(ford.get("round"), at + ".round", 1)
+			_check_passable_zone(ford.get("cells"), board, terrain, at + ".cells")
+			if _ref(ford.get("closed_tile"), "tiles", at + ".closed_tile") and not _blocked(ford.closed_tile):
+				_error(at + ".closed_tile", "expected an impassable tile")
+		if encounter.has("rockfall"):
+			var at := path + ".rockfall"
+			var fall := _road_record(encounter.rockfall, ["trigger", "strip", "damage"], at)
+			_check_passable_zone(fall.get("trigger"), board, terrain, at + ".trigger")
+			_check_passable_zone(fall.get("strip"), board, terrain, at + ".strip")
+			_integer(fall.get("damage"), at + ".damage", 1)
+		if encounter.has("hunt_call"):
+			var at := path + ".hunt_call"
+			var hunt := _road_record(encounter.hunt_call, ["caller", "flankers"], at)
+			_check_hunt_enemy(hunt.get("caller"), encounter, at + ".caller")
+			var flankers := _id_list(hunt.get("flankers"), at + ".flankers")
+			if flankers.size() != 2:
+				_error(at + ".flankers", "expected two distinct enemy flankers")
+			for i in flankers.size():
+				var flanker_path := "%s.flankers[%d]" % [at, i]
+				if is_same(flankers[i], hunt.get("caller")):
+					_error(flanker_path, "cannot be the caller")
+				var profile := _check_hunt_enemy(flankers[i], encounter, flanker_path)
+				var behavior: Variant = profile.get("behavior")
+				var habits := _record(profile, "habits")
+				behavior = habits.get(profile.get("default_order"), behavior)
+				if not profile.is_empty() and (not behavior is String \
+						or _record(_defs.behaviors, behavior).get("handler") not in ["threat", "pursue"]):
+					_error(flanker_path, "flanker must use a threat or pursue behavior")
+
+	func _road_record(value: Variant, fields: Array, path: String) -> Dictionary:
+		var record := _dictionary(value, path)
+		for field in record:
+			if field not in fields:
+				_error(path + "." + str(field), "unknown encounter rule field")
+		return record
+
+	func _check_passable_zone(id: Variant, board: Dictionary, terrain: Dictionary, path: String) -> void:
+		if not _check_board_name(id, board, "zones", "zone", path):
+			return
+		var cells: Variant = board.zones[id]
+		if not cells is Array or cells.is_empty():
+			_error(path, "expected a nonempty board zone")
+			return
+		for cell in cells:
+			if _is_coordinate(cell) and _blocked(terrain.get(position(cell), board.get("default_tile"))):
+				_error(path, "zone includes impassable cell %s" % str(cell))
+
+	func _check_hunt_enemy(id: Variant, encounter: Dictionary, path: String) -> Dictionary:
+		var placement := _check_objective_subject(id, encounter, path)
+		if placement.is_empty():
+			return {}
+		var character: Variant = placement.character
+		var profile := _effective_profile(_record(_defs.characters, character)) if character is String else {}
+		var hp: Variant = placement.get("hp")
+		if not is_same(profile.get("team"), "enemies") or (_is_integer(hp) and int(hp) == 0):
+			_error(path, "expected a living enemy placement")
+			return {}
+		return profile
+
 	func _check_starting_hp(hp: Variant, maximum: Variant, path: String) -> void:
 		if _is_integer(maximum, 1) and hp > maximum:
 			_error(path, "cannot exceed maximum health")
@@ -1341,6 +1424,12 @@ class Validator:
 		if _choice(objective.get("handler"), Objectives.FIELDS.keys(), objective_path + ".handler"):
 			objective_handler = objective.handler
 			_check_objective_fields(objective, encounter, objective_path)
+			if objective_handler != "defeat_all":
+				if encounter.has("ford_closure") or encounter.has("rockfall") or encounter.has("hunt_call"):
+					_error(objective_path + ".handler", "ford_closure, rockfall and hunt_call require defeat_all")
+				if is_same(_record(encounter, "reinforcements").get("show_schedule"), true):
+					_error("encounters.%s.reinforcements.show_schedule" % mission.encounter,
+						"requires a defeat_all objective (referenced by %s)" % path)
 		for field in ["text", "victory_text", "defeat_text", "victory_event"]:
 			_text(objective.get(field), objective_path + "." + field)
 		_check_mission_failures(mission.get("failures"), encounter, objective_handler, path + ".failures")
@@ -1419,6 +1508,8 @@ class Validator:
 				_check_pen_capacity(objective, board, path + ".pen")
 			"survive":
 				_check_survival_reserves(objective, encounter, path)
+			"dragon_escort":
+				_check_dragon_escort(objective, board, subject, encounter, path)
 			"sabotaged_bridge":
 				var character: Variant = subject.get("character")
 				if character is not String or not _defs.characters.has(character) \
@@ -1436,6 +1527,92 @@ class Validator:
 							_error(path + ".subjects", "expected enemy character placements")
 				if _ref("void", "tiles", path) and not _blocked("void"):
 					_error(path, "collapse tile 'void' must be impassable")
+
+	func _check_dragon_escort(objective: Dictionary, board: Dictionary, subject: Dictionary,
+			encounter: Dictionary, path: String) -> void:
+		if _ref("void", "tiles", path) and not _blocked("void"):
+			_error(path, "open-channel tile 'void' must be impassable")
+		if objective.has("two_tile"):
+			_boolean(objective.two_tile, path + ".two_tile")
+		var two_tile := is_same(objective.get("two_tile"), true)
+		var route_id: Variant = objective.get("route")
+		var channels_id: Variant = objective.get("channels")
+		var destination_id: Variant = objective.get("destination")
+		var zones := _record(board, "zones")
+		var route: Variant = zones.get(route_id) if route_id is String else null
+		var channels: Variant = zones.get(channels_id) if channels_id is String else null
+		var destination: Variant = _record(board, "locations").get(destination_id) \
+			if destination_id is String else null
+		if route is not Array or route.is_empty():
+			return
+		var trigger: Variant = objective.get("trigger")
+		if _is_integer(trigger, 1) and int(trigger) >= route.size():
+			_error(path + ".trigger", "must identify a waypoint on the route")
+		var start: Variant = subject.get("at")
+		if _is_coordinate(start) and _is_coordinate(route[0]) \
+				and Objectives.position(start) != Objectives.position(route[0]):
+			_error(path + ".route", "must start at the subject's placement")
+		if _is_coordinate(destination) and _is_coordinate(route[-1]) \
+				and Objectives.position(destination) != Objectives.position(route[-1]):
+			_error(path + ".route", "must end at the destination")
+		var cells := {}
+		var previous: Variant = null
+		var terrain := _terrain_index(board) if two_tile else {}
+		for raw in route:
+			if not _is_coordinate(raw):
+				previous = null
+				continue
+			var cell := Objectives.position(raw)
+			cells[cell] = true
+			if two_tile:
+				var rear := cell + Objectives.DRAGON_REAR_OFFSET
+				cells[rear] = true
+				if previous is Vector2i and rear != previous:
+					_error(path + ".route", "two-tile dragon waypoints must advance one tile east")
+				for at: Vector2i in [cell, rear]:
+					if _board_position([at.x, at.y], board, path + ".route") != null \
+							and _blocked(terrain.get(at, board.get("default_tile"))):
+						_error(path + ".route", "dragon footprint must be on passable ground at %s" % str(at))
+			elif previous is Vector2i and absi(cell.x - previous.x) + absi(cell.y - previous.y) != 1:
+				_error(path + ".route", "waypoints must be orthogonally adjacent")
+			previous = cell
+		if two_tile and _is_coordinate(start):
+			_check_dragon_rear_start(encounter, Objectives.position(start) + Objectives.DRAGON_REAR_OFFSET, path)
+		if channels is Array:
+			for raw in channels:
+				if _is_coordinate(raw) and cells.has(Objectives.position(raw)):
+					_error(path + ".channels", "must not overlap the route")
+		var placements: Variant = encounter.get("placements")
+		if placements is not Array:
+			return
+		for placement in placements:
+			if placement is not Dictionary or not placement.get("object") is String \
+					or not _is_coordinate(placement.get("at")):
+				continue
+			var object := _record(_record(_defs, "objects"), placement.object)
+			var capabilities: Variant = object.get("capabilities")
+			var hp: Variant = placement.get("hp", object.get("max_hp"))
+			if capabilities is not Array or not _is_integer(hp, 0) or int(hp) == 0:
+				continue
+			if "damageable" in capabilities \
+					or "pushable" in capabilities or "pullable" in capabilities:
+				continue
+			if cells.has(Objectives.position(placement.at)):
+				_error(path + ".route", "contains an immovable, indestructible object")
+
+	func _check_dragon_rear_start(encounter: Dictionary, rear: Vector2i, path: String) -> void:
+		var slots: Variant = encounter.get("party_slots", [])
+		if slots is Array:
+			for raw in slots:
+				if _is_coordinate(raw) and Objectives.position(raw) == rear:
+					_error(path + ".subject", "dragon's starting rear overlaps a party slot")
+		var placements: Variant = encounter.get("placements", [])
+		if placements is Array:
+			for placement in placements:
+				if placement is Dictionary and _is_coordinate(placement.get("at")) \
+						and Objectives.position(placement.at) == rear:
+					_error(path + ".subject",
+						"dragon's starting rear overlaps placement '%s'" % str(placement.get("id", "")))
 
 	func _check_pressure_gate_cells(objective: Dictionary, board: Dictionary, path: String) -> void:
 		var locations := _record(board, "locations")
@@ -1659,6 +1836,7 @@ class Validator:
 
 		var transit_kinds: Dictionary = {}
 		var tiered: bool = is_same(settings.get("tiered"), true)
+		var story_destinations := _check_story_chains(reports, tiered)
 		var tier_kinds := {1: {}, 2: {}, 3: {}, 4: {}, 5: {}}
 		var destination_count := 0
 		var destination_tiers := {3: 0, 6: 0}
@@ -1669,27 +1847,38 @@ class Validator:
 				_error(path, "expected a dictionary")
 				continue
 			var report: Dictionary = reports[id]
-			_check_commission_fields(report, ["kind", "descriptors", "destination_descriptors"], path)
+			_check_commission_fields(report, ["kind", "descriptors", "destination_descriptors",
+				"requires_chapter_win"], path)
 			var kind: Variant = report.get("kind")
 			if _text(kind, path + ".kind") and not kinds.has(kind):
 				_error(path + ".kind", "unknown mission_kinds ID '%s'" % kind)
 			_check_descriptors(report.get("descriptors"), path + ".descriptors")
-			if tiered and not report.has("destination_descriptors") and known_mission:
+			var destination := report.has("destination_descriptors")
+			var gated := report.has("requires_chapter_win")
+			if gated:
+				var gate_path := path + ".requires_chapter_win"
+				if destination or not tiered:
+					_error(gate_path, "only supported on tiered road reports")
+				var chapter: Variant = report.requires_chapter_win
+				if _text(chapter, gate_path) and not story_destinations.has(chapter):
+					_error(gate_path, "unknown story chapter destination '%s'" % chapter)
+			if tiered and not destination and known_mission:
 				var mission_tier: Variant = _defs.missions[id].get("tier")
 				if not _is_integer(mission_tier, 1) or mission_tier > 5:
 					_error("missions.%s.tier" % id, "expected a whole number from 1 to 5 for a tiered road")
-				elif kind is String and kinds.has(kind):
+				elif not gated and kind is String and kinds.has(kind):
 					tier_kinds[int(mission_tier)][kind] = true
-			if report.has("destination_descriptors"):
+			if destination:
 				_check_descriptors(report.destination_descriptors, path + ".destination_descriptors")
-				destination_count += 1
+				if not story_destinations.has(id):
+					destination_count += 1
 				if tiered and known_mission:
 					var mission_tier: Variant = _defs.missions[id].get("tier")
 					if not _is_integer(mission_tier, 1) or int(mission_tier) not in [3, 6]:
 						_error("missions.%s.tier" % id, "expected tier 3 or 6 as a whole number for a tiered destination")
-					else:
+					elif not story_destinations.has(id):
 						destination_tiers[int(mission_tier)] += 1
-			elif kind is String:
+			elif not gated and kind is String:
 				transit_kinds[kind] = true
 			if known_mission and party_size > 0:
 				_check_deployment(id, party_size, roster, path)
@@ -1711,6 +1900,38 @@ class Validator:
 			for tier in range(1, 6):
 				if tier_kinds[tier].size() < 2:
 					_error("mission_reports", "road tier %d requires at least two different kinds" % tier)
+
+	func _check_story_chains(reports: Dictionary, tiered: bool) -> Dictionary:
+		var stories := _dictionary(_defs.get("story_chains", {}), "story_chains")
+		var destinations: Dictionary = {}
+		if not stories.is_empty() and not tiered:
+			_error("story_chains", "requires tiered commissions")
+		for story_id in stories:
+			var path := "story_chains." + str(story_id)
+			_text(story_id, path)
+			var story := _dictionary(stories[story_id], path)
+			_check_commission_fields(story, ["title", "unlock_points", "chapters"], path)
+			_text(story.get("title"), path + ".title")
+			_integer(story.get("unlock_points"), path + ".unlock_points")
+			var chapters := _array(story.get("chapters"), path + ".chapters")
+			if chapters.is_empty():
+				_error(path + ".chapters", "requires at least one chapter")
+			for i in chapters.size():
+				var chapter_path := "%s.chapters[%d]" % [path, i]
+				var chapter := _dictionary(chapters[i], chapter_path)
+				_check_commission_fields(chapter, ["destination_id", "description", "return_note"], chapter_path)
+				_text(chapter.get("description"), chapter_path + ".description")
+				if chapter.has("return_note"):
+					_text(chapter.return_note, chapter_path + ".return_note")
+				var id: Variant = chapter.get("destination_id")
+				if not _ref(id, "missions", chapter_path + ".destination_id"):
+					continue
+				if not _record(reports, id).has("destination_descriptors"):
+					_error(chapter_path + ".destination_id", "requires a destination mission report")
+				if destinations.has(id):
+					_error(chapter_path + ".destination_id", "duplicate story destination '%s'" % id)
+				destinations[id] = true
+		return destinations
 
 	func _check_commission_settings(settings: Dictionary) -> Array:
 		_check_commission_fields(settings, ["recruitment_roster", "tiered"], "commission_settings")
@@ -1855,7 +2076,7 @@ class Validator:
 					_require_reward(is_same(_record(heal, "targeting").get("kind"), "automatic") \
 						and is_same(_record(heal, "params").get("prefer_wounded_self"), true) \
 						and _has_capability(hero, "healable"), path, "healer_heal to support wounded self-healing")
-			"blast_damage", "demolition_practice", "duck", "parting_gift", "conductive_personality":
+			"blast_damage", "demolition_practice", "duck", "duck_blast_damage", "parting_gift", "conductive_personality":
 				var blast := _kit_ability(hero, "wizard_blast", damage_handlers)
 				_require_reward(not blast.is_empty(), path, "wizard_blast in the hero's ability kit")
 				if not blast.is_empty() and effect == "demolition_practice":

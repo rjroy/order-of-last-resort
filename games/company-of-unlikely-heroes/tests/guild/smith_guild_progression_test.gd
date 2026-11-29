@@ -16,7 +16,7 @@ var defs: Dictionary
 
 
 func _initialize() -> void:
-	defs = Catalog.read_default()
+	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	_test_saves()
 	_test_progression()
 	for path in paths:

@@ -1,0 +1,182 @@
+{
+  "yard-sale-shield": {
+    "route": "Codex CLI 0.172.0 native OpenAI image_gen using verified ChatGPT login",
+    "execution_exit": 0,
+    "reply": "Generated the single PNG source image. It remains in native staging at:\n\n`/home/rjroy/.codex/generated_images/01a22886-aad7-7de0-b411-3cbfe3fd090c/exec-83bd18dc-146b-4528-88b5-8384cdba0f07.png`\n\nNo job ID or model name was exposed.",
+    "references": [
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/.lore/local/dragon-side-road-playtests/review.jSyG2v/slayers_yard_sale-opening.png",
+        "sha256": "3c7710ec428674f1514ef928b6095e2a8b004246ce7984395e075242143b12c0"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/boards/frontier_field.png",
+        "sha256": "eddc341a885ee3e3b4a0156f58096c37bf122c846d2ea7f83cc005eed63f29b7"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/cast/dragon_slayer.png",
+        "sha256": "5e0fcb948e9a97e404c3f18a721611e572c039a447832f68bfd3b5da5693696c"
+      }
+    ],
+    "native": "/home/rjroy/.codex/generated_images/01a22886-aad7-7de0-b411-3cbfe3fd090c/exec-83bd18dc-146b-4528-88b5-8384cdba0f07.png",
+    "candidate": "candidates/yard-sale-shield.png",
+    "status": "verified exact source for review",
+    "format": "PNG",
+    "size": [
+      1254,
+      1254
+    ],
+    "colorspace": "sRGB",
+    "sha256": "8dc93f7ba03e1018204d7ec1a82cdad7af081016ad59aaa9e6c8e3c770b0b60a",
+    "bytes": 2232405
+  },
+  "irrigation-ford": {
+    "route": "Codex CLI 0.172.0 native OpenAI image_gen using verified ChatGPT login",
+    "execution_exit": 0,
+    "reply": "Completed one native image generation attempt. The PNG is staged at [exec-8f3d9a7b-e9fe-45a1-b226-236940e75921.png](/home/rjroy/.codex/generated_images/01a22886-aad7-70c3-8202-1934cd22c5ec/exec-8f3d9a7b-e9fe-45a1-b226-236940e75921.png).\n\nNo project files were changed.",
+    "references": [
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/.lore/local/dragon-side-road-playtests/review.jSyG2v/ditch_right_of_way-opening.png",
+        "sha256": "493ab9b93712b8830f724d7b06012cb6d5a00a9ed1ea18c30ac637f8d85b19a3"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/boards/dragon_retirement_board.png",
+        "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/dragon-tactical/irrigation_breached.png",
+        "sha256": "c592de6c94c9d8ad900ef3046aa1e46e89f85e8d7a252640fcf8a78c5b28f1a1"
+      }
+    ],
+    "native": "/home/rjroy/.codex/generated_images/01a22886-aad7-70c3-8202-1934cd22c5ec/exec-8f3d9a7b-e9fe-45a1-b226-236940e75921.png",
+    "candidate": "candidates/irrigation-ford.png",
+    "status": "verified exact source for review",
+    "format": "PNG",
+    "size": [
+      1478,
+      1064
+    ],
+    "colorspace": "sRGB",
+    "sha256": "5b4eba345e187b2ff39b67f1fa328001b13ce041f70aaa4af701de89a07e7d8b",
+    "bytes": 1957944
+  },
+  "roadside-grate-steam": {
+    "route": "Codex CLI 0.172.0 native OpenAI image_gen using verified ChatGPT login",
+    "execution_exit": 0,
+    "reply": "Generated the three-view grate source sheet at [exec-859aeace-5b7c-46fe-8f17-f240ee9afe79.png](/home/rjroy/.codex/generated_images/01a22886-aad7-70d2-8f0d-93a12fdb93e8/exec-859aeace-5b7c-46fe-8f17-f240ee9afe79.png). No project files were changed.",
+    "references": [
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/.lore/local/dragon-side-road-playtests/review.jSyG2v/knock_before_opening-opening.png",
+        "sha256": "22afb76c07b1c601daca8a69d6502a70345e00db505d0eedfa17417591c3d1fb"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
+        "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/dragon-tactical/vent_plate_vacant.png",
+        "sha256": "7bcd02546f800b9a109f7f1445b81fa7bb4aae94234f015ab6444ef6a9e47126"
+      }
+    ],
+    "native": "/home/rjroy/.codex/generated_images/01a22886-aad7-70d2-8f0d-93a12fdb93e8/exec-859aeace-5b7c-46fe-8f17-f240ee9afe79.png",
+    "candidate": "candidates/roadside-grate-steam.png",
+    "status": "verified exact source for review",
+    "format": "PNG",
+    "size": [
+      1685,
+      933
+    ],
+    "colorspace": "sRGB",
+    "sha256": "3dde79184270be29bf75a3249725d2b0c7b366d3980086656d6e144ae2d6876b",
+    "bytes": 1386222
+  },
+  "scree-shelf-strip": {
+    "route": "Codex CLI 0.172.0 native OpenAI image_gen using verified ChatGPT login",
+    "execution_exit": 0,
+    "reply": "Generated the single PNG source sheet. It contains the shelf and two warning edge strokes.\n\n[View the PNG](/home/rjroy/.codex/generated_images/01a22887-3be0-7c50-8438-a1576658d478/exec-23c2cc4c-284b-4471-b688-70b00ce9cdbc.png)\n\nNo job ID or image model was exposed.",
+    "references": [
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/.lore/local/dragon-side-road-playtests/review.jSyG2v/scree_run-opening.png",
+        "sha256": "e2c9cce37b5a3bddc6cc8e867181d993bec81a9ebb705b184a05f2db22ed9dde"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
+        "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/dragon-tactical/entry_empty_mountain.png",
+        "sha256": "1ea1d866080677928a04e0232b0500aa131be5faa9ee03e04b5de4ba4d4fcec9"
+      }
+    ],
+    "native": "/home/rjroy/.codex/generated_images/01a22887-3be0-7c50-8438-a1576658d478/exec-23c2cc4c-284b-4471-b688-70b00ce9cdbc.png",
+    "candidate": "candidates/scree-shelf-strip.png",
+    "status": "verified exact source for review",
+    "format": "PNG",
+    "size": [
+      2172,
+      724
+    ],
+    "colorspace": "sRGB",
+    "sha256": "c12a1e3555ca3325834cef4e64214918f57ea78b8687b505992c49742d74d8ff",
+    "bytes": 1315319
+  },
+  "rockfall-drawings": {
+    "route": "Codex CLI 0.172.0 native OpenAI image_gen using verified ChatGPT login",
+    "execution_exit": 0,
+    "reply": "Generated the requested three-stage rockfall source sheet in one native ImageGen attempt. The PNG is at `/home/rjroy/.codex/generated_images/01a22887-4368-7012-8333-74b0e1f6da70/exec-76d28dac-e351-44e9-bf5c-1722ffd32f8f.png`. No job ID or model name was exposed.",
+    "references": [
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/.lore/local/dragon-side-road-playtests/review.jSyG2v/scree_run-opening.png",
+        "sha256": "e2c9cce37b5a3bddc6cc8e867181d993bec81a9ebb705b184a05f2db22ed9dde"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
+        "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/dragon-tactical/entry_empty_mountain.png",
+        "sha256": "1ea1d866080677928a04e0232b0500aa131be5faa9ee03e04b5de4ba4d4fcec9"
+      }
+    ],
+    "native": "/home/rjroy/.codex/generated_images/01a22887-4368-7012-8333-74b0e1f6da70/exec-76d28dac-e351-44e9-bf5c-1722ffd32f8f.png",
+    "candidate": "candidates/rockfall-drawings.png",
+    "status": "verified exact source for review",
+    "format": "PNG",
+    "size": [
+      1536,
+      1024
+    ],
+    "colorspace": "sRGB",
+    "sha256": "0ade4094ece13dfb9a0fdbe2d324592d902a7224b24f51b88eed733c65ae7d7a",
+    "bytes": 1279207
+  },
+  "enemy-order-mark": {
+    "route": "Codex CLI 0.172.0 native OpenAI image_gen using verified ChatGPT login",
+    "execution_exit": 0,
+    "reply": "Generated the single paired pursuit mark. The PNG is at [exec-80d3e61d-62f4-445c-b0de-0d2a946f8f12.png](/home/rjroy/.codex/generated_images/01a22887-483d-7e10-82d8-4f5dce7fe78a/exec-80d3e61d-62f4-445c-b0de-0d2a946f8f12.png). It remains in native staging; no project files were changed.",
+    "references": [
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/.lore/local/dragon-side-road-playtests/review.jSyG2v/make_an_example-opening.png",
+        "sha256": "6083e44518c8133a9582472231a3069ac486dbfd856c06a2ae7a56abcd426e50"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/boards/frontier_field.png",
+        "sha256": "eddc341a885ee3e3b4a0156f58096c37bf122c846d2ea7f83cc005eed63f29b7"
+      },
+      {
+        "path": "/home/rjroy/Projects/games/order-of-last-resort/games/company-of-unlikely-heroes/assets/dragon-tactical/entry_eviction.png",
+        "sha256": "582d8ee5be80b6fc801a8b54b171f22a71b6ba800ae6b26d6a3c3b63c65ad0be"
+      }
+    ],
+    "native": "/home/rjroy/.codex/generated_images/01a22887-483d-7e10-82d8-4f5dce7fe78a/exec-80d3e61d-62f4-445c-b0de-0d2a946f8f12.png",
+    "candidate": "candidates/enemy-order-mark.png",
+    "status": "verified exact source for review",
+    "format": "PNG",
+    "size": [
+      1254,
+      1254
+    ],
+    "colorspace": "sRGB",
+    "sha256": "c3c11aaf85042ba781f722f63d3adddf2f0d076ac9f1ea5594cb3b8275d67794",
+    "bytes": 1204842
+  }
+}

@@ -5,8 +5,8 @@ const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const CASES := [
 	["knight", "knight_rescue_line", "patient", "rescue_line"],
 	["wizard", "wizard_ring_sparks", "", "ring_sparks"],
-	["rogue", "rogue_tripwire", "", "tripwire"],
-	["necromancer", "necro_grave_bell", "", "grave_bell"],
+	["rogue", "rogue_tripwire", "enemy", "tripwire"],
+	["necromancer", "necro_grave_bell", "enemy", "grave_bell"],
 	["alchemist", "alchemist_etching_paste", "enemy", "etching_paste"],
 ]
 var board: Control
@@ -81,7 +81,7 @@ func _exercise(profile: Dictionary, example: Array, order_petition: String) -> v
 		await process_frame
 		return
 	var before := state.duplicate(true)
-	var plan: Dictionary = rules.preview(state, hero, ability, example[2]) \
+	var plan: Dictionary = rules.preview(state, hero, ability, example[2], true) \
 		if order_petition.is_empty() else rules.preview_round(state)
 	_check(scene.battle_snapshot() == before and board.action_playback_snapshot().is_empty(),
 		label + " preview is silent and uncommitted")

@@ -1,0 +1,50 @@
+{
+  "mission": "empty_mountain",
+  "title": "The Empty Mountain",
+  "status": "Candidate, not accepted or integrated",
+  "staged_utc": "2026-11-29T06:14:41.568527+00:00",
+  "route": "Codex native OpenAI image_gen with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_threads": [
+    "01a225ef-cca0-7233-8765-ebb45505e02a"
+  ],
+  "codex_final_report": "One native image generation attempt completed. The image is in native staging at:\n\n`/home/rjroy/.codex/generated_images/01a225ef-cca0-7233-8765-ebb45505e02a/exec-ae3cc6f2-d3c3-4dad-addc-6903cf14de16.png`\n\nThe image model was not exposed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/empty_mountain.jsonl",
+  "codex_stderr_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/empty_mountain.stderr",
+  "prompt": {
+    "relative_path": "provenance/empty_mountain.prompt.txt",
+    "sha256": "4a3b8b7b4c94e03c9acc8b7ad701a4c43b19a97f42f7593a25fc0e1234f6f8c3"
+  },
+  "references": [
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_ritual_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "d2a1bc37659f5c922082eb072b932993e669583cb30a277e305e7898b283fc04"
+    },
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_line_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "8acffdbcd389e8e75b64c81a160bc18de67e176f396cca4c82faafc57cda3807"
+    }
+  ],
+  "authored_story": {
+    "project_relative_path": "games/company-of-unlikely-heroes/content/expedition/stories.json",
+    "sha256": "ed4f03aff25513b1564691dbb696d9931822d1b0c95d33db1532df9c21a1c78f"
+  },
+  "verification_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225ef-cca0-7233-8765-ebb45505e02a/exec-ae3cc6f2-d3c3-4dad-addc-6903cf14de16.png",
+    "byte_identical_candidate": "native/empty_mountain.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 3209609,
+    "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4"
+  }
+}

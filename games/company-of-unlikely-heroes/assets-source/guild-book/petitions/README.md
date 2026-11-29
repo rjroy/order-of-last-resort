@@ -75,9 +75,14 @@ artifact identifiers and crop geometry. The `plate` paths in those records
 describe the original review staging tree; the corresponding approved files
 are now in the runtime directory above. `briefs/`, `batches.json`, the six
 reference boards, and `references.sha256` preserve generation provenance.
-The checksum file records the original reference paths, including the ignored
-staging paths, not paths needed by the game. Its first six hashes identify the
-reference boards now preserved alongside it.
+The checksum file uses repository-root-relative paths, not paths needed by the
+game. Its first six hashes identify reference boards originally staged in
+`.lore/local/petition-art-candidates-20261127/references/` and now preserved
+alongside the checksum file. Verify all nine references from the repository root:
+
+```sh
+sha256sum -c games/company-of-unlikely-heroes/assets-source/guild-book/petitions/approved-2026-11-27/references.sha256
+```
 
 The six four-up masters and the intact Shield Wall master were generated on
 2026-11-27 via Codex CLI 0.172.0 using native OpenAI `image_gen`; the image

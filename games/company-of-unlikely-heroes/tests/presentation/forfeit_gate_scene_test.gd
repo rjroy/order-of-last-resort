@@ -221,7 +221,7 @@ func _open_order_popup_accessibility() -> void:
 	for choice in rules.options(scene.battle_snapshot(), "knight"):
 		if choice.kind == "order" and choice.id == "order_guard":
 			guard = choice.label
-		elif choice.kind == "order" and choice.id == "order_advance":
+		elif choice.kind == "order" and choice.id == "order_knight_advance_move":
 			advance = choice.label
 	var advance_index := -1
 	for index in picker.item_count:
@@ -283,9 +283,9 @@ func _open_order_popup_accessibility() -> void:
 					await _key(KEY_DOWN)
 				if fresh_index >= 0 and reopened.get_focused_item() == fresh_index:
 					await _key(KEY_ENTER)
-					var expected_battle: Dictionary = rules.set_order(before, "knight", "order_advance")
-					var expected_queue: Dictionary = rules.set_order(queued, "knight", "order_advance")
-					_check(not reopened.visible and intents == [["knight", "order_advance"]]
+					var expected_battle: Dictionary = rules.set_order(before, "knight", "order_knight_advance_move")
+					var expected_queue: Dictionary = rules.set_order(queued, "knight", "order_knight_advance_move")
+					_check(not reopened.visible and intents == [["knight", "order_knight_advance_move"]]
 						and scene.battle_snapshot() == expected_battle
 						and scene.get("_planned_state") == expected_queue,
 						"Fresh Advance choice applies after Cancel without changing queued Pull")

@@ -13,10 +13,14 @@ const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const CastPlayback := preload("res://presentation/cast/cast_playback.gd")
 const FittedCastBindings := preload("res://presentation/cast/fitted_cast_bindings.gd")
 const BoardPainting := preload("res://presentation/battle/board_painting.gd")
+const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
+const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
 
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
 const FOOT := Vector2(49, 62)
+# The folded Ready contacts are centered 3.05 unscaled board units east of the atlas origin.
+const DRAGON_READY_CONTACT_X := 3.05
 const SHIELD_MARK_CENTER := Vector2(17, 27)
 const FOREGROUND_Z_INDEX := 2
 const REACTION_MS := 1450.0
@@ -63,9 +67,13 @@ const TILE_FACE := [
 var _cells: Dictionary = {}
 var _units: Array = []
 var _overlay: Dictionary = {}
+var _story_art: Dictionary = {}
+var _side_road_art: Dictionary = {}
+var _side_road_fall: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
 var _painting: BoardPainting.Plate
+var _painting_board_id := ""
 var _grid_visible := true
 var _grid_labels_visible := true
 var _nameplates_visible := true
@@ -182,6 +190,7 @@ func foreground_above_scenery() -> bool:
 
 ## The caller supplies a board ID only when launched from the built-in catalog.
 func set_painting(board_id: String) -> void:
+	_painting_board_id = board_id
 	_painting = BoardPainting.open(board_id) if not board_id.is_empty() else null
 	queue_redraw()
 
@@ -231,11 +240,15 @@ func set_pressure_gate_prop_installed(installed: bool) -> void:
 ## objective_zone (array of [x, y] pairs or Vector2i), obstacles (id, art_key, position, hp, max_hp,
 ## optional cells including position), forecast_obstacle_cells (array of Vector2i),
 ## pen_zone/cracked_bridge_cells (arrays of Vector2i), pressure_gate ({cell: Vector2i, open: bool}),
-## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool).
-func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}) -> void:
+## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool),
+## irrigation_water (bool, cool water cue for the reused orchard painting).
+func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}, story_art: Dictionary = {},
+		side_road_art: Dictionary = {}) -> void:
 	_cells = cells.duplicate()
 	_units = units.duplicate(true)
 	_overlay = overlay.duplicate(true)
+	_story_art = story_art.duplicate(true)
+	_side_road_art = side_road_art.duplicate(true)
 	var previous_units := _units_by_id.duplicate()
 	_units_by_id.clear()
 	_targets_by_id.clear()
@@ -244,6 +257,9 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {})
 		_targets_by_id[unit.id] = unit.cell
 	for obstacle: Dictionary in _overlay.get("obstacles", []):
 		_targets_by_id[obstacle.id] = obstacle.position
+	var door: Dictionary = _story_art.get("door", {})
+	if not door.is_empty():
+		_targets_by_id[door.id] = door.cell
 	for id in previous_units:
 		var previous: Dictionary = previous_units[id]
 		var current: Dictionary = _units_by_id.get(id, {})
@@ -293,14 +309,52 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {})
 	_layout()
 
 
+## These are the installed rows consumed by the tactical draw pass.
+func story_tactical_snapshot() -> Dictionary:
+	return {"props": _story_props().duplicate(true), "entries": _story_art.get("entries", []).duplicate(true),
+		"badges": _story_art.get("badges", []).duplicate(true),
+		"suppressed_markers": _story_art.get("suppressed_markers", []).duplicate()}
+
+
+## The same installed rows sampled by the floor and figure painters.
+func side_road_art_snapshot() -> Dictionary:
+	return {"props": _side_road_art.get("props", []).duplicate(true), "effects": _side_road_effects().duplicate(true)}
+
+
+func _side_road_effects() -> Array:
+	var effects: Array = _side_road_art.get("effects", [])
+	if _side_road_fall.is_empty():
+		return effects
+	return effects + SideRoadArt.rockfall_rows(_side_road_fall.positions, _presentation_ms - _side_road_fall.at)
+
+
+func _story_door_hp() -> int:
+	var door: Dictionary = _story_art.get("door", {})
+	return _committed_hp.get(door.get("id", ""), door.get("hp", -1))
+
+
+func _story_props() -> Array:
+	var props: Array = _story_art.get("props", [])
+	var door: Dictionary = _story_art.get("door", {})
+	if door.is_empty() or _story_door_hp() == door.hp:
+		return props
+	var visible := []
+	for prop: Dictionary in props:
+		var projected := DragonTacticalArt.door_at_hp(prop, _story_door_hp()) if prop.kind == "door" else prop
+		visible.append(prop if projected.is_empty() else projected)
+	return visible
+
+
 ## Capture just the rows whose committed effects need to outlive the old snapshot.
 ## Call on the opening board, before installing the already resolved board.
 func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> void:
+	var door: Dictionary = _story_art.get("door", {})
 	for cue: Dictionary in cues:
 		var use: Dictionary = cue.get("performance", {})
 		for effect: Dictionary in use.get("effects", []):
 			var id: String = effect.target_id
-			var unit: Dictionary = _units_by_id.get(id, {})
+			var physical_door: bool = id == door.get("id")
+			var unit: Dictionary = door if physical_door else _units_by_id.get(id, {})
 			match effect.kind:
 				"shield_wall_placed":
 					# Zero HP masks the resolved row until the placement beat. Retain
@@ -321,11 +375,13 @@ func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> vo
 						and use.get("source_ability_id") == "knight_push" \
 						and use.get("source_handler") == "push"
 					if not _hp_tracking.has(id) and (use.branch in ["converted", "boundary", "reaction"] \
-							or use.has("dose") or opening.get("cells", []).size() > 1 or knight_push_damage):
+							or use.has("dose") or physical_door or opening.get("cells", []).size() > 1 \
+							or knight_push_damage):
 						_hp_tracking[id] = true
 						if not opening.is_empty():
 							_committed_hp[id] = opening.hp
-							_tracked_opening_rows[id] = opening
+							if not physical_door:
+								_tracked_opening_rows[id] = opening
 				"status", "primary_improvement", "status_expired":
 					if effect.get("status_id") in TACTICAL_STATUSES and not _committed_statuses.has(id):
 						_committed_statuses[id] = unit.get("tactical_statuses", {}).duplicate()
@@ -394,19 +450,21 @@ func play_committed_actions(cues: Array) -> void:
 
 func clear_action_playback() -> void:
 	var obstacle_visuals := _obstacle_visuals()
+	var door_hp := _story_door_hp()
 	_playback.clear()
 	_clear_committed_projection()
 	_undead_transitions.clear()
 	_play_dead_corpses.clear()
 	_recipient_marks.clear()
 	_reaction_marks.clear()
+	_side_road_fall.clear()
 	committed_reactions_changed.emit()
 	_pull_facing.clear()
 	_pull_recovery_facing.clear()
 	_defeat_facing.clear()
 	_set_processing()
 	_figures.queue_redraw()
-	if obstacle_visuals != _obstacle_visuals():
+	if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp():
 		_queue_tactical_redraw()
 
 
@@ -435,7 +493,7 @@ func action_playback_pending() -> bool:
 
 func committed_visuals_pending() -> bool:
 	return _playback.pending() or not _recipient_marks.is_empty() \
-		or (_show_reaction_marks and not _reaction_marks.is_empty())
+		or (_show_reaction_marks and not _reaction_marks.is_empty()) or not _side_road_fall.is_empty()
 
 
 func action_playback_remaining_ms() -> float:
@@ -449,6 +507,8 @@ func committed_visuals_remaining_ms() -> float:
 	if _show_reaction_marks:
 		for mark in _reaction_marks:
 			remaining = maxf(remaining, float(mark.at) + REACTION_MS - _presentation_ms)
+	if not _side_road_fall.is_empty():
+		remaining = maxf(remaining, float(_side_road_fall.at) + SideRoadArt.FALL_DURATION_MS - _presentation_ms)
 	return remaining
 
 
@@ -511,9 +571,10 @@ func _process(delta: float) -> void:
 	var opening_ms := _presentation_ms
 	_presentation_ms += delta_ms
 	var reaction_redraw := not _reaction_marks.is_empty()
-	var redraw := _playback.pending() or not _recipient_marks.is_empty()
+	var redraw := _playback.pending() or not _recipient_marks.is_empty() or not _side_road_fall.is_empty()
 	if _playback.pending():
 		var obstacle_visuals := _obstacle_visuals()
+		var door_hp := _story_door_hp()
 		var beats: Array = _playback.advance(delta_ms)
 		var presentation := _playback.presentation_beats()
 		for beat: Dictionary in presentation:
@@ -529,7 +590,7 @@ func _process(delta: float) -> void:
 			for id in _play_dead_corpses.keys():
 				if _units_by_id.get(id, {}).get("label") != "Corpse":
 					_play_dead_corpses.erase(id)
-		if obstacle_visuals != _obstacle_visuals():
+		if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp():
 			_queue_tactical_redraw()
 		_sync_playback_geometry()
 		for entry in _playback.active():
@@ -545,6 +606,8 @@ func _process(delta: float) -> void:
 				break
 	_recipient_marks = _recipient_marks.filter(func(mark): return _presentation_ms - mark.at < CastPlayback.FEEDBACK_MS)
 	_reaction_marks = _reaction_marks.filter(func(mark): return _presentation_ms - mark.at < REACTION_MS)
+	if not _side_road_fall.is_empty() and _presentation_ms - _side_road_fall.at >= SideRoadArt.FALL_DURATION_MS:
+		_side_road_fall.clear()
 	if reaction_redraw:
 		committed_reactions_changed.emit()
 	_set_processing()
@@ -588,6 +651,8 @@ func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 		var cell: Variant = effect.get("cell")
 		var ink := ""
 		match effect.kind:
+			"side_road_rockfall":
+				_side_road_fall = {"positions": effect.positions, "at": at}
 			"shield_wall_placed", "collapse_fall":
 				if _hp_tracking.has(id):
 					_committed_hp[id] = effect.hp_after
@@ -866,10 +931,18 @@ func _draw_tactical() -> void:
 	var shore: Dictionary = _overlay.get("safe", {})
 	var gate: Dictionary = _overlay.get("pressure_gate", {})
 	var bridge_cracks: Array = _overlay.get("cracked_bridge_cells", [])
+	var channels: Dictionary = _story_art.get("channels", {})
+	var ford := _irrigation_ford() if painted else {}
+	if not ford.is_empty():
+		_at(_tile_origin(Vector2i(SideRoadArt.FORD.x, 0)))
+		SideRoadArt.draw_irrigation_ribbon(_ink_canvas, ford.state == "flooded")
+		SideRoadArt.draw_irrigation_ford(_ink_canvas, ford.texture, ford.state == "flooded", TILE)
 	for cell: Vector2i in cells:
 		_at(_tile_origin(cell))
 		if painted:
-			_draw_painted_tile(cell)
+			# The registered breach replaces the generic drop wash and corners.
+			if not channels.has(cell):
+				_draw_painted_tile(cell, not ford.is_empty() and cell.x == SideRoadArt.FORD.x)
 		else:
 			_draw_tile(cell)
 		if cell in bridge_cracks:
@@ -884,6 +957,8 @@ func _draw_tactical() -> void:
 			_draw_exit()
 		if gate.get("cell") == cell and not _pressure_gate_prop_installed:
 			_draw_pressure_gate(gate.open)
+	_draw_story_props()
+	_draw_side_road_floor(not ford.is_empty())
 	if painted and _grid_visible:
 		for cell: Vector2i in cells:
 			_at(_tile_origin(cell))
@@ -891,6 +966,9 @@ func _draw_tactical() -> void:
 	_at(Vector2.ZERO)
 	for path in _overlay.get("paths", []):
 		_draw_path(path)
+	var escort: Array = _overlay.get("forecast_escort_cells", [])
+	if escort.size() == 2:
+		_draw_dragon_span(_tile_origin(escort[0]), escort[1] - escort[0], true)
 	for value in cells:
 		var cell: Vector2i = value
 		_at(_tile_origin(cell))
@@ -915,17 +993,111 @@ func _draw_tactical() -> void:
 	if not _cells.is_empty() and _grid_labels_visible:
 		_at(Vector2.ZERO)
 		_draw_coordinates()
+	_draw_story_badges()
 
 
-func _draw_painted_tile(cell: Vector2i) -> void:
+func _draw_story_props() -> void:
+	if _story_art.is_empty():
+		return
+	_at(Vector2.ZERO)
+	for entry: Dictionary in _story_art.entries:
+		var origin := _tile_origin(entry.cell)
+		_ink_canvas.draw_texture_rect(entry.texture, Rect2(origin, TILE), false)
+	for prop: Dictionary in _story_props():
+		var first := _tile_origin(prop.cells.front())
+		var last := _tile_origin(prop.cells.back())
+		# Textures fill one tile, or both roost tiles as one registered rect.
+		var area := Rect2(first.min(last), (last - first).abs() + TILE)
+		_ink_canvas.draw_texture_rect(prop.texture, area, false)
+		if prop.kind == "vent_plate" and prop.state == "pressed":
+			DragonTacticalArt.draw_pressed_rim(_ink_canvas, area.get_center())
+
+
+func _draw_side_road_floor(ford_composited: bool) -> void:
+	for row: Dictionary in _side_road_art.get("props", []):
+		if not ford_composited or row.kind != "ford":
+			_draw_side_road_tile(row)
+	for row: Dictionary in _side_road_art.get("effects", []):
+		if row.kind in ["steam", "warning"]:
+			_draw_side_road_tile(row)
+
+
+func _draw_side_road_tile(row: Dictionary) -> void:
+	_at(_tile_origin(row.cell))
+	if row.kind == "steam" and row.texture_path.get_file() == "roadside_steam.png":
+		# Grow only the imminent plume about its mouth; leave the grate and early breath alone.
+		var mouth := Vector2(49, 48)
+		var stretch := Vector2(1.20, 1.25)
+		var plume := Rect2(mouth - mouth * stretch, TILE * stretch)
+		var shadow := Rect2(plume.position + Vector2(1.4, 1.6), plume.size)
+		_ink_canvas.draw_texture_rect(row.texture, shadow, false, Color(0.21, 0.22, 0.25, 0.58))
+		_ink_canvas.draw_texture_rect(row.texture, plume, false)
+		_ink_canvas.draw_texture_rect(row.texture, plume, false, Color(1, 1, 1, 0.56))
+		return
+	_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
+
+
+func _draw_story_badges() -> void:
+	for badge: Dictionary in _story_art.get("badges", []):
+		var cell: Vector2i = badge.cell
+		# Leave the tile, cast, focus brackets and labels clear: the tabs
+		# occupy the existing top/bottom gutters near their entry corners.
+		var x := 4.0 if badge.direction.x > 0 else TILE.x - 4.0
+		var y := -22.0 if cell.y == _bounds.position.y else TILE.y + 22.0
+		_at(_tile_origin(cell))
+		DragonTacticalArt.draw_wave_badge(_ink_canvas, badge, Vector2(x, y))
+
+
+func _irrigation_ford() -> Dictionary:
+	if _painting_board_id != SideRoadArt.IRRIGATION_BOARD or not _overlay.get("irrigation_water", false) \
+			or _bounds.size != Vector2i(7, 5):
+		return {}
+	for y: int in [0, 1, 3, 4]:
+		if _cells.get(Vector2i(SideRoadArt.FORD.x, y)) != ("bridge" if y == 4 else "water"):
+			return {}
+	var condition: String
+	match _cells.get(SideRoadArt.FORD):
+		"stone":
+			condition = "dry"
+		"water":
+			condition = "flooded"
+		_:
+			return {}
+	for row: Dictionary in _side_road_art.get("props", []):
+		if row.get("kind") == "ford" and row.get("cell") == SideRoadArt.FORD and row.get("state") == condition \
+				and row.get("texture_path") == SideRoadArt.ART_DIR + "ford_" + condition + ".png" \
+				and row.get("texture") is Texture2D and row.texture.get_size() == Vector2(288, 240):
+			return row
+	return {}
+
+
+func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
 	match str(_cells[cell]):
 		"bridge":
 			_draw_deck(cell)
 		"broken", "water":
-			_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), GAP_WASH)
+			if not in_irrigation_ribbon:
+				if _cells[cell] == "water" and _overlay.get("irrigation_water", false):
+					_draw_irrigation_water(cell)
+				else:
+					_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), GAP_WASH)
 			# Mark the drop even where the painted rock or shoreline wanders into the cell.
 			_line([Vector2(6, 19), Vector2(6, 6), Vector2(19, 6)], GAP_TICKS, 1.55)
 			_line([TILE - Vector2(6, 19), TILE - Vector2(6, 6), TILE - Vector2(19, 6)], GAP_TICKS, 1.55)
+
+
+func _draw_irrigation_water(cell: Vector2i) -> void:
+	_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), Color("#2d6075", 0.87))
+	_ink_canvas.draw_rect(Rect2(0, 0, 5, TILE.y), Color("#173e4c", 0.42))
+	_ink_canvas.draw_rect(Rect2(TILE.x - 5, 0, 5, TILE.y), Color("#173e4c", 0.42))
+	var drift := 6.0 if cell.y % 2 == 0 else -6.0
+	var ripple := Color("#b8dedb", 0.70)
+	_line([Vector2(24 + drift, 22), Vector2(38 + drift, 20), Vector2(52 + drift, 22),
+		Vector2(66 + drift, 21)], ripple, 1.4)
+	_line([Vector2(40 - drift, 40), Vector2(53 - drift, 39), Vector2(66 - drift, 41),
+		Vector2(78 - drift, 39)], Color(ripple, 0.47), 1.2)
+	_line([Vector2(16 + drift, 57), Vector2(30 + drift, 55), Vector2(44 + drift, 57),
+		Vector2(56 + drift, 56)], ripple, 1.4)
 
 
 func _draw_painted_grid(cell: Vector2i) -> void:
@@ -1235,15 +1407,26 @@ func _draw_figures() -> void:
 	var actions: Dictionary = frame.actions
 	var marked_units := occupants.filter(func(unit: Dictionary) -> bool:
 		return _cells.has(unit.cell) and not unit.get("transient", false) and not unit.get("visual_defeat", false))
+	for unit in marked_units:
+		var footprint: Array = unit.get("dragon_footprint", [])
+		if not footprint.is_empty() and int(unit.get("hp", 0)) > 0:
+			_draw_dragon_span(_visual_foot(unit) - FOOT, footprint[0], false)
 	for unit in occupants:
 		if _cells.has(unit.cell):
 			_draw_unit_shadow(unit)
 	# Paint every nameplate before any figure so neighboring models can cover the text.
 	for unit in marked_units:
 		_draw_unit_nameplate(unit)
+	var door: Dictionary = _story_art.get("door", {})
+	if not door.is_empty():
+		_draw_unit_nameplate(door)
 	for unit in occupants:
 		if _cells.has(unit.cell):
 			_draw_unit(unit, actions.get(unit.id))
+	var road_effects := _side_road_effects()
+	for row: Dictionary in road_effects:
+		if row.kind == "rockfall":
+			_draw_side_road_tile(row)
 	for entry in active:
 		_draw_committed_feedback(entry)
 	for mark in _recipient_marks:
@@ -1259,6 +1442,17 @@ func _draw_figures() -> void:
 			_draw_health(unit, down and (action == null or (not _is_dose_gesture(action) \
 				and not _ordinary_hit_gesture(unit, action))))
 		_draw_unit_marker(unit)
+	for row: Dictionary in road_effects:
+		if row.kind == "hunt_mark":
+			for unit: Dictionary in marked_units:
+				if unit.id == row.unit_id:
+					_draw_hunt_mark(unit, row)
+					break
+	if not door.is_empty():
+		_at(_tile_origin(door.cell))
+		var projected := _project_committed_row(door)
+		_draw_health(projected, false)
+		_draw_unit_marker(projected)
 	# Loose equipment is a tile marker, even when a unit occupies that tile.
 	for cell in _overlay.get("forecast_shields", []):
 		if _cells.has(cell):
@@ -1271,6 +1465,32 @@ func _draw_figures() -> void:
 			if _capture_actual_draw:
 				_actual_draw.shields.append(cell)
 	_ink_canvas = self
+
+
+func _draw_hunt_mark(unit: Dictionary, row: Dictionary) -> void:
+	if int(unit.get("hp", 0)) <= 0:
+		return
+	var screen_scale := maxf(_map_scale * get_global_transform_with_canvas().get_scale().x, 0.001)
+	var inset := Vector2(4, 4)
+	var paper_padding := Vector2(2.5, 1.5)
+	var width := minf(maxf(27.0, 32.0 / screen_scale),
+		TILE.x - 2.0 * (inset.x + paper_padding.x))
+	var texture_size: Vector2 = row.texture.get_size()
+	var extent := texture_size * (width / texture_size.x)
+	var half := extent * 0.5 + paper_padding
+	var origin := _tile_origin(unit.cell)
+	var shoulder := _visual_foot(unit) + Vector2(-40, -32)
+	var minimum := origin + inset + half
+	# Use only the left tile's edge strip, never the board's outside margin.
+	if unit.cell.x > _bounds.position.x:
+		minimum.x = origin.x + half.x - minf(10.0 / screen_scale, TILE.x * 0.18)
+	_at(shoulder.clamp(minimum, origin + TILE - inset - half))
+	# A thin scrap of light paper separates the native tips from the ochre field.
+	_piece([Vector2(-half.x + 2, -half.y), Vector2(half.x - 1, -half.y),
+		Vector2(half.x, -half.y + 2), Vector2(half.x - 1, half.y),
+		Vector2(-half.x + 1, half.y), Vector2(-half.x, half.y - 2)],
+		Color("#f7e7c5"), Color("#3c2b20", 0.92), 1.0)
+	_ink_canvas.draw_texture_rect(row.texture, Rect2(-extent * 0.5, extent), false)
 
 
 func _presentation_shields() -> Array:
@@ -1594,8 +1814,16 @@ func _unit_foot(cell: Vector2i) -> Vector2:
 	return _tile_origin(cell) + FOOT
 
 
+func _draw_dragon_span(head_origin: Vector2, rear_offset: Vector2i, forecast: bool) -> void:
+	_at(head_origin + Vector2(rear_offset) * TILE)
+	var span := Rect2(Vector2(9, 72 if forecast else 54), Vector2(2 * TILE.x - 18, 5 if forecast else 15))
+	if not forecast:
+		_ink_canvas.draw_rect(span, Color(INK, 0.58))
+	_ink_canvas.draw_rect(span, Color(AMBER, 0.65 if forecast else 0.9), false, 1.7)
+
+
 func _draw_unit_shadow(unit: Dictionary) -> void:
-	_at(_visual_foot(unit))
+	_at(_cast_foot(unit, _visual_foot(unit)))
 	_wash(Vector2(-29, -1), Vector2(59, 9), Color("#24312a", 0.27))
 	_wash(Vector2(-22, 0), Vector2(48, 5), Color("#222824", 0.40))
 	if bool(unit.get("guarded", false)):
@@ -1607,7 +1835,7 @@ func _draw_unit(unit: Dictionary, action: CastPlayback.Entry) -> void:
 	var prone := _figure_prone(unit)
 	var foot := _visual_foot(unit)
 	var facing := _unit_facing(unit)
-	if _draw_cast(unit, foot, facing, prone, action):
+	if _draw_cast(unit, _cast_foot(unit, foot), facing, prone, action):
 		return
 	if prone:
 		_at(foot + Vector2(-28 * facing, -13), 1.43 * facing, Vector2(facing * 0.80, 0.80))
@@ -1646,6 +1874,13 @@ func _visual_foot(unit: Dictionary) -> Vector2:
 	if source is Vector2i and destination is Vector2i:
 		foot = _unit_foot(source).lerp(_unit_foot(destination), _playback.movement_fraction(id))
 	return foot
+
+
+static func _cast_foot(unit: Dictionary, head_foot: Vector2) -> Vector2:
+	var footprint: Array = unit.get("dragon_footprint", [])
+	if unit.get("cast_key") != "dragon_retiree" or footprint.is_empty():
+		return head_foot # The aerial finale has no grounded footprint.
+	return head_foot + Vector2(footprint[0]) * TILE * 0.5 - Vector2(DRAGON_READY_CONTACT_X, 0)
 
 
 static func _figure_prone(unit: Dictionary) -> bool:
@@ -1743,7 +1978,8 @@ func _draw_cast(unit: Dictionary, foot: Vector2, facing: float, prone: bool, act
 		time_ms = INF
 		turned_down = false
 		facing = _pull_facing[unit.id]
-	elif held != null and not bool(unit.get("pre_defeat", false)):
+	elif held != null and not bool(unit.get("pre_defeat", false)) \
+			and not _playback.has_pending_clip(str(unit.id), str(unit.cast_hold)):
 		key = unit.cast_hold
 		time_ms = _ready_ms if held.loop else INF
 		turned_down = false

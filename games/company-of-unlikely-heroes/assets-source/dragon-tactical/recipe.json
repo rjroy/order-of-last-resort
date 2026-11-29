@@ -1,0 +1,99 @@
+{
+  "logical_tile_px": [96, 80],
+  "density": 3,
+  "matte": {"clear_distance": 8, "solid_distance": 38},
+  "sources": {
+    "cave-door": "c206129cd9d68fa486bd8c20039357c021b136f8e753a41aede34541e1ccc795",
+    "dragon-roost": "b61838d10d4a23afd4b9da3398aaf9d0a446363deaa95b1981b3688328a7d7c3",
+    "entry-empty-mountain": "6e706dadbd14e4eb6872908d14d8b3db9cb3b5e2b72ac066fd35c63e4a7b56c3",
+    "entry-eviction": "9e6412ac70c2505f96d675682b77fbbef99965f254413f665b3d0557a5527b94",
+    "entry-last-flight": "430556cc0671ce34cebf81e0ed77cadee6c90a1c94efbfb89de8f7f7c9d621b9",
+    "entry-retirement": "d567b69d6abf4b116759b95959471d6c174b76e1863eb3c2f12bc124750b5fee",
+    "irrigation-cover": "770830b9d0d420ce6e4c54b784cbf855d92d2f0c7427239d89d5d827e6eaa377",
+    "vent-plate": "addb0dc7419ecb336c9e41dcf668d94f6697c388e2f6ae36044f16f4f0713325",
+    "warning-bell": "c62c9ce90bb3b0c0141d86250ea1c65501a1f5bacd268a09a73b3910f57f9d96"
+  },
+  "art": [
+    {
+      "source": "cave-door",
+      "cells": {"unreasonable_eviction": ["A3"]},
+      "mask": {"draw": "polygon 101,170 115,151 152,125 200,105 238,99 274,100 319,115 350,136 374,166 390,211 385,279 377,373 385,423 344,443 261,444 178,444 117,431 106,408 104,349 105,267", "feather": 5},
+      "size": [184, 180], "offset": [52, 35],
+      "frames": [
+        {"id": "cave_door_intact", "crop": [37, 280, 480, 470]},
+        {"id": "cave_door_damaged", "crop": [526, 280, 480, 470]},
+        {"id": "cave_door_broken", "crop": [1014, 280, 480, 470]}
+      ]
+    },
+    {
+      "source": "irrigation-cover",
+      "cells": {"modest_retirement": ["C2", "C4"]},
+      "mask": {"draw": "polygon 141,66 455,66 493,365 473,381 96,381", "feather": 4},
+      "size": [204, 128], "offset": [42, 60],
+      "frames": [
+        {"id": "irrigation_intact", "crop": [105, 280, 624, 506]},
+        {"id": "irrigation_breached", "crop": [812, 280, 624, 506]}
+      ]
+    },
+    {
+      "source": "dragon-roost",
+      "cells": {"modest_retirement": ["E3", "F3"]},
+      "span": 2,
+      "size": [473, 190], "offset": [51, 30],
+      "frames": [{"id": "dragon_roost", "crop": [40, 190, 1442, 646]}]
+    },
+    {
+      "source": "warning-bell",
+      "cells": {"empty_mountain": ["F3"]},
+      "size": [132, 116], "offset": [10, 27],
+      "frames": [{
+        "id": "warning_bell",
+        "crop": [217, 274, 797, 700],
+        "paper_aperture_seeds": [[283, 223], [394, 207], [438, 211]]
+      }]
+    },
+    {
+      "source": "vent-plate",
+      "cells": {"one_last_flight": ["C2", "D3", "C4"]},
+      "mask": {"draw": "ellipse 389,238 254,162 0,360", "feather": 5},
+      "size": [206, 130], "offset": [41, 93],
+      "frames": [
+        {"id": "vent_plate_vacant", "crop": [82, 265, 779, 495]},
+        {"id": "vent_plate_pressed", "crop": [899, 265, 779, 495]}
+      ]
+    },
+    {
+      "source": "entry-eviction",
+      "cells": {"unreasonable_eviction": ["G1", "G5"]},
+      "decor": true,
+      "size": [100, 45], "offset": [104, 141],
+      "rotation_deg": -50, "chroma": 0.76, "opacity": 0.88,
+      "frames": [{"id": "entry_eviction", "crop": [247, 157, 841, 944]}]
+    },
+    {
+      "source": "entry-retirement",
+      "cells": {"modest_retirement": ["G1"]},
+      "decor": true,
+      "size": [103, 43], "offset": [92, 141],
+      "chroma": 0.81, "opacity": 0.87,
+      "frames": [{"id": "entry_retirement", "crop": [57, 314, 1138, 683]}]
+    },
+    {
+      "source": "entry-empty-mountain",
+      "cells": {"empty_mountain": ["G1"]},
+      "decor": true,
+      "size": [96, 43], "offset": [100, 139],
+      "chroma": 0.76, "opacity": 0.76,
+      "frames": [{"id": "entry_empty_mountain", "crop": [178, 315, 898, 638]}]
+    },
+    {
+      "source": "entry-last-flight",
+      "cells": {"one_last_flight": ["A1", "A5", "G1", "G5"]},
+      "decor": true,
+      "size": [94, 61], "offset": [97, 121],
+      "chroma": 0.75, "opacity": 0.82,
+      "frames": [{"id": "entry_last_flight", "crop": [123, 169, 977, 850]}]
+    }
+  ],
+  "state_aliases": {"irrigation_pending": "irrigation_intact"}
+}

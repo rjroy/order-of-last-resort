@@ -8,10 +8,13 @@ const Catalog = preload("res://content/catalog.gd")
 const Sprites = preload("res://presentation/cast/cast_sprites.gd")
 const Cues = preload("res://presentation/cast/cast_cues.gd")
 const ROUTE := [
-	["healer", "move", "0,3"], [], ["knight", "move", "2,1"],
-	["knight", "knight_push", "crate"], ["wizard", "move", "1,1"],
-	# Blast originally aimed at the Knight; his aura redirects it to the Harpooner.
-	["wizard", "wizard_pull", "harpooner"], [], ["wizard", "wizard_blast", "knight"], []
+	["healer", "move", "0,3"], ["healer", "move", "1,3"], ["healer", "move", "2,3"],
+	["knight", "move", "1,2"], ["knight", "knight_push", "civilian"],
+	["knight", "move", "2,2"], ["wizard", "move", "1,1"],
+	["wizard", "wizard_blast", "harpooner"], ["knight", "knight_push", "civilian"],
+	["knight", "move", "3,2"], ["knight", "knight_push", "civilian"],
+	["knight", "move", "4,2"], ["knight", "move", "4,1"],
+	["knight", "move", "5,1"], ["knight", "move", "6,1"]
 ]
 
 var scene: Node

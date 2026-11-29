@@ -1,7 +1,20 @@
 {
   "actor": "frontier_sheep",
   "case": {
-    "automatic_rounds": 6,
+    "rounds": [
+      {
+        "command": {
+          "actor": "knight",
+          "ability": "move",
+          "target": "1,1"
+        }
+      },
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
     "cast_key": "frontier_sheep",
     "minimum_opening": 3,
     "triggers": [

@@ -15,7 +15,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	scene = load("res://main.tscn").instantiate()
-	scene.configure_launch(PackedStringArray(["--mission=harpoon_squad"]))
+	# Keep Hookhand active for both forecasted pulls.
+	scene.configure_launch(PackedStringArray(["--mission=harpoon_squad", "--loadout=bard:order=order_hold"]))
 	root.add_child(scene)
 	await process_frame
 	await process_frame

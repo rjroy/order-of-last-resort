@@ -4,8 +4,21 @@ extends SceneTree
 ## Use a new empty directory. This uses the real main scene and stock rules.
 
 const Rules = preload("res://rules/rules.gd")
-const Catalog = preload("res://content/catalog.gd")
 const SIZE := Vector2i(1280, 820)
+# Open the south lane so Marta can support the Ferryman. Pull the Knight into
+# position as Guard reflects a ranged shot, then push the Ferryman forward to
+# draw a close thrust. Pull the Harpooner off the crossing and finish him with
+# a push into the bank and a standing Blast, then escort the Ferryman to safety.
+const RESCUE_ROUTE := [
+	["healer", "move", "0,3"], ["healer", "move", "1,3"], ["wizard", "wizard_pull", "near_north"],
+	["healer", "move", "2,3"], ["wizard", "move", "1,2"], ["wizard", "wizard_pull", "knight"],
+	["knight", "knight_push", "civilian"], ["wizard", "wizard_pull", "harpooner"],
+	["knight", "knight_push", "harpooner"], ["knight", "move", "2,2"],
+	["knight", "knight_push", "civilian"], ["knight", "move", "3,2"],
+	["knight", "knight_push", "civilian"], ["knight", "move", "4,2"],
+	["knight", "knight_push", "civilian"],
+]
+const CONTACT_FRAMES := {"close_thrust": 8, "ranged_cast": 11, "pursue": 9, "hit": 4, "defeat": 12}
 
 var scene: Node
 var viewport: SubViewport
@@ -52,145 +65,129 @@ func _run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	scene = load("res://main.tscn").instantiate()
-	scene.configure_launch(PackedStringArray(["--storybook", "--mission=goblin_mob"]))
+	scene.configure_launch(PackedStringArray(["--mission=company_rescue"]))
 	scene.configure_profile_path(output.path_join("unused-profile.json"))
 	viewport.add_child(scene)
 	await process_frame
 	await process_frame
-	await _route("close", [
-		["knight", "move", "2,1"], ["wizard", "move", "1,1"],
-		["wizard", "wizard_pull", "harpooner"], ["knight", "knight_push", "harpooner"]])
-	await _route("pursue", [
-		["knight", "move", "2,1"], ["knight", "knight_push", "crate"]])
-	await _route("ranged", [
-		["wizard", "move", "0,0"], ["wizard", "move", "1,0"],
-		["wizard", "wizard_pull", "harpooner"], ["knight", "knight_push", "harpooner"],
-		["knight", "knight_push", "harpooner"], ["knight", "knight_push", "harpooner"]])
-	for fact in ["move", "close", "ranged", "hit", "defeat"]:
+	await _rescue()
+	for fact in ["move", "close", "ranged", "reflected ranged", "hit", "defeat"]:
 		_check(facts.has(fact), "Stock rules route resolves " + fact)
-	for clip in ["pursue", "close_thrust", "ranged_cast", "hit", "defeat"]:
-		_check(seen.has(clip), "Stock committed routes exercise " + clip)
+	for clip in CONTACT_FRAMES:
+		_check(seen.has(clip), "Stock committed route displays " + clip)
 	_check(not FileAccess.file_exists(output.path_join("unused-profile.json")), "No profile was written")
 	_finish("")
 
 
-func _route(label: String, commands: Array) -> void:
-	var opening: Dictionary = Rules.open_mission(Catalog.read_default(), "company_rescue",
-		["knight", "healer", "wizard"])
-	scene.set("_opening_state", opening.duplicate(true))
-	scene.call("_show_battle", opening)
-	await process_frame
+func _rescue() -> void:
 	var board := scene.find_child("BridgeBoard", true, false)
 	if board == null:
 		_check(false, "Stock rescue battle did not open")
 		return
 	var figure: Dictionary = board.get("_units_by_id").get("harpooner", {})
 	_check(figure.get("cast_key") == "harpooner", "Runtime Harpooner uses authored art")
-	await _check_ready_is_not_placeholder(board, label)
-	await _capture(label + "-00-ready.png")
+	await _check_ready_is_not_placeholder(board)
+	await _capture("rescue-00-ready.png")
 	var driver = load("res://tests/support/storybook_driver.gd").new(self, scene)
-	for round_number in range(1, commands.size() + 1):
-		if scene.current_screen() != "battle":
-			_check(false, label + " ended before the route was complete")
-			break
+	for round_number in range(1, RESCUE_ROUTE.size() + 1):
 		var before: Dictionary = scene.battle_snapshot()
-		var command: Array = commands[round_number - 1]
+		if before.get("outcome") != "ongoing":
+			_check(false, "Stock rescue ended before round %d" % round_number)
+			return
+		var command: Array = RESCUE_ROUTE[round_number - 1]
 		if not await driver.command(command[0], command[1], command[2]):
-			_check(false, "%s round %d command unavailable: %s" % [label, round_number, driver.error])
-			break
+			_check(false, "Rescue round %d command unavailable: %s" % [round_number, driver.error])
+			return
 		var plan: Dictionary = scene.get("_plan").duplicate(true)
 		_check(plan.get("valid", false), "Round %d has a valid forecast" % round_number)
 		if not plan.get("valid", false):
-			break
-		var expected := _observe_rules(label, round_number, before, plan)
+			return
+		var expected := _observe_rules(round_number, before, plan)
+		_check(scene.battle_snapshot() == before, "Forecast leaves the battle uncommitted")
 		_check(board.call("action_playback_snapshot").is_empty(), "Forecast does not play clips")
 		var button := scene.find_child("Commit", true, false) as BaseButton
 		if button == null or button.disabled:
 			_check(false, "Round %d can be committed" % round_number)
-			break
+			return
 		button.pressed.emit()
-		_check(scene.battle_snapshot() == plan.get("result"), "Commit matches the stock forecast")
-		await process_frame
-		if scene.current_screen() != "battle":
-			var overlay := scene.find_child("TerminalCastReplay", true, false)
-			if overlay != null:
-				for child in overlay.find_children("*", "", true, false):
-					if child.has_method("action_playback_snapshot"):
-						board = child
-						break
-		var cues: Array = board.call("action_playback_snapshot")
 		board.set_process(false)
-		for clip in expected:
-			_check(cues.any(func(cue): return cue.get("unit_id") == "harpooner" \
-				and cue.get("cast_key") == "harpooner" and cue.get("clip") == clip),
-				"%s round %d committed %s plays its own cue" % [label, round_number, clip])
-		for cue: Dictionary in cues:
-			if cue.get("unit_id") != "harpooner":
-				continue
-			var clip := str(cue.get("clip", ""))
-			seen[clip] = true
-			_check(cue.get("cast_key") == "harpooner", "Cue belongs to the authored Harpooner")
-			if clip in ["close_thrust", "ranged_cast"]:
-				var source: Variant = cue.get("source_cell")
-				var target: Variant = cue.get("target_cell")
-				_check(source is Vector2i and target is Vector2i, clip + " records real action geometry")
-				if source is Vector2i and target is Vector2i:
-					var distance: int = absi(source.x - target.x) + absi(source.y - target.y)
-					_check(distance == (1 if clip == "close_thrust" else 2),
-						clip + " matches actual target distance")
-					if expected.has(clip):
-						_check(target == expected[clip], clip + " aims at the actual attack target")
-					if clip == "ranged_cast" and plan.events.any(func(event): return event.get("type") == "reflect" \
-							and event.get("ability_id") == "enemy_harpoon"):
-						_check(cue.get("recipients", []).any(func(recipient):
-							return recipient.get("kind") == "guard" and recipient.get("cell") == target),
-							"Reflected harpoon marks the ward at projectile impact")
-				_check(plan.events.any(func(event):
-					return event.get("resolved_action", {}).get("unit_id") == "harpooner" \
-						and event.get("resolved_action", {}).get("ability_id") == "enemy_harpoon"),
-					clip + " comes from a committed stock harpoon attack")
-			# Seek through the real queued timeline to the matching action;
-			# sample the authored contact/release rather than its first frame.
-			var playback = board.get("_playback")
-			var entry = null
-			for candidate in playback.active():
-				if candidate.cue == cue:
-					entry = candidate
-					break
-			if entry == null:
-				# Actions of the same actor are sequential.
-				var entries: Array = playback.get("_entries")
-				for candidate in entries:
-					if candidate.cue == cue:
-						board.call("_process", maxf(0.0, -candidate.elapsed_ms) / 1000.0 + 0.001)
-						entry = candidate
-						break
-			if entry != null:
-				var frames := {"close_thrust": 8, "ranged_cast": 11, "pursue": 9, "hit": 4, "defeat": 12}
-				var frame: int = frames.get(clip, -1)
-				if frame >= 0:
-					var at_ms: float = entry.clip.time_at_source_frame(frame)
-					board.call("_process", maxf(0.0, at_ms - entry.elapsed_ms) / 1000.0 + 0.001)
-					if clip == "ranged_cast":
-						_check(entry.gift != null, "Ranged release has a detached projectile")
-				board.set_process(false)
-				await _capture("%s-%02d-%s.png" % [label, round_number, clip])
-				if clip == "ranged_cast" and entry.gift != null:
-					board.call("_process", 0.15)
-					board.set_process(false)
-					_check(entry.gift_from is Vector2 and entry.gift_to is Vector2
-						and entry.flight_progress() > 0.0 and entry.flight_progress() < 1.0,
-						"Released harpoon flies from the actor toward the actual target")
-					await _capture("%s-%02d-flight.png" % [label, round_number])
+		var committed: Dictionary = scene.battle_snapshot()
+		if plan.result.outcome != "ongoing":
+			_check(Rules.new().is_committed_terminal(committed), "Terminal forecast is sealed on commit")
+			committed.erase("_terminal_commit")
+		_check(committed == plan.result, "Round %d commit matches the stock forecast" % round_number)
+		_check(scene.get("_last_events") == plan.events, "Commit plays the forecast's ordered rule events")
+		_check(committed != before, "Committed round advances the battle")
+		await _check_playback(board, round_number, expected, plan.events)
 		# Advance the actual board timeline to completion without sleeping, then
 		# inspect the next forecast and capture its returned-to-rest state.
 		board.call("_process", 30.0)
 		board.set_process(false)
 		_check((board.call("action_playback_snapshot") as Array).is_empty(), "Committed playback finishes")
-		await _capture("%s-%02d-rest.png" % [label, round_number])
-		if scene.current_screen() != "battle":
-			break
-		_check(scene.battle_snapshot() != before, "Committed round advances the battle")
+		await _capture("rescue-%02d-rest.png" % round_number)
+	_check(scene.battle_snapshot().get("outcome") == "victory", "Stock rescue reaches an authored victory")
+
+
+func _check_playback(board: Node, round_number: int, expected: Dictionary, events: Array) -> void:
+	var cues: Array = board.call("action_playback_snapshot").filter(
+		func(cue): return cue.get("unit_id") == "harpooner")
+	for clip in expected:
+		_check(cues.any(func(cue): return cue.get("cast_key") == "harpooner" and cue.get("clip") == clip),
+			"Rescue round %d committed %s plays its own cue" % [round_number, clip])
+	for cue: Dictionary in cues:
+		var clip := str(cue.get("clip", ""))
+		_check(cue.get("cast_key") == "harpooner", "Cue belongs to the authored Harpooner")
+		if clip in ["close_thrust", "ranged_cast"]:
+			_check_attack_cue(cue, expected, events)
+		if not CONTACT_FRAMES.has(clip):
+			continue
+		var entries: Array = board.get("_playback").get("_entries").filter(
+			func(entry): return entry.cue == cue)
+		_check(entries.size() == 1, "Rescue round %d schedules %s" % [round_number, clip])
+		if entries.size() != 1:
+			continue
+		# Seek through the actual queue to the authored contact/release frame.
+		var entry = entries[0]
+		var at_ms: float = entry.clip.time_at_source_frame(CONTACT_FRAMES[clip])
+		board.call("_process", maxf(0.0, at_ms - entry.elapsed_ms) / 1000.0 + 0.001)
+		board.set_process(false)
+		_check(entry.elapsed_ms >= at_ms and entry.elapsed_ms < entry.duration_ms,
+			"Rescue round %d samples %s during its active clip" % [round_number, clip])
+		seen[clip] = true
+		await _capture("rescue-%02d-%s.png" % [round_number, clip])
+		if clip == "ranged_cast":
+			_check(entry.gift != null, "Ranged release has a detached projectile")
+			if entry.gift == null:
+				continue
+			board.call("_process", 0.15)
+			board.set_process(false)
+			_check(entry.gift_from is Vector2 and entry.gift_to is Vector2
+				and entry.flight_progress() > 0.0 and entry.flight_progress() < 1.0,
+				"Released harpoon flies from the actor toward the actual target")
+			await _capture("rescue-%02d-flight.png" % round_number)
+
+
+func _check_attack_cue(cue: Dictionary, expected: Dictionary, events: Array) -> void:
+	var clip: String = cue.clip
+	var source: Variant = cue.get("source_cell")
+	var target: Variant = cue.get("target_cell")
+	_check(source is Vector2i and target is Vector2i, clip + " records real action geometry")
+	if source is Vector2i and target is Vector2i:
+		var distance: int = absi(source.x - target.x) + absi(source.y - target.y)
+		_check(distance == (1 if clip == "close_thrust" else 2), clip + " matches actual target distance")
+		_check(target == expected.get(clip), clip + " aims at the actual attack target")
+	var reflected := false
+	var attacked := false
+	for event: Dictionary in events:
+		var action: Dictionary = event.get("resolved_action", {})
+		if action.get("unit_id") == "harpooner" and action.get("ability_id") == "enemy_harpoon":
+			attacked = true
+			reflected = event.type == "reflect"
+	_check(attacked, clip + " comes from a committed stock harpoon attack")
+	if clip == "ranged_cast" and reflected:
+		_check(cue.get("recipients", []).any(func(recipient):
+			return recipient.get("kind") == "guard" and recipient.get("cell") == target),
+			"Reflected harpoon marks the ward at projectile impact")
 
 
 func _capture(name: String) -> void:
@@ -200,7 +197,7 @@ func _capture(name: String) -> void:
 		"Saved " + name)
 
 
-func _check_ready_is_not_placeholder(board: Node, label: String) -> void:
+func _check_ready_is_not_placeholder(board: Node) -> void:
 	board.set_process(false)
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -212,14 +209,14 @@ func _check_ready_is_not_placeholder(board: Node, label: String) -> void:
 	for unit: Dictionary in fallback:
 		if unit.get("id") == "harpooner":
 			unit.erase("cast_key")
-	_check(fallback.size() == units.size(), label + ": comparison preserves all board occupants")
+	_check(fallback.size() == units.size(), "Ready comparison preserves all board occupants")
 	for index in units.size():
 		if units[index].get("id") != "harpooner":
-			_check(fallback[index] == units[index], label + ": comparison preserves other actors and geometry")
+			_check(fallback[index] == units[index], "Ready comparison preserves other actors and geometry")
 		else:
 			var restored: Dictionary = fallback[index].duplicate(true)
 			restored["cast_key"] = units[index].get("cast_key")
-			_check(restored == units[index], label + ": only the Harpooner's cast binding changes")
+			_check(restored == units[index], "Only the Harpooner's cast binding changes")
 	board.call("set_render_state", cells, fallback, overlay)
 	board.set_process(false)
 	await process_frame
@@ -231,12 +228,12 @@ func _check_ready_is_not_placeholder(board: Node, label: String) -> void:
 			var delta := authored.get_pixel(x, y) - placeholder.get_pixel(x, y)
 			if maxf(absf(delta.r), maxf(absf(delta.g), absf(delta.b))) > 4.0 / 255.0:
 				changed += 1
-	_check(changed > 100, label + ": authored ready visibly differs from the fallback figure")
+	_check(changed > 100, "Authored ready visibly differs from the fallback figure")
 	board.call("set_render_state", cells, units, overlay)
 	board.set_process(false)
 
 
-func _observe_rules(label: String, round_number: int, before: Dictionary, plan: Dictionary) -> Dictionary:
+func _observe_rules(round_number: int, before: Dictionary, plan: Dictionary) -> Dictionary:
 	var positions := {}
 	var expected := {}
 	for entity in before.units + before.obstacles:
@@ -256,9 +253,11 @@ func _observe_rules(label: String, round_number: int, before: Dictionary, plan: 
 					if distance in [1, 2]:
 						var kind := "close" if distance == 1 else "ranged"
 						facts[kind] = true
+						if distance == 2 and event.type == "reflect":
+							facts["reflected ranged"] = true
 						expected["close_thrust" if distance == 1 else "ranged_cast"] = destination
-						print("%s round %d: stock %s attack %s -> %s at distance %d" % [
-							label, round_number, kind, source, destination, distance])
+						print("Rescue round %d: stock %s attack %s -> %s at distance %d" % [
+							round_number, kind, source, destination, distance])
 		if event.get("type") == "damage" and event.get("target_id") == "harpooner" and event.get("amount", 0) > 0:
 			var hp := -1
 			for unit in plan.result.units:
@@ -267,7 +266,7 @@ func _observe_rules(label: String, round_number: int, before: Dictionary, plan: 
 			var kind := "defeat" if hp <= 0 else "hit"
 			facts[kind] = true
 			expected[kind] = positions.get("harpooner")
-			print("%s round %d: stock %s, resulting HP %d" % [label, round_number, kind, hp])
+			print("Rescue round %d: stock %s, resulting HP %d" % [round_number, kind, hp])
 		match event.type:
 			"move":
 				positions[event.unit_id] = event.position

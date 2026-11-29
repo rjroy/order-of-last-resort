@@ -24,13 +24,13 @@ func _initialize() -> void:
 	_attack(hit, "enemy_harpoon", "civilian", "flinch")
 	var lethal := _state("harpooner", 2)
 	_attack(lethal, "enemy_harpoon", "civilian", "down")
-	var knockdown := _state("wizard", 10)
+	var knockdown := _state("wizard", 10, true)
 	var plan: Dictionary = rules.preview(knockdown, "attacker", "wizard_blast")
-	_check(plan.get("valid", false), "Real Wizard Blast resolves")
+	_check(plan.get("valid", false), "Fixture knockdown attack resolves")
 	if plan.get("valid", false):
 		_check(plan.events.any(func(event): return event.get("type") == "damage" \
 			and event.get("target_id") == "civilian" and event.get("status_id") == "knockdown"),
-			"Blast actually knocks down the living Ferryman")
+			"Fixture attack actually knocks down the living Ferryman")
 		_check(_has(Cues.build(knockdown, plan.result, plan.events), "down"), "Knockdown plays down")
 		var recovery: Dictionary = rules.preview_round(plan.result)
 		_check(recovery.get("valid", false), "Following real round resolves")
@@ -62,8 +62,10 @@ func _initialize() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
-func _state(attacker: String, hp: int) -> Dictionary:
+func _state(attacker: String, hp: int, knockdown_attack := false) -> Dictionary:
 	var defs: Dictionary = Fixtures.add_fixed_escort(Catalog.read_default())
+	if knockdown_attack:
+		defs.abilities.wizard_blast.params["status"] = "knockdown"
 	var state: Dictionary = rules.new_game(defs, "test_escort")
 	state.width = 12
 	state.height = 12
@@ -157,7 +159,7 @@ func _test_blocked_move() -> void:
 
 
 func _test_zero_damage_knockdown() -> void:
-	var state := _state("alchemist", 1)
+	var state := _state("alchemist", 1, true)
 	state.units[1].max_hp = 1
 	state.units.append({"id": "wizard", "character_id": "wizard", "position": Vector2i(4, 4),
 		"hp": 10, "max_hp": 10, "statuses": {}})

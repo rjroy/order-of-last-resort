@@ -15,7 +15,16 @@
     ],
     "variants": {
       "bonk": {
-        "automatic_rounds": 5,
+        "rounds": [
+          {
+            "command": {
+              "actor": "knight",
+              "ability": "move",
+              "target": "2,1"
+            }
+          },
+          {}
+        ],
         "triggers": [
           {
             "ability": "rival_bonk",

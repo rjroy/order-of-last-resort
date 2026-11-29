@@ -159,10 +159,12 @@ godot --path games/company-of-unlikely-heroes -- --mission=empty_mountain
 godot --path games/company-of-unlikely-heroes -- --mission=one_last_flight
 ```
 
-These use placeholder figures and chapter-specific painted boards. Read the mission brief,
+These use chapter-specific painted boards and animated sprites for the slayer,
+valley raider, retired dragon and vent creature. Read the mission brief,
 objective line and Forecast for the door, dragon, channels, bell and vent
-plates. Standalone battles do not advance the story. The battle art is still
-provisional; no dragon cinematic is included.
+plates. The dragon's final descent plays on the battle board after a victory
+in One Last Flight; it is not a combatant in that mission. Standalone battles
+do not advance the story.
 
 In **Unwelcome Guest**, get the troll outside the marked village square alive. If it dies or your party falls, you lose. There is no deadline. The troll follows the nearest living party hero one tile each time it acts, stopping when adjacent. Your heroes' damaging standing orders remain active, so check and change them as needed. In particular, a carried Bad Bard **Healing Sonnet** can damage or kill the troll even after it crosses the square's edge if the song happens later that round. Read the forecast before committing to see the troll's intended step and any pulls or follow-up actions.
 

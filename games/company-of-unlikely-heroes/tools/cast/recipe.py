@@ -1,5 +1,6 @@
 """Native name resolution and optional single-actor staging recipes."""
 import json
+import math
 import re
 from pathlib import Path
 
@@ -34,6 +35,20 @@ def capture_config(master):
     if len(anchor) != 2 or any(type(n) is not int or not 0 <= n < size for n in anchor):
         raise ValueError("capture_anchor must contain two pixel coordinates within the canvas")
     return size, list(anchor)
+
+
+def capture_yaw(master):
+    yaw = master.get("capture_yaw_deg", 0)
+    if type(yaw) not in (int, float) or not -360 <= yaw <= 360:
+        raise ValueError("capture_yaw_deg must be a number from -360 to 360")
+    return math.radians(yaw)
+
+
+def atlas_limit(master):
+    limit = master.get("atlas_limit")
+    if "atlas_limit" in master and (type(limit) is not int or limit <= 0 or limit % 16):
+        raise ValueError("atlas_limit must be a positive multiple of 16")
+    return limit
 
 
 def release_prop_hidden(visible_frames, clip, frame):

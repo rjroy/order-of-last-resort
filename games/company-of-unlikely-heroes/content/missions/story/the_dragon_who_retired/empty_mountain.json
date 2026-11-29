@@ -21,8 +21,24 @@
     "dragon_empty_mountain": {
       "board": "dragon_empty_mountain_board",
       "party_slots": [[1, 2], [0, 1], [0, 3]],
-      "placements": [{"id": "vent_guard", "character": "goblin", "at": [3, 2]}],
+      "placements": [{"id": "vent_guard", "character": "mountain_vent_creature", "at": [3, 2]}],
       "reinforcements": {"interval": 3, "start_round": 3, "placements": ["vent_guard"], "entries": {"vent_guard": [6, 0]}}
+    }
+  },
+  "characters": {
+    "mountain_vent_creature": {
+      "class": "enemy", "label": "Mountain Vent Creature", "art_key": "goblin", "art_variant": "default", "max_hp": 2,
+      "abilities": ["move", "goblin_jab"], "behavior": "goblin_mob_pursuit",
+      "surround_as": "goblin",
+      "cast_key": "mountain_vent_creature", "cast_art_key": "goblin", "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {
+          "move": {"handler": "move", "clip": "move"},
+          "goblin_jab": {"handler": "attack", "clip": "strike", "impact_frame": 12}
+        },
+        "events": {"reserve_arrival": "emergence"},
+        "hit": "hit", "defeat": "defeat"
+      }
     }
   },
   "boards": {

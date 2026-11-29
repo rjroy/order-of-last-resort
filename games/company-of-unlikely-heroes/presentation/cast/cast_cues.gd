@@ -44,6 +44,11 @@ const CLIPS := {
 }
 const STRIKES := ["bonk", "blast", "push", "shield_throw", "offer_flower", "healing_sonnet", "wave", "hammer_time"]
 const GUILD_HEROES := ["knight", "healer", "wizard", "bard", "rogue", "necromancer", "alchemist", "blacksmith"]
+const LAST_FLIGHT_CENTER_PLATE := Vector2i(3, 2)
+const LAST_FLIGHT_PREFERRED_LANDING := Vector2i(5, 2)
+# At board scale the descent sweeps about 250 × 192 px around its foot point.
+# Keep the neighboring columns, two rows above, and one below clear of figures.
+const LAST_FLIGHT_CLEARANCE := Rect2i(-1, -2, 3, 4)
 
 
 static func cast_key_for(state: Dictionary, unit: Dictionary, profile := {}) -> String:
@@ -152,6 +157,8 @@ static func held_clip_for(state: Dictionary, owner: Dictionary, presentation: Di
 	if objective.get("handler") == "wagon" and objective.get("subject") == owner.get("id") \
 			and int(owner.get("hp", 1)) <= 0:
 		return holds.get("wagon_wreck", "")
+	if _at_dragon_roost(state, owner.get("id", ""), owner.get("position"), int(owner.get("hp", 0))):
+		return holds.get("dragon_roost", "")
 	return ""
 
 
@@ -312,7 +319,8 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 			moved.merge(position_changes, true)
 			var event_cues := _ordinary_events(after, event, action, actors, positions,
 				health, position_changes, cue)
-			if include_silent and (not action.is_empty() or event.has("objective_movement")):
+			var dragon_step: bool = not event_cues.is_empty() and event_cues[0].get("ordinary_role") == "dragon_advance"
+			if dragon_step or (include_silent and (not action.is_empty() or event.has("objective_movement"))):
 				var motion_owner := cue
 				if motion_owner.is_empty() and not event_cues.is_empty():
 					motion_owner = event_cues[0]
@@ -658,7 +666,60 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 			if cue.get("cast_key") == "alchemist" and not cue.get("pull_recoil_happened", false):
 				cue["clip"] = "pull_upright"
 			cue.erase("pull_recoil_happened")
+	if before.get("outcome") == "ongoing" and events.back().get("type") == "victory":
+		var descent := _last_flight_descent(after)
+		if not descent.is_empty():
+			cues.append(descent)
 	return cues
+
+
+static func _last_flight_descent(state: Dictionary) -> Dictionary:
+	var objective: Dictionary = state.get("objective", {})
+	var plates: Array = objective.get("circles", [])
+	if state.get("mission_id") != "one_last_flight" or state.get("board_id") != "dragon_last_flight_board" \
+			or state.get("outcome") != "victory" or objective.get("handler") != "ritual" \
+			or LAST_FLIGHT_CENTER_PLATE not in plates:
+		return {}
+	var key := cast_key_for(state, {"character_id": "dragon_retiree"})
+	if key != "dragon_retiree":
+		return {}
+	var landing: Variant = _last_flight_landing(state, plates)
+	if landing == null:
+		return {} # Keep the victory even if the board has no room for the art.
+	return {"unit_id": "@last_flight_descent", "cast_key": key, "clip": "descent", "impact_frame": 56,
+		"ordinary_presentation": true, "ordinary_role": "dragon_descent", "after_round": true,
+		"source_cell": landing, "actor_cell": landing,
+		"target_id": "", "recipients": []}
+
+
+static func _last_flight_landing(state: Dictionary, plates: Array) -> Variant:
+	var protected_cells: Array[Vector2i] = []
+	protected_cells.assign(plates)
+	for entity: Dictionary in state.units + state.obstacles:
+		if Board.alive(entity):
+			protected_cells.append_array(Board.occupied_cells(entity))
+	var board_bounds := Rect2i(0, 0, state.width, state.height)
+	var best: Variant = null
+	var best_coverage := -1
+	var best_distance := 0
+	for y in state.height:
+		for x in state.width:
+			var cell := Vector2i(x, y)
+			var screen := Rect2i(cell + LAST_FLIGHT_CLEARANCE.position, LAST_FLIGHT_CLEARANCE.size)
+			if not Board.passable(state, cell) or protected_cells.any(
+					func(at: Vector2i) -> bool: return screen.has_point(at)):
+				continue
+			if cell == LAST_FLIGHT_PREFERRED_LANDING:
+				return cell
+			# Keep more of the silhouette over the board, then stay near F3.
+			# With equal scores, the first cell in reading order wins.
+			var coverage := board_bounds.intersection(screen).get_area()
+			var distance := Board.distance(cell, LAST_FLIGHT_PREFERRED_LANDING)
+			if coverage > best_coverage or (coverage == best_coverage and distance < best_distance):
+				best = cell
+				best_coverage = coverage
+				best_distance = distance
+	return best
 
 
 static func guild_hero_key(state: Dictionary, unit: Dictionary) -> String:
@@ -806,9 +867,14 @@ static func _ordinary_events(state: Dictionary, event: Dictionary, action: Dicti
 					_recipient(cue, target, positions.get(target), feedback)
 				result.append(cue)
 		"reserve_arrival":
-			if objective.get("handler") == "survive" and not positions.has(owner):
-				var cue := _event_cue(state, actors.get(owner, {}), kind, event.get("position"))
+			var arrival: Dictionary = actors.get(owner, {})
+			var vent: bool = arrival.get("character_id") == "mountain_vent_creature" \
+				and state.get("mission_id") in ["empty_mountain", "one_last_flight"]
+			if not positions.has(owner) and (vent or objective.get("handler") == "survive"):
+				var cue := _event_cue(state, arrival, kind, event.get("position"))
 				if not cue.is_empty():
+					if vent:
+						cue["reveal_at_start"] = true
 					result.append(cue)
 		"victory":
 			var at: Variant = positions.get(target)
@@ -820,12 +886,22 @@ static func _ordinary_events(state: Dictionary, event: Dictionary, action: Dicti
 				if not cue.is_empty():
 					cue["after_movement"] = true
 					result.append(cue)
+			var subject: String = objective.get("subject", "")
+			if _at_dragon_roost(state, subject, positions.get(subject), int(health.get(subject, 0))):
+				var cue := _event_cue(state, actors.get(subject, {}), "dragon_roost", positions[subject])
+				if not cue.is_empty():
+					cue["after_movement"] = true
+					cue["wait_for_actor_landing"] = true
+					result.append(cue)
 		"move":
 			var movement: String = event.get("objective_movement", "")
 			if shifts.has(owner):
 				if action.is_empty() and (_is_wagon(objective, owner, movement, "wagon_advance") \
 						or (movement == "sheep_flee" and _is_sheep(objective, owner))):
 					_append_motion(result, state, actors, positions, owner, movement, shifts[owner])
+				elif action.is_empty() and objective.get("handler") == "dragon_escort" \
+						and objective.get("subject") == owner:
+					_append_motion(result, state, actors, positions, owner, "dragon_advance", shifts[owner])
 				elif action_cue.is_empty() and event.get("tactical_retreat", false) \
 						and action.get("unit_id") == owner:
 					_append_motion(result, state, actors, positions, owner, "tactical_retreat", shifts[owner])
@@ -866,6 +942,12 @@ static func _sheep_in_pen(objective: Dictionary, id: String, position: Variant) 
 
 static func _is_wagon(objective: Dictionary, owner: String, movement: String, expected: String) -> bool:
 	return objective.get("handler") == "wagon" and objective.get("subject") == owner and movement == expected
+
+
+static func _at_dragon_roost(state: Dictionary, id: String, cell: Variant, hp: int) -> bool:
+	var objective: Dictionary = state.get("objective", {})
+	return hp > 0 and state.get("outcome") == "victory" and objective.get("handler") == "dragon_escort" \
+		and objective.get("subject") == id and objective.get("destination") == cell
 
 
 static func _start_cue(state: Dictionary, actor: Dictionary, action: Dictionary) -> Dictionary:

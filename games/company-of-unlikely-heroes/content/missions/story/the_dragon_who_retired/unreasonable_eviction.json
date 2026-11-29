@@ -40,11 +40,27 @@
     },
     "dragon_slayer": {
       "class": "enemy", "label": "Slayer", "art_key": "enemy", "max_hp": 5,
-      "abilities": ["slayer_move", "dragon_subject_strike"], "behavior": "slayer_subject_hunt"
+      "abilities": ["slayer_move", "dragon_subject_strike"], "behavior": "slayer_subject_hunt",
+      "cast_key": "dragon_slayer", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {
+          "slayer_move": {"handler": "move", "clip": "move"},
+          "dragon_subject_strike": {"handler": "attack", "clip": "strike", "impact_frame": 15}
+        },
+        "hit": "hit", "defeat": "defeat"
+      }
     },
     "dragon_valley_raider": {
       "class": "enemy", "label": "Valley Raider", "art_key": "enemy", "max_hp": 5,
-      "abilities": ["move", "dragon_subject_strike"], "behavior": "dragon_subject_hunt"
+      "abilities": ["move", "dragon_subject_strike"], "behavior": "dragon_subject_hunt",
+      "cast_key": "dragon_valley_raider", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {
+          "move": {"handler": "move", "clip": "move"},
+          "dragon_subject_strike": {"handler": "attack", "clip": "strike", "impact_frame": 9}
+        },
+        "hit": "hit", "defeat": "defeat"
+      }
     }
   },
   "abilities": {

@@ -38,7 +38,13 @@
   "characters": {
     "dragon_retiree": {
       "class": "civilian", "label": "Retired Dragon", "art_key": "ferryman", "max_hp": 12,
-      "behavior": "hold"
+      "behavior": "hold",
+      "cast_key": "dragon_retiree", "cast_art_key": "ferryman", "cast_team": "civilian",
+      "cast_presentation": {
+        "events": {"dragon_advance": {"clip": "move", "impact_frame": 46}, "dragon_roost": "roost"},
+        "holds": {"dragon_roost": "roost"},
+        "hit": "hit", "defeat": "defeat"
+      }
     }
   }
 }

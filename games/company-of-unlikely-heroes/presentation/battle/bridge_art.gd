@@ -1743,7 +1743,8 @@ func _draw_cast(unit: Dictionary, foot: Vector2, facing: float, prone: bool, act
 		time_ms = INF
 		turned_down = false
 		facing = _pull_facing[unit.id]
-	elif held != null and not bool(unit.get("pre_defeat", false)):
+	elif held != null and not bool(unit.get("pre_defeat", false)) \
+			and not _playback.has_pending_clip(str(unit.id), str(unit.cast_hold)):
 		key = unit.cast_hold
 		time_ms = _ready_ms if held.loop else INF
 		turned_down = false

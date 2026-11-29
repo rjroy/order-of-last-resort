@@ -108,9 +108,12 @@ static func _surround_bonus(state: Dictionary, actor: Dictionary, target: Dictio
 		spec: Dictionary, events: Array) -> int:
 	var team := Board.team(state, actor)
 	for ally in state.units:
-		if ally.id == actor.id or ally.id == target.id or ally.character_id != spec.character \
-				or not Board.alive(ally) or Board.team(state, ally) != team \
+		if ally.id == actor.id or ally.id == target.id or not Board.alive(ally) \
 				or Board.distance(ally.position, target.position) != 1:
+			continue
+		var character: Dictionary = state.catalog.defs.characters.get(ally.character_id, {})
+		if (ally.character_id != spec.character and character.get("surround_as") != spec.character) \
+				or Board.team(state, ally) != team:
 			continue
 		var damage: int = spec.damage
 		Board.authored_event(state, events, "surround", "surround_bonus",

@@ -16,7 +16,9 @@ HERE = Path(__file__).resolve().parent
 RECIPE = HERE / "cast"
 GAME = HERE.parent
 sys.path.insert(0, str(RECIPE))
-from recipe import SUPPLEMENTS, capture_config, load_registered, load_supplements, manifest_supplements
+from recipe import (
+    SUPPLEMENTS, atlas_limit, capture_config, load_registered, load_supplements, manifest_supplements,
+)
 from takes import RELEASES, TAKES
 SIZE = 320
 PADDING = 3
@@ -42,6 +44,37 @@ def crop(data, box, size=SIZE):
     return b"".join(data[(i * size + x) * 4 : (i * size + r) * 4] for i in range(y, b))
 
 
+def shelf_layout(tiles, limit=None):
+    """Preserve the legacy shelves unless an explicit dimension cap needs wider ones."""
+    # Stable ties keep draw order within each fixed-size crop.
+    ordered = sorted(tiles, key=lambda k: (-k[1], -k[0]))
+    width = max(
+        max(k[0] for k in ordered),
+        math.ceil(math.sqrt(sum(w * h for w, h, _ in ordered)) / 16) * 16,
+    )
+
+    def arrange(width):
+        positions = {}
+        left = top = height = 0
+        for key in ordered:
+            w, h, _ = key
+            if left + w > width:
+                left, top, height = 0, top + height, 0
+            positions[key] = [left, top, w, h]
+            left += w
+            height = max(height, h)
+        return width, height + top, positions
+
+    layout = arrange(width)
+    if limit is None or max(layout[:2]) <= limit:
+        return layout
+    candidates = (arrange(w) for w in range(math.ceil(width / 16) * 16, limit + 1, 16))
+    best = min((p for p in candidates if p[1] <= limit), key=lambda p: p[0] * p[1], default=None)
+    if best is None:
+        raise ValueError(f"no tall-first shelf layout fits within {limit} px")
+    return best
+
+
 def pack(role, work, dest, master):
     size, _ = capture_config(master)
     clips = json.loads((work / f"{role}.json").read_text())
@@ -54,7 +87,6 @@ def pack(role, work, dest, master):
         raise ValueError(f"{role}: capture dimensions do not match recipe")
     boxes = {f: alpha_bounds(buf, size) for f, buf in pixels.items()}
     tiles = {}
-    positions = {}
     to_place = []
     for name, clip in clips.items():
         # Same registration for each drawing in a take, independent of pose extent.
@@ -86,22 +118,7 @@ def pack(role, work, dest, master):
             if key not in tiles:
                 tiles[key] = buf
             to_place.append((frame, key))
-    # Shelf pack sorted tall first; translucent edges have their own clear gutters.
-    width = max(
-        max(k[0] for k in tiles),
-        math.ceil(math.sqrt(sum(w * h for w, h, _ in tiles)) / 16) * 16,
-    )
-    left = top = height = 0
-    for key in sorted(tiles, key=lambda k: (-k[1], -k[0])):
-        w, h, _ = key
-        if left + w > width:
-            left = 0
-            top += height
-            height = 0
-        positions[key] = [left, top, w, h]
-        left += w
-        height = max(height, h)
-    height += top
+    width, height, positions = shelf_layout(tiles, atlas_limit(master))
     atlas = bytearray(width * height * 4)
     for key, buf in tiles.items():
         x, y, w, h = positions[key]

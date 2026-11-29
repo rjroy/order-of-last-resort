@@ -8,11 +8,32 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bake_cast import alpha_bounds, append_shelves, crop, encode_atlas, pack, pack_role
+from bake_cast import alpha_bounds, append_shelves, crop, encode_atlas, pack, pack_role, shelf_layout
+from recipe import atlas_limit, capture_yaw
 from verify_cast import verify_sources, verify_stock_pixels
 
 
 class AlphaBounds(unittest.TestCase):
+    def test_dimension_cap_only_repacks_overflow(self):
+        tall = [(16, 33, i) for i in range(4)]
+        stock = shelf_layout(tall)
+        self.assertEqual(stock[:2], (48, 66))
+        self.assertEqual(shelf_layout(tall, 80), stock)
+        width, height, places = shelf_layout(tall, 64)
+        self.assertEqual((width, height), (64, 33))
+        self.assertEqual(list(places.values()), [[i * 16, 0, 16, 33] for i in range(4)])
+        with self.assertRaisesRegex(ValueError, "fits within 48"):
+            shelf_layout(tall, 48)
+
+    def test_capture_yaw_and_atlas_limit_are_opt_in(self):
+        self.assertEqual(capture_yaw({}), 0)
+        self.assertAlmostEqual(capture_yaw({"capture_yaw_deg": -90}), -1.5707963267948966)
+        with self.assertRaisesRegex(ValueError, "capture_yaw_deg"):
+            capture_yaw({"capture_yaw_deg": float("nan")})
+        self.assertIsNone(atlas_limit({}))
+        with self.assertRaisesRegex(ValueError, "atlas_limit"):
+            atlas_limit({"atlas_limit": 63})
+
     def test_ordered_shelf_preserves_first_shelf_and_registered_seam(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)

@@ -20,8 +20,8 @@
       "board": "dragon_last_flight_board",
       "party_slots": [[0, 1], [0, 2], [0, 3]],
       "placements": [
-        {"id": "flight_north", "character": "goblin", "at": [5, 1]},
-        {"id": "flight_south", "character": "goblin", "at": [5, 3]}
+        {"id": "flight_north", "character": "mountain_vent_creature", "at": [5, 1]},
+        {"id": "flight_south", "character": "mountain_vent_creature", "at": [5, 3]}
       ],
       "reinforcements": {
         "interval": 2, "start_round": 3, "placements": ["flight_north", "flight_south"],

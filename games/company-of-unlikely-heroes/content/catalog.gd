@@ -60,8 +60,9 @@ const CAST_ACTION_HANDLERS := ["move", "attack", "hook", "push", "blast", "enemy
 const CAST_EVENTS := ["recover", "adjacent_guard", "adjacent_damage_bonus", "ally_death_guard",
 	"retaliate", "swapped", "displaced", "reserve_arrival", "tactical_retreat",
 	"sheep_flee", "sheep_entry", "wagon_advance", "wagon_stall", "leave_zone",
-	"death_heal", "borrowed_armor", "health_damage_bonus", "windup_strike", "corpse_bell_raised"]
-const CAST_HOLDS := ["sheep_penned", "wagon_wreck"]
+	"death_heal", "borrowed_armor", "health_damage_bonus", "windup_strike", "corpse_bell_raised",
+	"dragon_advance", "dragon_roost"]
+const CAST_HOLDS := ["sheep_penned", "wagon_wreck", "dragon_roost"]
 const CAST_BONUS_STATS := {"attack": "damage", "move": "movement"}
 const STATUS_EXPIRY := {"reflect": "actor_turn_start", "skip_action": "consume_action",
 	"retarget": "actor_turn_end", "misdirect": "consume_attack", "stop_move": "actor_turn_end",
@@ -1056,6 +1057,8 @@ class Validator:
 		_text(character.get("label"), path + ".label")
 		if character.has("epithet"):
 			_text(character.get("epithet"), path + ".epithet")
+		if character.has("surround_as"):
+			_ref(character.surround_as, "characters", path + ".surround_as")
 		if _ref(character.get("class"), "classes", path + ".class"):
 			var profile := _effective_profile(character)
 			_check_profile(profile, path)

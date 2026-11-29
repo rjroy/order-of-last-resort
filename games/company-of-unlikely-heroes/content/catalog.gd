@@ -654,6 +654,10 @@ class Validator:
 			_boolean(params.prefer_wounded_self, param_path + "prefer_wounded_self")
 			if handler not in ["heal", "padding"] or kind != "automatic":
 				_error(param_path + "prefer_wounded_self", "requires automatic heal targeting")
+		if params.has("prefer_wounded_civilians"):
+			_boolean(params.prefer_wounded_civilians, param_path + "prefer_wounded_civilians")
+			if handler != "heal" or kind != "automatic":
+				_error(param_path + "prefer_wounded_civilians", "requires automatic heal targeting")
 		match handler:
 			"move":
 				pass

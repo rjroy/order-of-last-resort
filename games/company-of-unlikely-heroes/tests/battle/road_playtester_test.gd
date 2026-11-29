@@ -28,6 +28,10 @@ func _initialize() -> void:
 				_test_staged_opening()
 				_test_late_enemy()
 				_test_destination_scorecard()
+				_test_road_suites_exclude_objective_policy()
+				_test_gate_objective_first()
+				_test_ritual_partial_assignment()
+				_test_gate_runner_beyond_closed_gate()
 	if failures.is_empty():
 		print("PASS: deterministic road playtester contract")
 	else:
@@ -343,7 +347,7 @@ func _test_destination_scorecard() -> void:
 	for id in destinations:
 		for roster in [["knight", "healer", "wizard"], ["knight", "alchemist", "bard"]]:
 			for wounded in [false, true]:
-				for policy in (["wizard_first", "forecast_first"] if "wizard" in roster else ["forecast_first"]):
+				for policy in (["wizard_first", "forecast_first", "objective_first"] if "wizard" in roster else ["forecast_first", "objective_first"]):
 					expected[JSON.stringify([id, roster, wounded, policy])] = true
 	var scene: Node = load("res://main.gd").new()
 	scene.set("_definitions", defs)
@@ -386,3 +390,144 @@ func _test_destination_scorecard() -> void:
 			"destination: bounded run reports an outcome or round limit for " + key)
 	scene.free()
 	_check(expected.is_empty(), "destination: missing descriptor cases: " + str(expected.keys()))
+
+
+func _test_road_suites_exclude_objective_policy() -> void:
+	var directory := "user://road-policy-contract-%s" % str(Time.get_ticks_usec())
+	if DirAccess.make_dir_absolute(ProjectSettings.globalize_path(directory)) != OK:
+		failures.append("road policies: cannot create isolated report directory")
+		return
+	for suite in ["pilot", "catalog"]:
+		var path: String = directory.path_join(suite + ".json")
+		var output: Array = []
+		var code := OS.execute(OS.get_executable_path(), PackedStringArray([
+			"--headless", "--path", ProjectSettings.globalize_path("res://"),
+			"--script", "res://tools/road_balance/road_balance_cli.gd", "--",
+			"--suite=" + suite, "--round-limit=1",
+			"--report=" + ProjectSettings.globalize_path(path)]), output, true)
+		var report: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if code == 0 else null
+		if not report is Dictionary or not report.get("cases") is Array or report.cases.is_empty():
+			failures.append(suite + ": expected a nonempty road report: " + str(output))
+		else:
+			for case in report.cases:
+				_check(case.get("policy") in ["wizard_first", "forecast_first"],
+					suite + ": road suites must retain only the existing policies")
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(directory))
+
+
+func _test_gate_objective_first() -> void:
+	# Put the Knight next to the empty plate. Enemies remain beyond the closed
+	# gate, so stepping onto the plate is objective progress, not combat pursuit.
+	var defs: Dictionary = load("res://content/catalog.gd").read_default()
+	var scene: Node = load("res://main.gd").new()
+	scene.set("_definitions", defs)
+	scene.set("_uses_builtin_catalog", true)
+	var setup: Dictionary = scene.call("_standalone_setup", "wrong_side_of_the_door",
+		["knight", "healer", "wizard"], {})
+	scene.free()
+	if not setup.get("state") is Dictionary:
+		failures.append("gate: standalone setup required")
+		return
+	var state: Dictionary = setup.state
+	for unit in state.units:
+		if unit.id == "knight":
+			unit.position = Vector2i(1, 1)
+	var plate: Vector2i = state.objective.plate
+	var before: Dictionary = rules.state_before_action(state, "knight")
+	var target := "%d,%d" % [plate.x, plate.y]
+	if not rules.preview(before, "knight", "move", target, true).valid:
+		failures.append("gate: controlled plate move must be legal")
+		return
+	var result := _run(state, "objective_first", 1)
+	_check(result == _run(state, "objective_first", 1), "gate: objective policy is deterministic")
+	var rounds: Array = result.get("rounds", [])
+	if rounds.size() != 1:
+		failures.append("gate: objective policy must produce one round")
+		return
+	var draft: Dictionary = rounds[0].get("draft", {})
+	_check(draft.get("unit_id") == "knight" and draft.get("ability_id") == "move"
+		and draft.get("target_id") == target,
+		"gate: spend the direct command moving onto the empty plate")
+	_replay(state, result, "gate objective")
+
+
+func _test_ritual_partial_assignment() -> void:
+	# Three empty circles and fewer survivors: assignment must choose any subset
+	# of circles, independent of either authored circle or hero iteration order.
+	var state := _state(10, Vector2i(11, 11))
+	state.units = [_unit("w", "wizard", Vector2i(1, 0), 10),
+		_unit("h", "healer", Vector2i(7, 0), 0)]
+	state.objective = {"handler": "ritual", "held_turns": 0,
+		"circles": [Vector2i(0, 0), Vector2i(8, 0), Vector2i(8, 8)]}
+	var ids := ["w", "h"]
+	var solo: Array = runner._objective_rank(state, ids, 0.0)
+	state.units[1].hp = 10
+	var pair: Array = runner._objective_rank(state, ids, 0.0)
+	_check(not runner._rank_better(solo, pair),
+		"ritual: adding a useful living hero must not worsen partial assignment rank")
+	var reordered_ids := ["h", "w"]
+	_check(pair == runner._objective_rank(state, reordered_ids, 0.0),
+		"ritual: partial assignment rank must not depend on hero order")
+	state.units[1].hp = 0
+	state.units[0].position = Vector2i(8, 7)
+	var later: Array = runner._objective_rank(state, ids, 0.0)
+	state.objective.circles.reverse()
+	var reversed: Array = runner._objective_rank(state, ids, 0.0)
+	_check(later == reversed,
+		"ritual: nearby later circle must rank the same regardless of circle order")
+	_check(later == solo,
+		"ritual: equal proximity to any empty circle gives equal partial rank")
+
+
+func _test_gate_runner_beyond_closed_gate() -> void:
+	# The Knight can open the plate, but the Healer is already past the gate.
+	# Neither candidate reaches the exit this round; the runner should advance.
+	var defs: Dictionary = load("res://content/catalog.gd").read_default()
+	var scene: Node = load("res://main.gd").new()
+	scene.set("_definitions", defs)
+	scene.set("_uses_builtin_catalog", true)
+	var setup: Dictionary = scene.call("_standalone_setup", "wrong_side_of_the_door",
+		["knight", "healer", "wizard"], {})
+	scene.free()
+	if not setup.get("state") is Dictionary:
+		failures.append("gate runner: standalone setup required")
+		return
+	var state: Dictionary = setup.state
+	state.units = state.units.filter(func(unit): return unit.id in ["knight", "healer", "wizard"])
+	for unit in state.units:
+		match unit.id:
+			"knight":
+				unit.position = Vector2i(1, 1)
+			"healer":
+				unit.position = Vector2i(4, 0)
+			"wizard":
+				unit.hp = 0
+	var candidates := [["knight", "2,1"], ["healer", "5,0"]]
+	for candidate in candidates:
+		var before: Dictionary = rules.state_before_action(state, candidate[0])
+		if not rules.preview(before, candidate[0], "move", candidate[1], true).valid:
+			failures.append("gate runner: controlled move must be legal: " + str(candidate))
+			return
+		var staged: Dictionary = rules.choose_manual(state, candidate[0], "move", candidate[1])
+		var forecast: Dictionary = rules.preview_round(staged)
+		if not forecast.valid or forecast.result.outcome != "ongoing":
+			failures.append("gate runner: both controlled moves must remain nonterminal")
+			return
+	var result := _run(state, "objective_first", 1)
+	var rounds: Array = result.get("rounds", [])
+	if rounds.size() != 1:
+		failures.append("gate runner: objective policy must produce one round")
+		return
+	var draft: Dictionary = rounds[0].get("draft", {})
+	_check(draft.get("unit_id") == "healer" and draft.get("ability_id") == "move",
+		"gate runner: advance the far-side hero instead of reopening the plate")
+	var after := _replay(state, result, "gate runner")
+	if not after.is_empty():
+		var healer: Dictionary = preload("res://rules/board.gd").entity(after, "healer")
+		var exit: Vector2i = state.objective.exit
+		_check(after.outcome == "ongoing" and not healer.is_empty()
+			and preload("res://rules/board.gd").distance(healer.position, exit)
+				< preload("res://rules/board.gd").distance(Vector2i(4, 0), exit),
+			"gate runner: committed move makes nonterminal progress toward exit")

@@ -23,7 +23,7 @@
           "event": "The company has fallen."
         }
       ],
-      "tier": 2
+      "tier": 6
     }
   },
   "encounters": {
@@ -62,7 +62,7 @@
         }
       ],
       "reinforcements": {
-        "interval": 2,
+        "interval": 4,
         "start_round": 3,
         "placements": ["ritual_goblin", "ritual_raider"],
         "entry_cycle": [

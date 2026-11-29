@@ -140,7 +140,7 @@ The catalog selects code handlers, not arbitrary scripts. New mechanics need new
 | `apply_status` | `none` | `status` |
 | `push` | `entity` or `automatic` | `collision_damage` |
 | `bonk`, `blast` | `entity` or `automatic` | `damage`, `status`, optional `source_suffix` |
-| `heal` | `entity` or `automatic` | `amount`; optional `prefer_wounded_self` for automatic healing |
+| `heal` | `entity` or `automatic` | `amount`; optional `prefer_wounded_self` and `prefer_wounded_civilians` for automatic healing. When enabled, an eligible wounded caster comes first, then the nearest eligible wounded civilian, then the normal nearest-target fallback. |
 | `enemy_heal` | `automatic` | Positive `amount` and optional positive `charges` in `params`. Use `targeting.teams: ["enemies"]`, no objects, and optional `targeting.range`. Heals the nearest wounded living teammate other than the actor. If charges are supplied, a successful execution spends one charge per actor and ability for the battle; otherwise uses are unlimited. |
 | `pull` | `entity` or `automatic` | `recoil_damage`, `status` |
 | `hook` | `entity` or `automatic` | No parameters. Moves a nonadjacent target one tile toward the actor if that tile is vacant. Neither damages nor moves the actor; it does not trigger attack redirection. |

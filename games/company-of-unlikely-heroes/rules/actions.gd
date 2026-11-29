@@ -133,7 +133,9 @@ static func _entity_allowed(state: Dictionary, actor: Dictionary, candidate: Dic
 			return Board.capable(state, candidate, "damageable")
 		"heal", "padding":
 			return Board.capable(state, candidate, "healable") \
-				and (ability.targeting.kind != "entity" or Board.allied(state, actor, candidate))
+				and (ability.targeting.kind != "entity" \
+					and not ability.params.get("prefer_wounded_civilians", false) \
+					or Board.allied(state, actor, candidate))
 		"enemy_heal":
 			return candidate.has("character_id") and candidate.hp < candidate.max_hp \
 				and Board.team(state, candidate) == Board.team(state, actor)
@@ -507,6 +509,14 @@ static func _base_selection(state: Dictionary, actor: Dictionary, ability: Dicti
 		for choice in choices:
 			if choice.id == actor.id:
 				return choice
+		if ability.params.get("prefer_wounded_civilians", false):
+			var wounded_civilians := choices.filter(func(choice: Dictionary) -> bool:
+				var patient := Board.entity(state, choice.id)
+				return Board.team(state, patient) == "civilian" and patient.hp < patient.max_hp)
+			if not wounded_civilians.is_empty():
+				return Board.nearest(actor, wounded_civilians)
+			choices = choices.filter(func(choice: Dictionary) -> bool:
+				return Board.team(state, Board.entity(state, choice.id)) != "civilian")
 		if ability.handler == "swap_furthest":
 			choices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 				var da := Board.distance(actor.position, a.position)

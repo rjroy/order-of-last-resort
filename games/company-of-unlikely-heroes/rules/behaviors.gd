@@ -169,12 +169,10 @@ static func _covered_escort(state: Dictionary, actor: Dictionary, ability_id: St
 	if selection.is_empty():
 		return {"wait": "cannot_advance"}
 	var next: Vector2i = selection.position
-	var next_distance := Board.distance(next, destination)
 	for hero in state.units:
 		if Board.alive(hero) and Board.team(state, hero) == "heroes" \
 				and Board.capable(state, hero, "commandable"):
-			var hero_distance := Board.distance(hero.position, destination)
-			if hero_distance <= next_distance or (next == destination and hero_distance == 1):
+			if next.x <= hero.position.x:
 				return action
 	return {"wait": "hold"}
 

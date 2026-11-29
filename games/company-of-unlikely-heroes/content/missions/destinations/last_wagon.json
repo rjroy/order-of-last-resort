@@ -23,14 +23,14 @@
           "event": "The company has fallen."
         }
       ],
-      "tier": 2
+      "tier": 3
     }
   },
   "encounters": {
     "frontier_wagon_road": {
       "board": "frontier_wagon_board",
       "reinforcements": {
-        "interval": 4,
+        "interval": 5,
         "placements": ["wagon_raider_north"],
         "entries": {"wagon_raider_north": [5, 0]}
       },

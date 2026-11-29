@@ -16,8 +16,9 @@ Use `--suite destination` to screen the named destinations, for example:
 python3 games/company-of-unlikely-heroes/tools/road_balance/baseline.py --suite destination --round-limit 1 --out .lore/local/reports/road-balance/destination-smoke
 ```
 
-The optional positive `--round-limit` sets the cap for a suite run; the default
-is 12. A one-round run is a smoke check, not a balance assessment.
+The optional positive `--round-limit` overrides the cap. The destination suite
+defaults to 20 rounds; the pilot and catalog road suites still default to 12.
+A one-round run is a smoke check, not a balance assessment.
 The command launches one headless Godot process with isolated XDG directories.
 It writes `cases.html`, one-row-per-case `cases.tsv`, `raw.json`, `run.log`,
 and `provenance.json`. Open the HTML locally to sort and search cases; agents
@@ -84,10 +85,11 @@ standalone character defaults in the road suites, not guild recruitment loadouts
 Guard, Healer on Support, Alchemist on Follow closest ally, and Wizard and Bard
 on Hold (`order_cautious` and `order_hold` respectively). Destination cases use
 stock fresh guild kits and starting orders, as in a plain stock standalone launch.
-The no-Wizard cases run only forecast_first:
-wizard_first has no Wizard and otherwise uses the same fallback policy.
+The no-Wizard cases omit wizard_first, which would otherwise use the same
+fallback policy. Destination cases additionally run objective_first for both
+rosters and wound states (90 cases total with the current nine destinations).
 
-The two policies enumerate legal direct commands on the actual before-action
+The policies enumerate legal direct commands on the actual before-action
 board and forecast full rounds. forecast_first ranks health, defeats, victory
 and a small proximity tie-break. wizard_first prefers a feasible hostile
 Blast, then uses the same forecast ranking. These deliberately simple
@@ -95,14 +97,25 @@ heuristics are not a human player and the decision scores are only internal
 ranking aids, not a pressure, fun, tier or balance score. They can miss plans,
 including beneficial sacrifices or delayed tactical setup. Ties follow authored
 iteration order. A round cap is indeterminate, not proof of unwinnability.
-These combat-focused policies do not plan for mission objectives. A destination
-loss or cap alone does not establish that it is unwinnable or measure its
-pressure; examine objective events and human play separately.
+The two combat-focused policies do not plan for mission objectives. The
+destination-only objective_first ranks forecast victory above ongoing above
+defeat, then uses a one-round objective heuristic, and finally the existing
+combat score and stable iteration order. It considers gate holding and a
+separate runner, ritual occupancy and distinct circle assignments, reachable
+bridge terrain, treasure distance and noise, sheep progress, escort and wagon
+progress, and leaving the zone. Survival falls back to combat safety. It is
+not a multi-round planner: terrain distances ignore movable occupants, and
+influence estimates cannot guarantee the subject's next move. Standing orders
+remain fixed, including potentially noisy orders in the Giant mission, because
+the trace records direct commands, not order changes. This limits coordination.
+A destination loss or cap alone does not establish that it is unwinnable or
+measure its pressure; examine objective events and human play separately.
 
 Every round retains the chosen draft and raw events plus the standing-order
 forecast events and both decision scores. `standing_events` is a one-round
 counterfactual from that round's actual starting state; it is not a separate
-standing-orders-only run. Compare these forecasts when examining
+standing-orders-only run. For objective_first, the recorded decision scores
+remain combat scores, not the full lexicographic rank. Compare forecasts when examining
 marked tiles, dodges, bait, suppression and cleanup; activity can be movement or
 a harmless mark rather than damage. `enemy_actions_by_round` counts distinct
 enemy actors with a resolved action or windup mark/strike, excluding holds,

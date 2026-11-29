@@ -150,7 +150,7 @@ The groupings below identify missions by their former practice outings; they are
 | Former grouping | Mission | What to watch for |
 |---|---|---|
 | **The company's first outing** | Trouble on the Road (`bridge_patrol`) | The patrol has no round limit. |
-| | The Last Ferryman (`company_rescue`) | Lead the ferryman to the landing; Harpooners return at the near corners every fourth round when clear. |
+| | The Last Ferryman (`company_rescue`) | Lead the ferryman to the landing; Harpooners return at the near corners every sixth round when clear. |
 | **Village Troubles** | The Goblin Mob (`goblin_mob`) | Watch for the skeleton's friendly fire. |
 | | The Harpoon Squad (`harpoon_squad`) | Prevent Hookhand from setting up a Bruiser's strike. |
 | | The Unwelcome Guest (`unwelcome_guest`) | Get the troll outside the village square alive. |
@@ -235,7 +235,7 @@ These examples use the standalone missions' authored parties and fresh opening p
 
 ### Company and combat
 
-Your deployment order stays fixed for the commission. In Trouble on the Road, the patrol has no round limit. In The Last Ferryman, lead the ferryman to the marked landing. He follows hero cover, and clearing the bridge of enemies does not by itself win the rescue.
+Your deployment order stays fixed for the commission. In Trouble on the Road, the patrol has no round limit. In The Last Ferryman, lead the ferryman to the marked landing. He can move as far east as the leading living deployed hero's column, even on a different row, but not past it. Occupied tiles still block him: a hero on D3 must step off the bridge before he can cross. Clearing the bridge of enemies does not by itself win the rescue.
 
 Give each hero a standing order. Each round you may replace **one** hero's order with a direct command. Select a hero to see their named equipped abilities, including unavailable abilities and their reasons. For a quick Move, click a legal destination without choosing an ability. To use a targeted ability, choose its button, then click a marked legal target; if several valid occupants share a cell, choose the intended occupant. Abilities that do not need a chosen target stage immediately.
 

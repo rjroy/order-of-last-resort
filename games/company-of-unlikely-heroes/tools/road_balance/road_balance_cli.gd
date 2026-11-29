@@ -12,7 +12,7 @@ const STANDALONE = ["no_room_to_swing", "last_crate_on_the_road", "longbows_blin
 func _initialize() -> void:
 	var suite := "pilot"
 	var path := ""
-	var round_limit := 12
+	var round_limit := 0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--suite="):
 			suite = arg.trim_prefix("--suite=")
@@ -30,6 +30,8 @@ func _initialize() -> void:
 	if suite not in ["pilot", "catalog", "destination"] or path.is_empty():
 		_fail("Supply --suite=pilot|catalog|destination and --report=<JSON path>")
 		return
+	if round_limit == 0:
+		round_limit = 20 if suite == "destination" else 12
 	if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
 		_fail("Report destination already exists: " + path)
 		return
@@ -116,7 +118,10 @@ func _cases(cases: Array, defs: Dictionary, mission: String, variant: String,
 			for unit in state.units:
 				opening.append({"id": unit.id, "character_id": unit.character_id,
 					"position": unit.position, "hp": unit.hp, "max_hp": unit.max_hp})
-			for policy in ["wizard_first", "forecast_first"]:
+			var policies := ["wizard_first", "forecast_first"]
+			if fresh_kits:
+				policies.append("objective_first")
+			for policy in policies:
 				# Without a Wizard, wizard_first falls back to forecast_first.
 				if policy == "wizard_first" and "wizard" not in roster:
 					continue

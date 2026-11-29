@@ -34,10 +34,14 @@ with actual damage telemetry instead, replace `--suite catalog` with
 The output path must not already exist; preserve prior reports.
 
 Use `--suite destination` for descriptor-selected destinations with fresh stock
-guild kits. An optional `--round-limit N` bounds a suite run (default 12).
-The existing combat-focused policies do not plan for objectives. A loss or cap
-alone does not show that a destination is unwinnable or measure its pressure.
-Mission-specific objective events, when emitted, remain in the raw round events.
+guild kits and a default cap of 20 rounds. Road suites default to 12 rounds.
+Set `--round-limit N` to override the cap.
+Use the destination-only `objective_first` cases alongside the combat-focused
+policies; they use a bounded one-round heuristic, not an objective solver.
+Standing orders remain fixed, which limits coordination and quiet play. A loss
+or cap alone does not show that a destination is unwinnable or measure its
+pressure. Mission-specific objective events, when emitted, remain in the raw
+round events.
 
 ## Read and report
 

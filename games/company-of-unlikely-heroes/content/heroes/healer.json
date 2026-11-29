@@ -78,11 +78,12 @@
     "healer_heal": {
       "fitted_form": "doctors_orders",
       "label": "Heal self or nearest ally",
-      "help": "Restore 2 HP within 2 tiles. Heals self when wounded; otherwise heals the nearest other hero, even at full health.",
+      "help": "Restore 2 HP within 2 tiles. Support heals wounded self first, then a wounded civilian, otherwise the nearest other hero, even at full health.",
       "handler": "heal",
       "params": {
         "amount": 2,
         "prefer_wounded_self": true,
+        "prefer_wounded_civilians": true,
         "allow_self": true
       },
       "targeting": {
@@ -90,10 +91,11 @@
         "range": 2,
         "direct": {
           "label": "Heal",
-          "help": "Restore 2 HP to yourself or a chosen healable ally within 2 tiles, even at full health."
+          "help": "Restore 2 HP to yourself or a chosen healable ally, including the Ferryman, within 2 tiles, even at full health."
         },
         "teams": [
-          "heroes"
+          "heroes",
+          "civilian"
         ],
         "capabilities": [
           "healable"

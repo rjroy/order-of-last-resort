@@ -14,6 +14,7 @@ static func add_fixed_escort(defs: Dictionary) -> Dictionary:
 		{"id": "crate", "object": "crate", "at": [2.0, 2.0]}
 	]}
 	mission.encounter = "test_escort"
+	mission.erase("default_party")
 	mission.objective.text = "Escort the {subject} to {destination}."
 	mission.failures = [{"handler": "subject_dead", "event": "The {subject} falls."}]
 	defs.behaviors["test_fixture_escort"] = {"handler": "escort", "params": {"move_ability": "move"}}

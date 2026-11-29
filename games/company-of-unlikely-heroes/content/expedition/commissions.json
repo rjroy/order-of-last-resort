@@ -342,7 +342,7 @@
     "company_rescue": {
       "kind": "ferryman_escort",
       "descriptors": [
-        "A crate blocks the narrow bridge. Harpooners wait on both banks and return at the near corners every fourth round when clear.",
+        "A crate blocks the narrow bridge. Harpooners wait on both banks and return at the near corners every sixth round when clear.",
         "Lead the ferryman to the far bank. He follows hero cover; clearing the Harpooners alone won't get him to the ferry."
       ],
       "destination_descriptors": [

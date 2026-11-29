@@ -24,14 +24,14 @@
           "event": "The company has fallen."
         }
       ],
-      "tier": 2
+      "tier": 3
     }
   },
   "encounters": {
     "frontier_gate": {
       "board": "frontier_gate_board",
       "reinforcements": {
-        "interval": 2,
+        "interval": 4,
         "start_round": 3,
         "placements": ["gate_guard", "gate_guard_north"],
         "entries": {"gate_guard": [0, 0], "gate_guard_north": [0, 4]}

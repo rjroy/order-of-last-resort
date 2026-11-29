@@ -12,9 +12,12 @@ func _initialize() -> void:
 
 
 func _run_push() -> void:
-	defs = Catalog.read_default()
+	# The inherited commission fixture has no story-board snapshot.
+	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
+	# Keep collision and crate-break expectations independent of stock tuning.
+	defs.abilities.knight_push.params.collision_damage = 2
 	var profile := _profile()
 	for blocked in [false, true]:
 		for away in [false, true]:
@@ -31,6 +34,9 @@ func _run_push() -> void:
 func _exercise(profile: Dictionary, blocked: bool, away: bool) -> void:
 	var label := "blocked=%s shield_away=%s" % [blocked, away]
 	var state := _battle(profile, "knight", Progression.default_loadout(defs, profile, "knight"))
+	if state.is_empty():
+		_check(false, label + " creates a battle fixture")
+		return
 	_unit_at(state, "enemy").position = Vector2i(2, 3)
 	if away:
 		_unit_at(state, "knight")["shield_position"] = Vector2i(8, 8)
@@ -157,12 +163,10 @@ func _commit_ui(state: Dictionary) -> void:
 
 
 func _blocked_crate_ui(profile: Dictionary, opening_hp: int) -> void:
-	# Test-owned collision strength makes both lethal and surviving cases
-	# independent of the production ability's current tuning.
-	var params: Dictionary = defs.abilities.knight_push.params
-	var original_damage: int = params.collision_damage
-	params.collision_damage = 2
 	var state := _battle(profile, "knight", Progression.default_loadout(defs, profile, "knight"))
+	if state.is_empty():
+		_check(false, "blocked crate with %d HP creates a battle fixture" % opening_hp)
+		return
 	_unit_at(state, "enemy").position = Vector2i(7, 7)
 	state.obstacles = [
 		{"id": "crate", "object_id": "crate", "position": Vector2i(2, 3),
@@ -213,7 +217,6 @@ func _blocked_crate_ui(profile: Dictionary, opening_hp: int) -> void:
 				label + " updates or disappears at contact")
 	scene.queue_free()
 	await process_frame
-	params.collision_damage = original_damage
 
 
 func _visible_crate_hp(board: Node) -> int:

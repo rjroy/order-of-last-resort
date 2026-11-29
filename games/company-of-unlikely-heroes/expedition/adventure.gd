@@ -53,12 +53,12 @@ static func start_guild_commission(definitions: Dictionary, offer: Dictionary, p
 	var attempt_id := Crypto.new().generate_random_bytes(32).hex_encode()
 	if attempt_id.is_empty():
 		return {}
-	var run := _new_commission(definitions, offer, picks, reward_seed)
-	run["_guild"] = Catalog.FrozenCatalog.new({"guild_id": guild_id, "board_seed": board_seed,
+	var guild := {"guild_id": guild_id, "board_seed": board_seed,
 		"board_generation": board_generation, "kits": kits, "attempt_id": attempt_id,
 		"fingerprint": profile.get("story_board", {}).get("fingerprint", ""),
-		"offer": offer, "origin": offer.get("origin", "ordinary")})
-	return run
+		"offer": offer, "origin": offer.get("origin", "ordinary"),
+		"unlocked_road_ids": Commissions.unlocked_reward_roads(definitions, profile)}
+	return _new_commission(definitions, offer, picks, reward_seed, guild)
 
 
 static func _is_offered(defs: Dictionary, profile: Dictionary, offer: Dictionary) -> bool:
@@ -72,9 +72,11 @@ static func _is_offered(defs: Dictionary, profile: Dictionary, offer: Dictionary
 
 
 static func _new_commission(definitions: Dictionary, offer: Dictionary, picks: Array,
-		reward_seed: Variant) -> Dictionary:
+		reward_seed: Variant, guild := {}) -> Dictionary:
 	var outing_seed: int = offer.seed if reward_seed == null else reward_seed
 	var run := _new_run(definitions, picks, outing_seed, reward_seed)
+	if not guild.is_empty():
+		run["_guild"] = Catalog.FrozenCatalog.new(guild)
 	run["destination_id"] = offer.destination_id
 	run["mission_count"] = offer.length
 	run["route_rng_state"] = Commissions.starting_rng_state(offer.seed)
@@ -308,7 +310,8 @@ static func _prepare_next_mission(run: Dictionary) -> void:
 		run.phase = "ready"
 		return
 	var draw := Commissions.draw_reports(run.catalog.defs, run.destination_id, remaining == 2,
-		run.mission_ids, run.get("promised_kind", ""), run.route_rng_state, run.mission_index)
+		run.mission_ids, run.get("promised_kind", ""), run.route_rng_state, run.mission_index,
+		_guild_data(run).get("unlocked_road_ids", {}))
 	run.reports = draw.reports
 	run.route_rng_state = draw.rng_state
 	run.erase("promised_kind")

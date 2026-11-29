@@ -369,6 +369,7 @@ func _test_unconfigured_launch(directory: String) -> void:
 func _write_custom_fixtures(directory: String) -> Dictionary:
 	var stock: Dictionary = Catalog.read_default()
 	stock.erase("story_chains")
+	preload("res://tests/fixtures/controlled_commission.gd").remove_story_reward_reports(stock)
 	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
 		stock.mission_reports.erase(id)
 	var route := stock.duplicate(true)

@@ -147,7 +147,7 @@ All 20 built-in missions remain available for standalone play. The earlier fixed
 guild points. A story offer takes one of the three commission slots. Win its
 destination and return to the guild to make the next chapter eligible. After
 the last win, **Play set** lets you opt the destinations into future ordinary
-draws.
+draws. Story wins also unlock optional roads, separately from the Play set.
 
 The four dragon destinations are also available as standalone battles with the
 starting Knight, Healer and Caster:
@@ -168,8 +168,15 @@ do not advance the story.
 
 #### Try the five dragon side roads
 
-These standalone encounters are not yet in commission draws. From the
-repository root, launch one at a time:
+Return to the guild after winning a story destination to add its side roads
+to later ordinary and story commissions. The first three chapters unlock one
+road each; the last unlocks two. Unlocked roads can appear at forks of their
+tier but aren't guaranteed. The tier-3 road can appear as mission 5 of a
+ten-mission outing; in a five-mission outing that slot is always the named
+finale. The Play set only affects destination replays.
+
+You can try any of the five without unlocking it. From the repository root,
+launch one at a time:
 
 ```sh
 godot --path games/company-of-unlikely-heroes -- --mission=slayers_yard_sale

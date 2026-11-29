@@ -32,6 +32,7 @@ func _run() -> void:
 	# collide with the stock field board ID to exercise the procedural fallback.
 	var fixture := definitions.duplicate(true)
 	fixture.erase("story_chains")
+	preload("res://tests/fixtures/controlled_commission.gd").remove_story_reward_reports(fixture)
 	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
 		fixture.mission_reports.erase(id)
 	fixture.missions[FIXTURE_MISSION] = fixture.missions.shield_wall.duplicate(true)

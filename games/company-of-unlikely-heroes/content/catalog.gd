@@ -1847,18 +1847,28 @@ class Validator:
 				_error(path, "expected a dictionary")
 				continue
 			var report: Dictionary = reports[id]
-			_check_commission_fields(report, ["kind", "descriptors", "destination_descriptors"], path)
+			_check_commission_fields(report, ["kind", "descriptors", "destination_descriptors",
+				"requires_chapter_win"], path)
 			var kind: Variant = report.get("kind")
 			if _text(kind, path + ".kind") and not kinds.has(kind):
 				_error(path + ".kind", "unknown mission_kinds ID '%s'" % kind)
 			_check_descriptors(report.get("descriptors"), path + ".descriptors")
-			if tiered and not report.has("destination_descriptors") and known_mission:
+			var destination := report.has("destination_descriptors")
+			var gated := report.has("requires_chapter_win")
+			if gated:
+				var gate_path := path + ".requires_chapter_win"
+				if destination or not tiered:
+					_error(gate_path, "only supported on tiered road reports")
+				var chapter: Variant = report.requires_chapter_win
+				if _text(chapter, gate_path) and not story_destinations.has(chapter):
+					_error(gate_path, "unknown story chapter destination '%s'" % chapter)
+			if tiered and not destination and known_mission:
 				var mission_tier: Variant = _defs.missions[id].get("tier")
 				if not _is_integer(mission_tier, 1) or mission_tier > 5:
 					_error("missions.%s.tier" % id, "expected a whole number from 1 to 5 for a tiered road")
-				elif kind is String and kinds.has(kind):
+				elif not gated and kind is String and kinds.has(kind):
 					tier_kinds[int(mission_tier)][kind] = true
-			if report.has("destination_descriptors"):
+			if destination:
 				_check_descriptors(report.destination_descriptors, path + ".destination_descriptors")
 				if not story_destinations.has(id):
 					destination_count += 1
@@ -1868,7 +1878,7 @@ class Validator:
 						_error("missions.%s.tier" % id, "expected tier 3 or 6 as a whole number for a tiered destination")
 					elif not story_destinations.has(id):
 						destination_tiers[int(mission_tier)] += 1
-			elif kind is String:
+			elif not gated and kind is String:
 				transit_kinds[kind] = true
 			if known_mission and party_size > 0:
 				_check_deployment(id, party_size, roster, path)

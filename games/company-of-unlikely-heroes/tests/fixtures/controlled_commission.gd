@@ -1,6 +1,14 @@
 extends RefCounted
 ## Test-owned defeat-all encounters and reports for commission transition tests.
 
+## Story-free fixtures cannot retain reports gated by absent chapters.
+static func remove_story_reward_reports(defs: Dictionary) -> void:
+	var reports: Dictionary = defs.get("mission_reports", {})
+	for id in reports.keys():
+		if reports[id].has("requires_chapter_win"):
+			reports.erase(id)
+
+
 ## Keep stock combat and ordinary reports while omitting story-only destinations.
 static func ordinary_only(source: Dictionary) -> Dictionary:
 	var defs := source.duplicate(true)
@@ -8,6 +16,7 @@ static func ordinary_only(source: Dictionary) -> Dictionary:
 		for chapter in story.get("chapters", []):
 			defs.get("mission_reports", {}).erase(chapter.get("destination_id", ""))
 	defs.erase("story_chains")
+	remove_story_reward_reports(defs)
 	return defs
 
 

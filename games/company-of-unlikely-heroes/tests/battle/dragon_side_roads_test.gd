@@ -15,6 +15,13 @@ const TIERS := {
 	"scree_run": 4,
 	"make_an_example": 5,
 }
+const REQUIRED_CHAPTERS := {
+	"slayers_yard_sale": "unreasonable_eviction",
+	"ditch_right_of_way": "modest_retirement",
+	"knock_before_opening": "empty_mountain",
+	"scree_run": "one_last_flight",
+	"make_an_example": "one_last_flight",
+}
 const PARTY := ["knight", "healer", "wizard"]
 
 var failures: Array[String] = []
@@ -43,8 +50,14 @@ func _initialize() -> void:
 
 func _check_missions(defs: Dictionary) -> void:
 	for id in TIERS:
-		_check(not defs.get("mission_reports", {}).has(id),
-			id + " is not offered as a commission report")
+		var reports: Dictionary = defs.get("mission_reports", {})
+		_check(reports.has(id), id + " has a gated road report")
+		if reports.has(id):
+			var report: Dictionary = reports[id]
+			_check(report.get("requires_chapter_win") == REQUIRED_CHAPTERS[id],
+				id + " requires its canonical chapter victory")
+			_check(report.get("destination_descriptors", []).is_empty(),
+				id + " is not a commission destination")
 		for chain in defs.get("story_chains", {}).values():
 			for chapter in chain.get("chapters", []):
 				_check(chapter.get("destination_id") != id,

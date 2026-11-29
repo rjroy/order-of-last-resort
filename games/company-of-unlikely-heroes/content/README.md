@@ -83,11 +83,17 @@ Ownership is separate from what is equipped. Borrowed abilities retain their exi
 
 On a mission report, the presence of `destination_descriptors` is the destination flag; there is no separate boolean. Its strings describe the finale's job for the commission board. Give a destination report the regular `descriptors` as well. Each descriptor array must be nonempty and contain only nonblank strings; multiple strings are alternate versions of the same report or clue. For example, `formation` clues describe enemies that depend on one another, `shield_wall` reports name the Shieldbearers protecting the Archer, and `last_wagon` destination text explains the job of getting supplies to the village.
 
-Reports with `destination_descriptors` are eligible only as finales. Reports without it are eligible as transit missions. A mission with no report stays outside the commission pools. Every reported mission must support the selected roster: its encounter needs the same number of deployment slots as the destinations, its placement IDs must not collide with recruit IDs, and its failures must include `party_wiped`. An authored `default_party` is not needed for commission deployment.
+Reports with `destination_descriptors` are eligible only as finales. Reports without it are road candidates. A mission with no report stays outside the commission pools. Every reported mission must support the selected roster: its encounter needs the same number of deployment slots as the destinations, its placement IDs must not collide with recruit IDs, and its failures must include `party_wiped`. An authored `default_party` is not needed for commission deployment.
+
+In the built-in tiered campaign, a road report can set `requires_chapter_win`
+to a chapter's `destination_id` in [`expedition/stories.json`](expedition/stories.json).
+The initiating guild must have settled a victory for that chapter before
+departure. The road joins normal draws for its tier and kind; it does not
+depend on the Play set and does not count toward minimum road kind coverage.
 
 The board offers three distinct destinations at lengths **5/5/10**, counting
 the finale. Stock opts into the [commission tier schedule](../../../docs/designing-commission-tiers.md#slot-schedule)
-with 18 road options. Short roads follow **T1, T1, T2, T2** before a T3
+with baseline and story-earned roads. Short roads follow **T1, T1, T2, T2** before a T3
 finale; long roads follow **T1, T1, T2, T2, T3, T4, T4, T5, T5** before a
 T6 finale. The two short offers draw distinct T3 destinations; the long offer
 draws a T6 destination. Legacy catalogs draw all three from the same pool.

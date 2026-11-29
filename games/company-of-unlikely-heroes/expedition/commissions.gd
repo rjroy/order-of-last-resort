@@ -141,9 +141,33 @@ static func starting_rng_state(seed_value: int) -> int:
 	return rng.state
 
 
+## Authored classification, independent of current eligibility. Never resolves a base alias.
+static func is_story_reward_road(defs: Dictionary, mission_id: String) -> bool:
+	return defs.get("mission_reports", {}).get(mission_id, {}).has("requires_chapter_win")
+
+
+## Derive road eligibility at departure from confirmed chapter wins in the guild save.
+static func unlocked_reward_roads(defs: Dictionary, profile: Dictionary) -> Dictionary:
+	var owners := StoryChains.destination_owners(defs)
+	var wins: Variant = profile.get("story_wins", {})
+	var unlocked: Dictionary = {}
+	if owners.is_empty() or not wins is Dictionary:
+		return unlocked
+	for id in defs.mission_reports:
+		var chapter: String = defs.mission_reports[id].get("requires_chapter_win", "")
+		if not owners.has(chapter):
+			continue
+		var story_wins: Variant = wins.get(owners[chapter], [])
+		if story_wins is Array and chapter in story_wins:
+			unlocked[id] = true
+	return unlocked
+
+
 ## The catalog and offer have already been checked when a run is created.
+## Without a departure snapshot, only unconditional roads are eligible.
 static func draw_reports(defs: Dictionary, destination_id: String, penultimate: bool,
-		traversed: Array, promised_kind: String, rng_state: int, position := -1) -> Dictionary:
+		traversed: Array, promised_kind: String, rng_state: int, position := -1,
+		unlocked_road_ids := {}) -> Dictionary:
 	var tiered: bool = defs.get("commission_settings", {}).get("tiered", false) == true
 	var tier := 0
 	var next_tier := 0
@@ -162,10 +186,11 @@ static func draw_reports(defs: Dictionary, destination_id: String, penultimate: 
 			next_tier = ROAD_TIERS[position + 1]
 		for id in defs.missions:
 			bases[id] = defs.missions[id].get("base_mission_id", id)
-	var transit := _transit_by_kind(defs.mission_reports, defs.missions, tier)
+	var transit := _transit_by_kind(defs.mission_reports, defs.missions, tier, unlocked_road_ids)
 	var kinds := transit.keys()
 	kinds.sort()
-	var next_transit := _transit_by_kind(defs.mission_reports, defs.missions, next_tier) if tiered and not penultimate else transit
+	var next_transit := _transit_by_kind(defs.mission_reports, defs.missions, next_tier, unlocked_road_ids) \
+		if tiered and not penultimate else transit
 	var next_kinds := next_transit.keys()
 	next_kinds.sort()
 	if kinds.size() < 2 or (not promised_kind.is_empty() and not transit.has(promised_kind)) \
@@ -270,11 +295,13 @@ static func _pick(choices: Array, rng: RandomNumberGenerator) -> String:
 
 
 ## The reports opt missions into the pool; standalone fixtures have no reports.
-static func _transit_by_kind(reports: Dictionary, missions: Dictionary, tier := 0) -> Dictionary:
+static func _transit_by_kind(reports: Dictionary, missions: Dictionary, tier: int,
+		unlocked_road_ids: Dictionary) -> Dictionary:
 	var transit: Dictionary = {}
 	for id in reports:
 		var report: Dictionary = reports[id]
-		if report.has("destination_descriptors"):
+		if report.has("destination_descriptors") \
+				or (report.has("requires_chapter_win") and not unlocked_road_ids.has(id)):
 			continue
 		if tier != 0 and missions[id].get("tier") != tier:
 			continue

@@ -8,6 +8,9 @@ const Adventure = preload("res://expedition/adventure.gd")
 const Rules = preload("res://rules/rules.gd")
 const Controlled = preload("res://tests/fixtures/controlled_commission.gd")
 const CHAPTERS := ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]
+const SIDE_ROADS := ["slayers_yard_sale", "ditch_right_of_way", "knock_before_opening",
+	"scree_run", "make_an_example"]
+const ROAD_SLOTS := [1, 2, 4, 5, 7]
 const PARTY := ["knight", "healer", "wizard"]
 
 var failures: Array[String] = []
@@ -104,7 +107,11 @@ func _controlled_stock(source: Dictionary) -> Dictionary:
 	defs.mission_kinds = source.mission_kinds.duplicate(true)
 	defs["story_chains"] = source.get("story_chains", {}).duplicate(true)
 	var template: Dictionary = defs.missions.test_commission_road_0_0
-	for id in defs.mission_reports:
+	var controlled_ids: Array = defs.mission_reports.keys()
+	for id in SIDE_ROADS:
+		if id not in controlled_ids:
+			controlled_ids.append(id)
+	for id in controlled_ids:
 		var mission: Dictionary = defs.missions[id]
 		mission.encounter = template.encounter
 		mission.objective = template.objective.duplicate(true)
@@ -120,7 +127,8 @@ func _featured(board: Array) -> Dictionary:
 	return {}
 
 
-func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before_forfeit := -1) -> Dictionary:
+func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before_forfeit := -1,
+		defeat := false) -> Dictionary:
 	var run := Adventure.start_guild_commission(defs, offer, PARTY, profile, {}, 444)
 	if run.get("phase") != "route":
 		_check(false, "Featured guild outing starts: " + str(offer))
@@ -137,10 +145,19 @@ func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before
 		if deployed.get("phase") != "mission":
 			_check(false, "Controlled route deploys mission %d" % index)
 			return {}
+		if index == int(offer.length) - 1:
+			_check(deployed.mission.get("mission_id") == offer.destination_id,
+				"Final slot deploys the named destination, not a side road")
 		var state: Dictionary = deployed.mission.duplicate(true)
 		var terminal: Dictionary
 		if index == wins_before_forfeit:
-			terminal = rules.forfeit(state)
+			if defeat:
+				for unit in state.units:
+					if unit.id in PARTY:
+						unit.hp = 0
+				terminal = rules.commit_round(state, rules.preview_round(state))
+			else:
+				terminal = rules.forfeit(state)
 		else:
 			for unit in state.units:
 				if rules.entity_profile(state, unit.id).get("team") == "enemies":
@@ -160,6 +177,99 @@ func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before
 			run = Adventure.choose_reward(run, rewards[0].hero_id, rewards[0].upgrade_id)
 	_check(false, "Controlled outing reaches a terminal result")
 	return {}
+
+
+# Exercise the actual guild departure and route transitions. Change only the
+# scouting RNG at the reward boundary, so every sample retains its real
+# profile, offer, traversed missions and previous clue.
+func _sample_side_roads(defs: Dictionary, profile: Dictionary, completed: int, label: String) -> void:
+	var board: Array = Commissions.guild_board(defs, profile)
+	for road_index in SIDE_ROADS.size():
+		var id: String = SIDE_ROADS[road_index]
+		var slot: int = ROAD_SLOTS[road_index]
+		var unlocked := completed >= mini(road_index + 1, 4)
+		var origins := {}
+		for offer in board:
+			if int(offer.length) > slot + 1:
+				origins[offer.get("origin", "ordinary")] = offer
+		for origin in origins:
+			var seen := 0
+			var absent := 0
+			# A smaller locked sweep checks exclusion; unlocked roads need more
+			# samples because they compete with the existing ordinary pool.
+			for seed_value in range(32 if unlocked else 8):
+				var reports := _sample_fork(defs, profile, origins[origin], slot, seed_value, label)
+				if reports.size() != 2:
+					continue
+				var ids: Array = reports.map(func(report): return report.get("mission_id", ""))
+				if id in ids:
+					seen += 1
+				else:
+					absent += 1
+			_check(seen == 0 if not unlocked else seen > 0,
+				"%s: %s is %s on %s forks at road slot %d" % [
+					label, id, "eligible" if unlocked else "locked", origin, slot + 1])
+			if unlocked:
+				_check(absent > 0, "%s: %s is not a guaranteed %s fork" % [label, id, origin])
+
+
+func _sample_fork(defs: Dictionary, profile: Dictionary, offer: Dictionary,
+		target_slot: int, seed_value: int, label: String) -> Array:
+	var run := Adventure.start_guild_commission(defs, offer, PARTY, profile, {}, 444)
+	var rules := Rules.new()
+	var promised := ""
+	var visited: Array = []
+	for index in range(target_slot + 1):
+		var reports: Array = run.get("reports", [])
+		_check(run.get("phase") == "route" and reports.size() == 2,
+			"%s: seeded slot %d has two routes" % [label, index + 1])
+		if reports.size() != 2:
+			return []
+		var kinds: Array = []
+		for report in reports:
+			var id: String = report.get("mission_id", "")
+			var info: Dictionary = defs.mission_reports.get(id, {})
+			kinds.append(info.get("kind", ""))
+			_check(defs.missions.get(id, {}).get("tier") == [1, 1, 2, 2, 3, 4, 4, 5, 5][index],
+				"%s: %s obeys tier at slot %d" % [label, id, index + 1])
+			var base: String = defs.missions.get(id, {}).get("base_mission_id", id)
+			var visited_bases: Array = visited.map(func(old_id):
+				return defs.missions.get(old_id, {}).get("base_mission_id", old_id))
+			if base in visited_bases:
+				for candidate in defs.mission_reports:
+					var other: Dictionary = defs.mission_reports[candidate]
+					if not other.has("destination_descriptors") and other.get("kind") == info.get("kind") \
+							and defs.missions[candidate].get("tier") == defs.missions[id].get("tier"):
+						# Locked roads are not alternatives to an eligible repeat.
+						if candidate not in SIDE_ROADS:
+							var candidate_base: String = defs.missions[candidate].get("base_mission_id", candidate)
+							_check(candidate_base in visited_bases, "%s: repeat avoids fresh ordinary roads of its kind" % label)
+		_check(kinds[0] != kinds[1] and (promised.is_empty() or kinds.count(promised) == 1),
+			"%s: fork has distinct kinds and keeps its previous clue" % label)
+		if index == target_slot:
+			return reports
+		var selected: Dictionary = reports[0]
+		visited.append(selected.mission_id)
+		promised = selected.hint_kind
+		run = Adventure.choose_route(run, selected.mission_id)
+		var deployed := Adventure.begin_mission(run)
+		if deployed.get("phase") != "mission":
+			_check(false, label + ": sampled road deploys")
+			return []
+		var state: Dictionary = deployed.mission.duplicate(true)
+		for unit in state.units:
+			if rules.entity_profile(state, unit.id).get("team") == "enemies":
+				unit.hp = 0
+		var terminal := rules.commit_round(state, rules.preview_round(state))
+		run = Adventure.settle_mission(deployed, terminal)
+		var rewards: Array = run.get("reward_offers", [])
+		if run.get("phase") != "reward" or rewards.is_empty():
+			_check(false, label + ": sampled road reaches reward")
+			return []
+		# Give each sampled next fork a reproducible independent scouting state.
+		run.route_rng_state = Commissions.starting_rng_state(seed_value * 37 + index)
+		run = Adventure.choose_reward(run, rewards[0].hero_id, rewards[0].upgrade_id)
+	return []
 
 
 func _test_story_returns(stock: Dictionary) -> void:
@@ -204,6 +314,7 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 	if loss.is_empty():
 		return
 	var prior := profile.duplicate(true)
+	_sample_side_roads(defs, profile, 0, "before settlement")
 	var settled := GuildProfile.settle_return(path, profile, loss, 1602)
 	if settled.has("error"):
 		_check(false, "Destination forfeit settles: " + str(settled))
@@ -212,12 +323,24 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 	_check(profile.get("points") == 4 and profile.get("lifetime_points") == 4,
 		"Forfeit retains four road points in balance and lifetime total")
 	_check(profile.get("story_wins", {}).get(story_id, []).is_empty(), "Forfeit does not win the chapter")
+	_sample_side_roads(defs, profile, 0, "after forfeit")
 	_check(_featured(commissions.call("guild_board", defs, profile)).get("destination_id") == CHAPTERS[0],
 		"Destination forfeit keeps the first chapter eligible")
 	GuildProfile.settle_return(path, prior, loss, 1602)
 	_check(GuildProfile.load_profile(path) == profile, "Retry cannot credit a forfeit twice")
 	_check(Adventure.start_guild_commission(defs, first, PARTY, profile, {}, 444).is_empty(),
 		"An offer from a settled board is stale")
+	var defeat_offer := _featured(commissions.call("guild_board", defs, profile))
+	var defeated := _play(defs, profile, defeat_offer, 4, true)
+	if defeated.is_empty() or defeated.get("outcome") != "defeat":
+		_check(false, "Controlled destination defeat commits")
+		return
+	var defeat_result := GuildProfile.settle_return(path, profile, defeated, 16020)
+	if defeat_result.has("error"):
+		_check(false, "Destination defeat settles: " + str(defeat_result))
+		return
+	profile = GuildProfile.load_profile(path)
+	_sample_side_roads(defs, profile, 0, "after defeat")
 	for index in CHAPTERS.size():
 		board = commissions.call("guild_board", defs, profile)
 		var offer := _featured(board)
@@ -235,6 +358,7 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 		if run.is_empty():
 			return
 		var before := profile.duplicate(true)
+		_sample_side_roads(defs, before, index, "chapter %d victory not yet settled" % (index + 1))
 		var result := GuildProfile.settle_return(path, profile, run, 1603 + index)
 		if result.has("error"):
 			_check(false, "Chapter victory settles: " + str(result))
@@ -244,8 +368,15 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 			"Settled victory records exactly the ordered chapter prefix")
 		_check(profile.get("lifetime_points") == before.get("lifetime_points", 0) + (14 if index == 3 else 9),
 			"Settled chapter credits its earned lifetime points")
+		_sample_side_roads(defs, profile, index + 1, "chapter %d settled and reloaded" % (index + 1))
 		GuildProfile.settle_return(path, before, run, 1603 + index)
 		_check(GuildProfile.load_profile(path) == profile, "Retry cannot duplicate a chapter win or payout")
+		if index == 0:
+			var purchased := GuildProfile.purchase(path, profile, defs, "order_knight_advance")
+			_check(not purchased.has("error"), "A chapter payout can be spent on a petition")
+			if not purchased.has("error"):
+				profile = GuildProfile.load_profile(path)
+				_sample_side_roads(defs, profile, 1, "chapter 1 after spending and reload")
 	_check(_featured(commissions.call("guild_board", defs, profile)).is_empty(),
 		"Completed story no longer occupies a featured slot")
 	_check(story_id not in profile.get("story_replay_preferences", []), "Replay starts unchecked")
@@ -253,6 +384,7 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 	var enabled: Dictionary = guild_profile.call("set_story_replay_preference", path, profile, defs, story_id, true)
 	_check(not enabled.has("error"), "Completed story can be opted in")
 	if not enabled.has("error"):
+		_sample_side_roads(defs, enabled, 4, "Play set enabled")
 		_check(commissions.call("guild_board", defs, enabled) == snapshot,
 			"Enabling replay does not change the already offered board")
 		_check(commissions.call("guild_board", defs, GuildProfile.load_profile(path)) == snapshot,
@@ -296,11 +428,13 @@ func _test_replay_after_renewal(path: String, profile: Dictionary, defs: Diction
 	profile = GuildProfile.load_profile(path)
 	_check(profile.get("story_wins", {}).get(story_id, []) == wins,
 		"Winning an ordinary replay does not restart or advance the story")
+	_sample_side_roads(defs, profile, 4, "ordinary replay settled")
 	var offered: Array = commissions.call("guild_board", defs, profile)
 	var disabled: Dictionary = guild_profile.call("set_story_replay_preference", path, profile, defs, story_id, false)
 	if disabled.has("error"):
 		_check(false, "Replay can be disabled: " + str(disabled))
 		return
+	_sample_side_roads(defs, disabled, 4, "Play set disabled")
 	_check(commissions.call("guild_board", defs, disabled) == offered,
 		"Disabling replay leaves current offers unchanged")
 	var run := _play(defs, disabled, offered[0], 0)
@@ -477,6 +611,9 @@ func _test_unprepared_departure(defs: Dictionary) -> void:
 				"Unprepared legacy guild cannot depart against a story-enabled catalog")
 			var story_free := defs.duplicate(true)
 			story_free.erase("story_chains")
+			for id in story_free.mission_reports.keys():
+				if story_free.mission_reports[id].has("requires_chapter_win"):
+					story_free.mission_reports.erase(id)
 			var legacy_board := Commissions.board(story_free, legacy.board_seed)
 			_check(legacy_board.size() == 3 and not Adventure.start_guild_commission(
 				story_free, legacy_board[0], PARTY, legacy, {}, 444).is_empty(),

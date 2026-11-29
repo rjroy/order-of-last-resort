@@ -73,6 +73,7 @@ var _side_road_fall: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
 var _painting: BoardPainting.Plate
+var _painting_board_id := ""
 var _grid_visible := true
 var _grid_labels_visible := true
 var _nameplates_visible := true
@@ -189,6 +190,7 @@ func foreground_above_scenery() -> bool:
 
 ## The caller supplies a board ID only when launched from the built-in catalog.
 func set_painting(board_id: String) -> void:
+	_painting_board_id = board_id
 	_painting = BoardPainting.open(board_id) if not board_id.is_empty() else null
 	queue_redraw()
 
@@ -930,12 +932,17 @@ func _draw_tactical() -> void:
 	var gate: Dictionary = _overlay.get("pressure_gate", {})
 	var bridge_cracks: Array = _overlay.get("cracked_bridge_cells", [])
 	var channels: Dictionary = _story_art.get("channels", {})
+	var ford := _irrigation_ford() if painted else {}
+	if not ford.is_empty():
+		_at(_tile_origin(Vector2i(SideRoadArt.FORD.x, 0)))
+		SideRoadArt.draw_irrigation_ribbon(_ink_canvas, ford.state == "flooded")
+		SideRoadArt.draw_irrigation_ford(_ink_canvas, ford.texture, ford.state == "flooded", TILE)
 	for cell: Vector2i in cells:
 		_at(_tile_origin(cell))
 		if painted:
 			# The registered breach replaces the generic drop wash and corners.
 			if not channels.has(cell):
-				_draw_painted_tile(cell)
+				_draw_painted_tile(cell, not ford.is_empty() and cell.x == SideRoadArt.FORD.x)
 		else:
 			_draw_tile(cell)
 		if cell in bridge_cracks:
@@ -951,7 +958,7 @@ func _draw_tactical() -> void:
 		if gate.get("cell") == cell and not _pressure_gate_prop_installed:
 			_draw_pressure_gate(gate.open)
 	_draw_story_props()
-	_draw_side_road_floor()
+	_draw_side_road_floor(not ford.is_empty())
 	if painted and _grid_visible:
 		for cell: Vector2i in cells:
 			_at(_tile_origin(cell))
@@ -1006,9 +1013,10 @@ func _draw_story_props() -> void:
 			DragonTacticalArt.draw_pressed_rim(_ink_canvas, area.get_center())
 
 
-func _draw_side_road_floor() -> void:
+func _draw_side_road_floor(ford_composited: bool) -> void:
 	for row: Dictionary in _side_road_art.get("props", []):
-		_draw_side_road_tile(row)
+		if not ford_composited or row.kind != "ford":
+			_draw_side_road_tile(row)
 	for row: Dictionary in _side_road_art.get("effects", []):
 		if row.kind in ["steam", "warning"]:
 			_draw_side_road_tile(row)
@@ -1040,15 +1048,39 @@ func _draw_story_badges() -> void:
 		DragonTacticalArt.draw_wave_badge(_ink_canvas, badge, Vector2(x, y))
 
 
-func _draw_painted_tile(cell: Vector2i) -> void:
+func _irrigation_ford() -> Dictionary:
+	if _painting_board_id != SideRoadArt.IRRIGATION_BOARD or not _overlay.get("irrigation_water", false) \
+			or _bounds.size != Vector2i(7, 5):
+		return {}
+	for y: int in [0, 1, 3, 4]:
+		if _cells.get(Vector2i(SideRoadArt.FORD.x, y)) != ("bridge" if y == 4 else "water"):
+			return {}
+	var condition: String
+	match _cells.get(SideRoadArt.FORD):
+		"stone":
+			condition = "dry"
+		"water":
+			condition = "flooded"
+		_:
+			return {}
+	for row: Dictionary in _side_road_art.get("props", []):
+		if row.get("kind") == "ford" and row.get("cell") == SideRoadArt.FORD and row.get("state") == condition \
+				and row.get("texture_path") == SideRoadArt.ART_DIR + "ford_" + condition + ".png" \
+				and row.get("texture") is Texture2D and row.texture.get_size() == Vector2(288, 240):
+			return row
+	return {}
+
+
+func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
 	match str(_cells[cell]):
 		"bridge":
 			_draw_deck(cell)
 		"broken", "water":
-			if _cells[cell] == "water" and _overlay.get("irrigation_water", false):
-				_draw_irrigation_water(cell)
-			else:
-				_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), GAP_WASH)
+			if not in_irrigation_ribbon:
+				if _cells[cell] == "water" and _overlay.get("irrigation_water", false):
+					_draw_irrigation_water(cell)
+				else:
+					_ink_canvas.draw_rect(Rect2(Vector2.ZERO, TILE), GAP_WASH)
 			# Mark the drop even where the painted rock or shoreline wanders into the cell.
 			_line([Vector2(6, 19), Vector2(6, 6), Vector2(19, 6)], GAP_TICKS, 1.55)
 			_line([TILE - Vector2(6, 19), TILE - Vector2(6, 6), TILE - Vector2(19, 6)], GAP_TICKS, 1.55)

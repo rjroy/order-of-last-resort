@@ -33,6 +33,8 @@ func _initialize() -> void:
 				_test_branch_promises(fixture)
 				_test_legacy_ignores_mission_tiers()
 				_test_tiered_routes()
+				_test_destination_offer_rules(_tiered_fixture(), "controlled tiered")
+				_test_raw_destination_tiers()
 				_test_exhausted_kind_avoids_last_base()
 			if "--controlled-only" not in OS.get_cmdline_user_args():
 				var source := Catalog.read_source(Catalog.DEFAULT_PATH)
@@ -41,6 +43,7 @@ func _initialize() -> void:
 				else:
 					var stock: Dictionary = source.definitions
 					_test_board(stock, "authored")
+					_test_destination_offer_rules(stock, "authored tiered")
 					_test_authored_opening(stock)
 					_test_stock_tiered_catalog(stock)
 	if failures.is_empty():
@@ -116,6 +119,9 @@ func _test_board(defs: Dictionary, label: String) -> void:
 				label + ": offer has destination description")
 			_check(offer.get("description") in defs.get("mission_reports", {}).get(id, {}).get("destination_descriptors", []),
 				label + ": offer description belongs to that destination")
+			if defs.get("commission_settings", {}).get("tiered", false) == true:
+				_check(defs.missions.get(id, {}).get("tier") == (3 if index < 2 else 6),
+					label + ": seed %d offer %d has the required destination tier" % [seed_value, index])
 	_check(defs == before, label + ": board generation leaves definitions unchanged")
 
 
@@ -262,6 +268,18 @@ func _test_legacy_ignores_mission_tiers() -> void:
 			if tier not in seen_tiers:
 				seen_tiers.append(tier)
 	_check(1 in seen_tiers and 5 in seen_tiers, "legacy routes can offer either mission tier")
+	for index in range(8):
+		var id := "test_destination_%d" % index
+		original.missions[id].erase("tier")
+		changed.missions[id].tier = 1 if index < 4 else 5
+		var offer := {"destination_id": id, "description": changed.mission_reports[id].destination_descriptors[0],
+			"length": 5, "seed": 1}
+		_check(commissions.call("valid_offer", changed, offer), "legacy offer ignores destination tier")
+		offer.length = 10
+		_check(commissions.call("valid_offer", changed, offer), "legacy long offer ignores destination tier")
+	for seed_value in range(16):
+		_check(commissions.call("board", original, seed_value) == commissions.call("board", changed, seed_value),
+			"legacy board ignores destination tiers at seed %d" % seed_value)
 
 
 func _enumerate_forks(defs: Dictionary, offer: Dictionary, visited: Array,
@@ -344,6 +362,7 @@ func _tiered_fixture() -> Dictionary:
 		var id := "tier_destination_%d" % index
 		defs.missions[id] = combat.duplicate(true)
 		defs.missions[id].title = id
+		defs.missions[id].tier = 3 if index < 2 else 6
 		defs.mission_reports[id] = {"kind": "tier_1_kind_0",
 			"descriptors": ["report " + id], "destination_descriptors": ["destination " + id]}
 	return defs
@@ -355,6 +374,7 @@ func _base_id(defs: Dictionary, id: String) -> String:
 
 func _test_tiered_routes() -> void:
 	var defs := _tiered_fixture()
+	_test_board(defs, "controlled tiered")
 	var seen := {"fresh": 0, "repeat": 0, "variant": 0}
 	for seed_value in [11, 9182]:
 		var board: Array = commissions.call("board", defs, seed_value)
@@ -367,6 +387,55 @@ func _test_tiered_routes() -> void:
 	_check(seen.fresh > 0, "tiered routes exercise fresh base preference")
 	_check(seen.repeat > 0, "tiered routes exercise unavoidable tier-local repeats")
 	_check(seen.variant > 0, "tiered routes offer a variant with a shared base")
+
+
+func _test_destination_offer_rules(defs: Dictionary, label: String) -> void:
+	for id in defs.mission_reports:
+		var report: Dictionary = defs.mission_reports[id]
+		if not report.has("destination_descriptors"):
+			continue
+		var tier: Variant = defs.missions[id].get("tier")
+		for length in [5, 10]:
+			var offer := {"destination_id": id, "description": report.destination_descriptors[0],
+				"length": length, "seed": 123}
+			var matches: bool = tier == (3 if length == 5 else 6)
+			_check(commissions.call("valid_offer", defs, offer) == matches,
+				"%s: destination %s tier %s %s length %d" % [
+					label, id, tier, "accepts" if matches else "rejects", length])
+	var insufficient := defs.duplicate(true)
+	for id in insufficient.mission_reports:
+		if insufficient.mission_reports[id].has("destination_descriptors") \
+				and insufficient.missions[id].get("tier") == 6:
+			insufficient.mission_reports[id].erase("destination_descriptors")
+			insufficient.missions[id].tier = 3
+	_check(commissions.call("board", insufficient, 1).is_empty(),
+		label + ": no fallback board when T6 destinations are absent")
+	var too_few_short := defs.duplicate(true)
+	var kept_short := false
+	for id in too_few_short.mission_reports:
+		if too_few_short.mission_reports[id].has("destination_descriptors") \
+				and too_few_short.missions[id].get("tier") == 3:
+			if not kept_short:
+				kept_short = true
+			else:
+				too_few_short.mission_reports[id].erase("destination_descriptors")
+	_check(commissions.call("board", too_few_short, 1).is_empty(),
+		label + ": no fallback board when fewer than two T3 destinations remain")
+
+
+func _test_raw_destination_tiers() -> void:
+	var defs := _tiered_fixture()
+	for entry in [["tier_destination_0", 5, 3.0], ["tier_destination_2", 10, 6.0]]:
+		var id: String = entry[0]
+		var offer := {"destination_id": id, "description": defs.mission_reports[id].destination_descriptors[0],
+			"length": entry[1], "seed": 123}
+		defs.missions[id].tier = entry[2]
+		_check(commissions.call("valid_offer", defs, offer),
+			"raw destination tier accepts JSON whole float %s" % str(entry[2]))
+		for invalid in ["3", true, [], {}, null, 3.5]:
+			defs.missions[id].tier = invalid
+			_check(not commissions.call("valid_offer", defs, offer),
+				"raw destination tier rejects %s for length %d" % [str(invalid), entry[1]])
 
 
 func _test_tiered_route(defs: Dictionary, offer: Dictionary, branch: int, seen: Dictionary) -> void:
@@ -528,17 +597,6 @@ func _test_stock_tiered_catalog(defs: Dictionary) -> void:
 		_check(defs.get("missions", {}).has(id) and not report.is_empty()
 			and not report.has("destination_descriptors") and _base_id(defs, id) == roster[id],
 			"stock road %s remains reportable with its base identity" % id)
-
-	# Every destination is provisionally eligible for both finale positions.
-	for id in defs.get("mission_reports", {}):
-		var report: Dictionary = defs.mission_reports[id]
-		if not report.has("destination_descriptors"):
-			continue
-		for length in [5, 10]:
-			var offer := {"destination_id": id, "description": report.destination_descriptors[0],
-				"length": length, "seed": 123}
-			_check(commissions.call("valid_offer", defs, offer),
-				"stock destination %s is eligible for the T%d finale" % [id, 3 if length == 5 else 6])
 
 	for seed_value in [11, 9182]:
 		var board: Array = commissions.call("board", defs, seed_value)

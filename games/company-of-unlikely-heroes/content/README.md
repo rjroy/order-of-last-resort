@@ -9,7 +9,7 @@ references alongside manifest entries when moving content files.
 
 When adding a stock hero or mission, add its file's path relative to `content/` to the `parts` array in [`catalog.json`](catalog.json). A file not listed there is not loaded by the default stock catalog. `practice/catalog.json` is intentionally narrower and independent: add a part there only when practice needs that content; do not mirror every stock catalog addition automatically.
 
-- **Missions** name an encounter and may specify a positive integer `tier` for authored challenge or complexity, independent of commission length and position. The `escort` objective names a character *placement* as its `subject` and a board *location* as its `destination`. `leave_zone` names a `subject` placement and a board `zone`; the subject starts inside and must finish the round alive outside the zone. `defeat_all` requires no subject and defaults to the `enemies` team. The frontier objectives are listed below. `failures` supports `subject_dead` (for `escort`, `leave_zone`, or `wagon`), `deadline` (requires a positive encounter deadline), and `party_wiped`. Every mission referenced by a commission report must include `party_wiped`: a wipe takes precedence over victory, and surviving summons do not count. Standalone missions may omit it. Optional `default_party` is an ordered list of distinct commandable hero IDs, exactly one for each encounter slot. Direct `--mission` launch uses this list unless `--party` supplies another; the guild deploys its selected party. Author `text`, `victory_text`, `defeat_text`, and `victory_event` on the objective. For escort and leave-zone outcome events, `{subject}` is the lowercased display name and `{subject_label}` preserves its display case.
+- **Missions** name an encounter and may specify a positive integer `tier` for authored challenge or complexity. Tiered commissions use it to select roads and destinations by position and length, as described below. The `escort` objective names a character *placement* as its `subject` and a board *location* as its `destination`. `leave_zone` names a `subject` placement and a board `zone`; the subject starts inside and must finish the round alive outside the zone. `defeat_all` requires no subject and defaults to the `enemies` team. The frontier objectives are listed below. `failures` supports `subject_dead` (for `escort`, `leave_zone`, or `wagon`), `deadline` (requires a positive encounter deadline), and `party_wiped`. Every mission referenced by a commission report must include `party_wiped`: a wipe takes precedence over victory, and surviving summons do not count. Standalone missions may omit it. Optional `default_party` is an ordered list of distinct commandable hero IDs, exactly one for each encounter slot. Direct `--mission` launch uses this list unless `--party` supplies another; the guild deploys its selected party. Author `text`, `victory_text`, `defeat_text`, and `victory_event` on the objective. For escort and leave-zone outcome events, `{subject}` is the lowercased display name and `{subject_label}` preserves its display case.
 - **Encounters** specify a board, optional round deadline and ordered placements. An absent or zero deadline is untimed. Optional `party_slots` are ordered deployment coordinates, separate from NPC and object placements. A placement has a unique `id`, one `character` or `object` definition ID, and an `at` coordinate. An optional `hp` overrides starting HP from zero through the placement's effective maximum; use `0` for a starting corpse. An optional `seed` sets the opening random state (default `1`, allowed `1`–`2147483646`). Party order precedes placement order. Most nearest-target ties prefer the first eligible unit in deployment order, then objects in placement order.
 - **Boards** specify dimensions, a `default_tile`, tile overrides and named locations. Optional `zones` maps each name to a nonempty list of distinct, passable cells; rules and presentation use the same named zone. Optional `shore_cells` lists eligible cells for the safe-shore tint: only the orthogonally connected group containing the objective destination is highlighted. Omit it for no tint. It does not change tile artwork or rules. Coordinates are zero-based pairs of whole numbers. **Tiles** define passability, label, artwork key and optional `collapse_to`.
 - **Characters** inherit their field values from **classes**; an override replaces the entire scalar, array or map, including `abilities` and `habits`. The required `label` is the character's display name; an optional nonblank `epithet` supplies a subtitle in hero identity views and follows the name in the combat chooser. Catalogs without an epithet retain their existing labels. Keep each habit's behavior and the autonomous `behavior` compatible with the effective kit. `default_order` must be one of that character's habits. **Objects** and classes/characters list **capabilities** by ID, separate from their team and artwork.
@@ -77,7 +77,7 @@ Ownership is separate from what is equipped. Borrowed abilities retain their exi
 | `mission_reports.<mission_id>` | An entry keyed by an existing mission ID, with `kind` referencing `mission_kinds` and a `descriptors` array for the immediate field report. Give concrete information about this mission, such as an enemy interaction, an objective constraint, or a board hazard. |
 | `commission_settings.recruitment_roster` | Ordered array of distinct commandable hero IDs available for recruitment. Party size comes from destination encounter `party_slots`; all reported missions must have the same number of slots, and the roster must be large enough. |
 | `commission_settings.tiered` | Optional boolean. Set `true` to enable the slot schedule for the entire catalog. Omitting it or setting `false` preserves the legacy custom catalog rules and seeded route selection, without filtering by tier. |
-| `missions.<mission_id>.tier` | Required for each road in a tiered catalog: a whole number from 1 to 5. This authored tier controls route eligibility. |
+| `missions.<mission_id>.tier` | Required for each reported mission in a tiered catalog: a whole number from 1 to 5 for roads, or 3 or 6 for destinations. This authored tier controls eligibility. |
 
 On a mission report, the presence of `destination_descriptors` is the destination flag; there is no separate boolean. Its strings describe the finale's job for the commission board. Give a destination report the regular `descriptors` as well. Each descriptor array must be nonempty and contain only nonblank strings; multiple strings are alternate versions of the same report or clue. For example, `formation` clues describe enemies that depend on one another, `shield_wall` reports name the Shieldbearers protecting the Archer, and `last_wagon` destination text explains the job of getting supplies to the village.
 
@@ -87,9 +87,8 @@ The board offers three distinct destinations at lengths **5/5/10**, counting
 the finale. Stock opts into the [commission tier schedule](../../../docs/designing-commission-tiers.md#slot-schedule)
 with 18 road options. Short roads follow **T1, T1, T2, T2** before a T3
 finale; long roads follow **T1, T1, T2, T2, T3, T4, T4, T5, T5** before a
-T6 finale. Both finale slots use the same unchanged destination pool. The current
-stock road tiers leave tiers 3 and 5 empty, so stock fails the coverage validation
-below until the authored catalog is addressed.
+T6 finale. The two short offers draw distinct T3 destinations; the long offer
+draws a T6 destination. Legacy catalogs draw all three from the same pool.
 
 Each fork offers two different kinds. In tiered play both roads must be in
 the current slot's tier, and the onward clue names a kind in the next road
@@ -97,13 +96,15 @@ tier. Exactly one option at the next fork matches that clue. At the last fork
 both reports point to the named destination instead. A commission catalog
 needs at least three destinations and at least two road kinds with eligible
 missions: in every road tier for tiered catalogs, across the whole pool for
-legacy catalogs. Tiered selection prefers unvisited base missions but may
+legacy catalogs. Tiered catalogs require at least two T3 destinations and one
+T6 destination. Tiered selection prefers unvisited base missions but may
 repeat one; it never relaxes the tier or the promised kind.
 
 To migrate a custom tiered catalog, remove the retired `road_tier` field from
 every report and assign each road mission its intended `tier` from 1 to 5.
-Check that each tier has at least two road kinds. Reports still determine pool
-membership; destination mission tiers do not filter the destination pool.
+Assign each destination tier 3 or 6, and check the destination pool minimums
+and that each road tier has at least two road kinds. Reports still determine
+pool membership; mission tiers determine eligibility within tiered pools.
 
 **Authoring a road variant:** Give it a new mission ID and a report keyed by
 that ID. Use a separate `encounter` ID when changing the layout or placements.

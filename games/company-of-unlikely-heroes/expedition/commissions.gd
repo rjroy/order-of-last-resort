@@ -12,14 +12,22 @@ static func board(defs: Dictionary, seed_value: int) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var destinations: Array = []
+	var tiered: bool = defs.get("commission_settings", {}).get("tiered", false) == true
+	var tier_destinations := {3: [], 6: []}
 	for id in defs.mission_reports:
 		if defs.mission_reports[id].has("destination_descriptors"):
-			destinations.append(id)
+			if tiered:
+				tier_destinations[int(defs.missions[id].tier)].append(id)
+			else:
+				destinations.append(id)
 	destinations.sort()
+	for pool in tier_destinations.values():
+		pool.sort()
 	var offers: Array = []
 	for length in BOARD_LENGTHS:
-		var index := rng.randi_range(0, destinations.size() - 1)
-		var id: String = destinations.pop_at(index)
+		var pool: Array = tier_destinations[3 if length == 5 else 6] if tiered else destinations
+		var index := rng.randi_range(0, pool.size() - 1)
+		var id: String = pool.pop_at(index)
 		var descriptions: Array = defs.mission_reports[id].destination_descriptors
 		offers.append({"destination_id": id, "length": length,
 			"description": _pick(descriptions, rng), "seed": rng.randi()})
@@ -34,6 +42,11 @@ static func valid_offer(defs: Dictionary, offer: Dictionary) -> bool:
 			or not offer.get("seed") is int or not offer.get("description") is String:
 		return false
 	var report: Dictionary = defs.get("mission_reports", {}).get(id, {})
+	if defs.get("commission_settings", {}).get("tiered", false) == true:
+		var mission: Dictionary = defs.get("missions", {}).get(id, {})
+		var tier: Variant = mission.get("tier")
+		if not (tier is int or tier is float) or tier != (3 if length == 5 else 6):
+			return false
 	return offer.description in report.get("destination_descriptors", [])
 
 

@@ -1661,6 +1661,7 @@ class Validator:
 		var tiered: bool = is_same(settings.get("tiered"), true)
 		var tier_kinds := {1: {}, 2: {}, 3: {}, 4: {}, 5: {}}
 		var destination_count := 0
+		var destination_tiers := {3: 0, 6: 0}
 		for id in reports:
 			var path := "mission_reports." + str(id)
 			var known_mission := _ref(id, "missions", path)
@@ -1682,6 +1683,12 @@ class Validator:
 			if report.has("destination_descriptors"):
 				_check_descriptors(report.destination_descriptors, path + ".destination_descriptors")
 				destination_count += 1
+				if tiered and known_mission:
+					var mission_tier: Variant = _defs.missions[id].get("tier")
+					if not _is_integer(mission_tier, 1) or int(mission_tier) not in [3, 6]:
+						_error("missions.%s.tier" % id, "expected tier 3 or 6 as a whole number for a tiered destination")
+					else:
+						destination_tiers[int(mission_tier)] += 1
 			elif kind is String:
 				transit_kinds[kind] = true
 			if known_mission and party_size > 0:
@@ -1697,6 +1704,10 @@ class Validator:
 		if transit_kinds.size() < 2:
 			_error("mission_reports", "requires transit missions from at least two different kinds")
 		if tiered:
+			if destination_tiers[3] < 2:
+				_error("mission_reports", "destination tier 3 requires at least two distinct destinations")
+			if destination_tiers[6] < 1:
+				_error("mission_reports", "destination tier 6 requires at least one destination")
 			for tier in range(1, 6):
 				if tier_kinds[tier].size() < 2:
 					_error("mission_reports", "road tier %d requires at least two different kinds" % tier)

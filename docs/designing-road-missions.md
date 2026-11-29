@@ -2,7 +2,7 @@
 
 Use this guide for encounters offered at commission forks. It is a companion to
 [Adding a playable class](adding-a-playable-class.md). For named destinations, see
-[Designing balanced commission finales](designing-commission-finales.md).
+[Designing destination missions](designing-destination-missions.md).
 The class guide asks why you would bring a hero and when you would spend the
 company's one direct command on them. A road mission should ask a question worth
 spending that command on, with different companies able to answer it in

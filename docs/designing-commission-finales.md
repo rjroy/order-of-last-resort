@@ -1,12 +1,13 @@
 # Designing balanced commission finales
 
-Working sketch for `olr-yfl`. Use this for the named destination at the end of
-a commission. For optional encounters at a fork, use
+Historical working sketch for `olr-yfl`. For current destination rules and
+review guidance, use [Designing destination missions](designing-destination-missions.md).
+For optional encounters at a fork, use
 [Designing balanced road missions](designing-road-missions.md).
 
-The current finales need a balance pass. Treat them as cases to revisit, not
-benchmarks to match. This sketch gives that pass questions to ask; it does not
-approve new finales or prescribe changes to the existing ones.
+The sketch framed the finales as cases to revisit, not benchmarks to match.
+It gives the balance pass questions to ask; it does not approve new finales
+or prescribe changes to the existing ones.
 
 ## What is different at the destination?
 
@@ -15,10 +16,10 @@ at the last fork lead there. The company arrives with the wounds, orders, and
 upgrades it accumulated on the road. There is no next battle to save HP for:
 the cost of taking a risk is whether the company finishes the job now.
 
-The [commission tier schedule](designing-commission-tiers.md#slot-schedule)
-places the short finale at T3 and the long finale at T6. For now, both draw
-from the same unchanged destination pool. This does not establish that the
-same finale is balanced for both arrival states.
+When this sketch was written, both lengths drew from the same provisional
+pool. The current [commission tier schedule](designing-commission-tiers.md#slot-schedule)
+uses separate pools on tiered boards: T3 for five missions and T6 for ten.
+Tier assignment still does not establish balance.
 
 ## Starting rules
 

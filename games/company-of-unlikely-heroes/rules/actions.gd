@@ -474,7 +474,7 @@ static func selection(state: Dictionary, actor: Dictionary, id: String, target_i
 
 
 static func _alternate_selection(state: Dictionary, actor: Dictionary, alternate: Dictionary,
-		target_id: String) -> Dictionary:
+		target_id: String, contact: Variant = null) -> Dictionary:
 	if not accepts_target_argument(alternate, target_id):
 		return {}
 	var choices: Array = alternate.choices
@@ -486,11 +486,11 @@ static func _alternate_selection(state: Dictionary, actor: Dictionary, alternate
 			"first":
 				return choices[0]
 		return Board.nearest(actor, choices, true)
-	return _target_choice(choices, target_id)
+	return _target_choice(choices, target_id, contact)
 
 
 static func _base_selection(state: Dictionary, actor: Dictionary, ability: Dictionary, target_id: String,
-		ability_id: String, automatic_target_id := "") -> Dictionary:
+		ability_id: String, automatic_target_id := "", contact: Variant = null) -> Dictionary:
 	if ability.is_empty() or not accepts_target_argument(ability, target_id) \
 			or not Shield.available(state, actor, ability_id):
 		return {}
@@ -537,13 +537,16 @@ static func _base_selection(state: Dictionary, actor: Dictionary, ability: Dicti
 			# Autonomous repel checks the nearest recipient first and never tries another.
 			return _repel_choice(state, actor, nearest, ability_id)
 		return nearest
-	return _target_choice(choices, target_id)
+	return _target_choice(choices, target_id, contact)
 
 
-static func _target_choice(choices: Array, target_id: String) -> Dictionary:
+static func _target_choice(choices: Array, target_id: String, contact: Variant = null) -> Dictionary:
 	for choice in choices:
 		if choice.id == target_id:
-			return choice
+			if contact == null:
+				return choice
+			# Refine a single entity choice, without duplicating recipients.
+			return choice.merged({"position": contact}, true) if contact in choice.get("target_cells", []) else {}
 	return {}
 
 
@@ -584,7 +587,7 @@ static func execute(state: Dictionary, actor: Dictionary, action: Dictionary, fo
 	var target_id: String = action.get("target_id", "")
 	if form.converted:
 		var alternate: Dictionary = form.alternate
-		var choice := _alternate_selection(state, actor, alternate, target_id)
+		var choice := _alternate_selection(state, actor, alternate, target_id, action.get("target_cell"))
 		# A stale manual target must not retarget, even if ordinary use on it would work.
 		if choice.is_empty():
 			return false
@@ -623,7 +626,8 @@ static func _base_preflight(state: Dictionary, actor: Dictionary, action: Dictio
 		return {"kind": "retrieve", "choice": {}}
 	if _has_split_heal(state, actor, id):
 		return {"kind": "split", "choice": {}}
-	var choice := _base_selection(state, actor, selection_form, target_id, id, action.get("automatic_target_id", ""))
+	var choice := _base_selection(state, actor, selection_form, target_id, id,
+		action.get("automatic_target_id", ""), action.get("target_cell"))
 	if ability.handler == "perform" and (selection_form.targeting.kind == "automatic" or not choice.is_empty()):
 		return {"kind": "song", "choice": choice}
 	return {"kind": "choice", "choice": choice} if not choice.is_empty() else {}
@@ -796,7 +800,13 @@ static func _execute_choice(state: Dictionary, actor: Dictionary, action: Dictio
 		"push":
 			var direction := -_pull_step(actor, target)
 			var destination: Vector2i = target.position + direction
-			if Board.can_enter(state, destination):
+			# The escort's own rear is not a collision. Real blockers still
+			# take the collision branch before displacement immunity is checked.
+			var ignore := ""
+			if state.objective.get("handler") == "dragon_escort" and target.id == state.objective.subject \
+					and target.has("footprint_offsets"):
+				ignore = target.id
+			if Board.can_enter(state, destination, ignore):
 				if _blocks_aimed_shift(state, target, target, events):
 					return
 				destination = Movement.forced_destination(state, target, destination, direction, events)

@@ -535,11 +535,14 @@ static func _engage(state: Dictionary, actor: Dictionary, params: Dictionary, ta
 		return _move_to_firing_position(state, actor, params.move_ability, ability_id, targets)
 	var reach := int(form.base.get("targeting", {}).get("range", 1))
 	if not taunter.is_empty():
+		if taunter.has("footprint_offsets"):
+			return _move_to_firing_position(state, actor, params.move_ability, ability_id, [taunter])
 		return _move(state, actor, params.move_ability, taunter.position, reach)
 	var remaining := candidates.filter(func(candidate: Dictionary) -> bool: return candidate.id != actor.id)
 	while not remaining.is_empty():
 		var target := Board.nearest(actor, remaining)
-		var intent := _move(state, actor, params.move_ability, target.position, reach)
+		var intent := _move_to_firing_position(state, actor, params.move_ability, ability_id, [target]) \
+			if target.has("footprint_offsets") else _move(state, actor, params.move_ability, target.position, reach)
 		if intent.has("ability_id"):
 			return intent
 		remaining.erase(target)

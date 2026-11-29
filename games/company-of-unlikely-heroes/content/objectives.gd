@@ -1,6 +1,8 @@
 extends RefCounted
 ## Objective fields shared by catalog validation and snapshot construction.
 
+const DRAGON_REAR_OFFSET := Vector2i.LEFT
+
 const FIELDS := {
 	"escort": {"subject": "subject", "destination": "location"},
 	"leave_zone": {"subject": "subject", "zone": "start_zone"},
@@ -61,6 +63,8 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 		"ritual":
 			result["held_turns"] = 0
 		"dragon_escort":
+			if objective.get("two_tile", false):
+				result["two_tile"] = true
 			result["route_index"] = 0
 			result["pending_channels"] = []
 			result["channels_triggered"] = false

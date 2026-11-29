@@ -246,7 +246,8 @@ func apply_plan(state: Dictionary, plan: Dictionary) -> Dictionary:
 	return state.duplicate(true)
 
 
-func choose_manual(state: Dictionary, unit_id: String, ability_id: String, target_id := "") -> Dictionary:
+func choose_manual(state: Dictionary, unit_id: String, ability_id: String, target_id := "",
+		target_cell: Variant = null) -> Dictionary:
 	var result := state.duplicate(true)
 	var actor := Board.entity(state, unit_id)
 	if state.outcome != "ongoing" or not Board.alive(actor) or not Board.capable(state, actor, "commandable"):
@@ -254,6 +255,12 @@ func choose_manual(state: Dictionary, unit_id: String, ability_id: String, targe
 	if not result.overrides.is_empty() and not result.overrides.has(unit_id):
 		return result
 	var command := {"ability_id": ability_id, "target_id": target_id}
+	if target_cell != null:
+		var before := state_before_action(state, unit_id)
+		if not Actions.targets(before, Board.entity(before, unit_id), ability_id, true).any(
+				func(choice): return choice.id == target_id and target_cell in choice.get("target_cells", [])):
+			return result
+		command["target_cell"] = target_cell
 	if ability_id == Fittings.QUICK_RELEASE:
 		# Another hero's command cannot supply the fitting, but an earlier
 		# standing Try This can. The same turn board drives the picker.

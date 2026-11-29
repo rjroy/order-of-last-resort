@@ -17,6 +17,8 @@ const BoardPainting := preload("res://presentation/battle/board_painting.gd")
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
 const FOOT := Vector2(49, 62)
+# The folded Ready contacts are centered 3.05 unscaled board units east of the atlas origin.
+const DRAGON_READY_CONTACT_X := 3.05
 const SHIELD_MARK_CENTER := Vector2(17, 27)
 const FOREGROUND_Z_INDEX := 2
 const REACTION_MS := 1450.0
@@ -891,6 +893,9 @@ func _draw_tactical() -> void:
 	_at(Vector2.ZERO)
 	for path in _overlay.get("paths", []):
 		_draw_path(path)
+	var escort: Array = _overlay.get("forecast_escort_cells", [])
+	if escort.size() == 2:
+		_draw_dragon_span(_tile_origin(escort[0]), escort[1] - escort[0], true)
 	for value in cells:
 		var cell: Vector2i = value
 		_at(_tile_origin(cell))
@@ -1235,6 +1240,10 @@ func _draw_figures() -> void:
 	var actions: Dictionary = frame.actions
 	var marked_units := occupants.filter(func(unit: Dictionary) -> bool:
 		return _cells.has(unit.cell) and not unit.get("transient", false) and not unit.get("visual_defeat", false))
+	for unit in marked_units:
+		var footprint: Array = unit.get("dragon_footprint", [])
+		if not footprint.is_empty() and int(unit.get("hp", 0)) > 0:
+			_draw_dragon_span(_visual_foot(unit) - FOOT, footprint[0], false)
 	for unit in occupants:
 		if _cells.has(unit.cell):
 			_draw_unit_shadow(unit)
@@ -1594,8 +1603,16 @@ func _unit_foot(cell: Vector2i) -> Vector2:
 	return _tile_origin(cell) + FOOT
 
 
+func _draw_dragon_span(head_origin: Vector2, rear_offset: Vector2i, forecast: bool) -> void:
+	_at(head_origin + Vector2(rear_offset) * TILE)
+	var span := Rect2(Vector2(9, 72 if forecast else 54), Vector2(2 * TILE.x - 18, 5 if forecast else 15))
+	if not forecast:
+		_ink_canvas.draw_rect(span, Color(INK, 0.58))
+	_ink_canvas.draw_rect(span, Color(AMBER, 0.65 if forecast else 0.9), false, 1.7)
+
+
 func _draw_unit_shadow(unit: Dictionary) -> void:
-	_at(_visual_foot(unit))
+	_at(_cast_foot(unit, _visual_foot(unit)))
 	_wash(Vector2(-29, -1), Vector2(59, 9), Color("#24312a", 0.27))
 	_wash(Vector2(-22, 0), Vector2(48, 5), Color("#222824", 0.40))
 	if bool(unit.get("guarded", false)):
@@ -1607,7 +1624,7 @@ func _draw_unit(unit: Dictionary, action: CastPlayback.Entry) -> void:
 	var prone := _figure_prone(unit)
 	var foot := _visual_foot(unit)
 	var facing := _unit_facing(unit)
-	if _draw_cast(unit, foot, facing, prone, action):
+	if _draw_cast(unit, _cast_foot(unit, foot), facing, prone, action):
 		return
 	if prone:
 		_at(foot + Vector2(-28 * facing, -13), 1.43 * facing, Vector2(facing * 0.80, 0.80))
@@ -1646,6 +1663,13 @@ func _visual_foot(unit: Dictionary) -> Vector2:
 	if source is Vector2i and destination is Vector2i:
 		foot = _unit_foot(source).lerp(_unit_foot(destination), _playback.movement_fraction(id))
 	return foot
+
+
+static func _cast_foot(unit: Dictionary, head_foot: Vector2) -> Vector2:
+	var footprint: Array = unit.get("dragon_footprint", [])
+	if unit.get("cast_key") != "dragon_retiree" or footprint.is_empty():
+		return head_foot # The aerial finale has no grounded footprint.
+	return head_foot + Vector2(footprint[0]) * TILE * 0.5 - Vector2(DRAGON_READY_CONTACT_X, 0)
 
 
 static func _figure_prone(unit: Dictionary) -> bool:

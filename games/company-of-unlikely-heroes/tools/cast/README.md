@@ -211,6 +211,12 @@ area if F3 would cover a figure or plate, and skips the descent if none fits.
 The transient drawing does not create a units entry, change settlement, or
 occupy another tile.
 
+In A Modest Retirement, the grounded cast uses the midpoint of the two
+logical cells, with the folded pose's measured 3.05-board-unit contact
+correction. This is a draw-only shift relative to the head; movement, hit
+locations, and the roost cue keep their logical board coordinates. Neither
+the atlas anchors nor the aerial finale use this shift.
+
 ## Supplemental wearer performances
 
 The per-role recipes in `tools/cast/supplements/` add clips without replacing the stock entries. Each recipe pins `source` (relative to the art directory) and `sha256`. `kind: "scene"` opens the exact approved native scene only for the extra takes. `kind: "actions"` appends matching Actions from the pinned library onto the accepted stock rig. A library may serve several roles; only the current role's requested Actions are appended. Optional `additional_actions` lists separate `{source, sha256}` libraries without modifying the approved primary library or master.

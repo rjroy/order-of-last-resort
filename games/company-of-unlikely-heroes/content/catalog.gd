@@ -291,6 +291,8 @@ static func build(defs: Dictionary, mission_id: String, chosen_ids: Array = [], 
 			var maximum := int(mission.get("enemy_max_hp", {}).get(placement.id, unit_profile.max_hp))
 			instance.merge({"character_id": placement.character,
 				"hp": int(placement.get("hp", maximum)), "max_hp": maximum})
+			if objective.get("two_tile", false) and placement.id == objective.subject:
+				instance["footprint_offsets"] = [Objectives.DRAGON_REAR_OFFSET]
 			if reserve_rounds.has(placement.id):
 				instance["reserve_round"] = reserve_rounds[placement.id]
 				reserves.append(instance)
@@ -1456,6 +1458,9 @@ class Validator:
 			encounter: Dictionary, path: String) -> void:
 		if _ref("void", "tiles", path) and not _blocked("void"):
 			_error(path, "open-channel tile 'void' must be impassable")
+		if objective.has("two_tile"):
+			_boolean(objective.two_tile, path + ".two_tile")
+		var two_tile := is_same(objective.get("two_tile"), true)
 		var route_id: Variant = objective.get("route")
 		var channels_id: Variant = objective.get("channels")
 		var destination_id: Variant = objective.get("destination")
@@ -1478,15 +1483,27 @@ class Validator:
 			_error(path + ".route", "must end at the destination")
 		var cells := {}
 		var previous: Variant = null
+		var terrain := _terrain_index(board) if two_tile else {}
 		for raw in route:
 			if not _is_coordinate(raw):
 				previous = null
 				continue
 			var cell := Objectives.position(raw)
 			cells[cell] = true
-			if previous is Vector2i and absi(cell.x - previous.x) + absi(cell.y - previous.y) != 1:
+			if two_tile:
+				var rear := cell + Objectives.DRAGON_REAR_OFFSET
+				cells[rear] = true
+				if previous is Vector2i and rear != previous:
+					_error(path + ".route", "two-tile dragon waypoints must advance one tile east")
+				for at: Vector2i in [cell, rear]:
+					if _board_position([at.x, at.y], board, path + ".route") != null \
+							and _blocked(terrain.get(at, board.get("default_tile"))):
+						_error(path + ".route", "dragon footprint must be on passable ground at %s" % str(at))
+			elif previous is Vector2i and absi(cell.x - previous.x) + absi(cell.y - previous.y) != 1:
 				_error(path + ".route", "waypoints must be orthogonally adjacent")
 			previous = cell
+		if two_tile and _is_coordinate(start):
+			_check_dragon_rear_start(encounter, Objectives.position(start) + Objectives.DRAGON_REAR_OFFSET, path)
 		if channels is Array:
 			for raw in channels:
 				if _is_coordinate(raw) and cells.has(Objectives.position(raw)):
@@ -1508,6 +1525,20 @@ class Validator:
 				continue
 			if cells.has(Objectives.position(placement.at)):
 				_error(path + ".route", "contains an immovable, indestructible object")
+
+	func _check_dragon_rear_start(encounter: Dictionary, rear: Vector2i, path: String) -> void:
+		var slots: Variant = encounter.get("party_slots", [])
+		if slots is Array:
+			for raw in slots:
+				if _is_coordinate(raw) and Objectives.position(raw) == rear:
+					_error(path + ".subject", "dragon's starting rear overlaps a party slot")
+		var placements: Variant = encounter.get("placements", [])
+		if placements is Array:
+			for placement in placements:
+				if placement is Dictionary and _is_coordinate(placement.get("at")) \
+						and Objectives.position(placement.at) == rear:
+					_error(path + ".subject",
+						"dragon's starting rear overlaps placement '%s'" % str(placement.get("id", "")))
 
 	func _check_pressure_gate_cells(objective: Dictionary, board: Dictionary, path: String) -> void:
 		var locations := _record(board, "locations")

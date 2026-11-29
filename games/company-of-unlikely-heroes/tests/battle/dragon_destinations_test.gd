@@ -25,6 +25,11 @@ func _initialize() -> void:
 	_test_retirement_single_wave()
 	_test_shelter_deadline()
 	_test_dragon_route_and_channels()
+	_test_two_cell_stock_route()
+	_test_two_cell_controlled()
+	_test_two_cell_contacts()
+	_test_two_cell_range_and_displacement()
+	_test_two_cell_direct_contact_round()
 	_test_dragon_waves()
 	_test_warning_recovery()
 	_test_aura_noise()
@@ -280,6 +285,276 @@ func _test_escort_catalog_validation(defs: Dictionary) -> void:
 	invalid = defs.duplicate(true)
 	invalid.tiles.void.passable = true
 	_check(not Catalog.validate(invalid).is_empty(), "Open-channel terrain must be impassable")
+
+
+func _test_two_cell_stock_route() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	var state: Dictionary = Rules.open_mission(defs, "modest_retirement", PARTY)
+	_check(not state.is_empty(), "Stock two-cell retirement opens")
+	if state.is_empty():
+		return
+	var dragon := Board.entity(state, "retired_dragon")
+	_check(dragon.position == Vector2i(1, 2) \
+		and Board.occupied_cells(dragon).has(Vector2i(0, 2)) \
+		and Board.occupied_cells(dragon).size() == 2,
+		"Stock dragon starts with head B3 and rear A3 as one unit")
+	for pair in [["knight", Vector2i(1, 1)], ["healer", Vector2i(2, 2)], ["wizard", Vector2i(1, 3)]]:
+		_check(Board.entity(state, pair[0]).position == pair[1], "Stock deployment remains at %s" % pair[1])
+	_check(Vector2i(2, 1) in state.objective.channels and Vector2i(2, 3) in state.objective.channels,
+		"Stock channels remain C2 and C4")
+	var invalid := defs.duplicate(true)
+	invalid.encounters.dragon_retirement.party_slots[0] = [0, 2]
+	_check(not Catalog.validate(invalid).is_empty(), "Deployment on the dragon's starting rear is rejected")
+	# Clear the authored front cell and leave the company alive away from the
+	# route. The stock route itself and both channels are unchanged.
+	for unit: Dictionary in state.units:
+		if unit.id in ["retirement_raider", "retirement_guard"]:
+			unit.hp = 0
+	Board.entity(state, "knight").position = Vector2i(0, 0)
+	Board.entity(state, "healer").position = Vector2i(1, 0)
+	Board.entity(state, "wizard").position = Vector2i(2, 0)
+	state.orders = {}
+	for head_x in range(2, 6):
+		var prior := state
+		state = _round(state)
+		dragon = Board.entity(state, "retired_dragon")
+		_check(dragon.position == Vector2i(head_x, 2) \
+			and Board.occupied_cells(dragon).has(Vector2i(head_x - 1, 2)) \
+			and Board.occupied_cells(dragon).size() == 2,
+			"Stock escort advances head and rear together to %s" % Board.coordinate(Vector2i(head_x, 2)))
+		_check(Board.can_enter(state, Vector2i(head_x - 2, 2)),
+			"Escort vacates its old rear after advancing")
+		if state == prior:
+			break
+	_check(state.outcome == "victory" and dragon.position == Vector2i(5, 2) \
+		and Board.occupies_cell(dragon, Vector2i(4, 2)),
+		"Stock roost wins with head F3 and rear E3")
+
+
+func _two_cell_fixture(ranged := false, with_swap := false, direct_blast := false) -> Dictionary:
+	var defs := _fixture_definitions()
+	if direct_blast:
+		defs.abilities.wizard_blast.targeting = {"kind": "automatic", "range": 4,
+			"capabilities": ["damageable"], "direct": {"help": "Choose a target"}}
+	if ranged:
+		defs.abilities.enemy_harpoon.targeting = {
+			"kind": "entity", "range": 3, "straight_line_clear": true}
+	if with_swap:
+		defs.abilities["fixture_swap"] = {"label": "Swap", "help": "Swap",
+			"handler": "swap_furthest", "params": {},
+			"targeting": {"kind": "automatic", "direct": {"help": "Choose"}}}
+		defs.classes.knight.abilities.append("fixture_swap")
+		defs.events["swap"] = {"text": "swap"}
+	defs.boards.fixture.locations["roost"] = [5, 2]
+	defs.boards.fixture["zones"] = {
+		"route": [[2, 2], [3, 2], [4, 2], [5, 2]],
+		"channels": [[2, 3], [2, 4]],
+	}
+	defs.tiles["void"] = {"label": "Open channel", "art_key": "open", "passable": false}
+	for placement: Dictionary in defs.encounters.fixture.placements:
+		if placement.id == "civilian":
+			placement.at = [2, 2]
+	defs.missions.fixture.objective = _objective({"handler": "dragon_escort", "subject": "civilian",
+		"destination": "roost", "route": "route", "channels": "channels", "trigger": 1})
+	var state := rules.new_game(defs, "fixture")
+	_check(not state.is_empty(), "Controlled two-cell escort opens")
+	if state.is_empty():
+		return state
+	var dragon := _unit("civilian", "ferryman", Vector2i(2, 2))
+	dragon["footprint_offsets"] = [Vector2i.LEFT]
+	state.units = [_unit("knight", "knight", Vector2i(0, 0)), dragon]
+	state.party = ["knight"]
+	state.orders = {}
+	return state
+
+
+func _test_two_cell_controlled() -> void:
+	var state := _two_cell_fixture()
+	if state.is_empty():
+		return
+	var dragon := Board.entity(state, "civilian")
+	for cell in [Vector2i(2, 2), Vector2i(1, 2)]:
+		_check(not Board.can_enter(state, cell) and not Board.is_vacant(state, cell),
+			"Both dragon cells block movement and placement at %s" % cell)
+	_check(Movement.blocks_forced(state, dragon, []), "Two-cell subject retains forced-displacement immunity")
+	var forward_blocked := state.duplicate(true)
+	forward_blocked.units.append(_unit("blocker", "knight", Vector2i(3, 2)))
+	var stalled := _round(forward_blocked)
+	_check(Board.entity(stalled, "civilian").position == Vector2i(2, 2),
+		"A living blocker at the leading cell stalls the whole footprint")
+	var blocked_roost := state.duplicate(true)
+	Board.entity(blocked_roost, "civilian").position = Vector2i(4, 2)
+	blocked_roost.objective.route_index = 2
+	blocked_roost.units.append(_unit("blocker", "knight", Vector2i(5, 2)))
+	var not_roosted := _round(blocked_roost)
+	_check(not_roosted.outcome == "ongoing" and Board.entity(not_roosted, "civilian").position == Vector2i(4, 2),
+		"Blocked final leading cell cannot produce a roost victory")
+	var rear_threat := state.duplicate(true)
+	rear_threat.units.append(_unit("enemy", "harpooner", Vector2i(1, 1)))
+	stalled = _round(rear_threat)
+	_check(Board.entity(stalled, "civilian").position == Vector2i(2, 2),
+		"An enemy adjacent only to the rear stalls the dragon")
+	var advanced := _round(state)
+	dragon = Board.entity(advanced, "civilian")
+	_check(dragon.position == Vector2i(3, 2) and Board.occupies_cell(dragon, Vector2i(2, 2)) \
+		and Board.can_enter(advanced, Vector2i(1, 2)),
+		"Next rear may overlap the dragon's own old head; old rear opens")
+	# A controlled terrain mutation probes the next rear, not an impossible
+	# external blocker on the dragon's currently occupied head.
+	var bad_rear := state.duplicate(true)
+	Board.set_tile(bad_rear, Vector2i(2, 2), "void")
+	stalled = _round(bad_rear)
+	_check(Board.entity(stalled, "civilian").position == Vector2i(2, 2),
+		"An impassable next rear prevents advancing even when the leading cell is clear")
+
+
+func _test_two_cell_contacts() -> void:
+	for sample in [[Vector2i(0, 2), Vector2i(1, 2)], [Vector2i(3, 2), Vector2i(2, 2)]]:
+		var state := _two_cell_fixture()
+		if state.is_empty():
+			return
+		var attacker := _unit("enemy", "harpooner", sample[0])
+		state.units.append(attacker)
+		var choices: Array = rules.targets(state, "enemy", "enemy_attack")
+		var targets := choices.filter(func(choice): return choice.get("id") == "civilian")
+		_check(targets.size() == 1 and targets[0].get("position") == sample[1],
+			"Adjacent attack offers one dragon target at the nearest contact %s" % sample[1])
+		var before := state.duplicate(true)
+		var plan: Dictionary = rules.preview(state, "enemy", "enemy_attack", "civilian")
+		_check(plan.get("valid", false) and state == before,
+			"Attack from %s previews without mutating the board" % sample[0])
+		if not plan.get("valid", false):
+			continue
+		var result: Dictionary = rules.apply_plan(state, plan)
+		var hits: Array = plan.events.filter(func(event): return event.get("type") == "damage" \
+			and event.get("source_id") == "enemy" and event.get("target_id") == "civilian")
+		_check(result == plan.result and hits.size() == 1 \
+			and hits[0].get("impact_position") == sample[1] \
+			and Board.entity(result, "civilian").hp == Board.entity(state, "civilian").hp - 2,
+			"One shared HP hit at %s commits the forecast with the correct impact cell" % sample[1])
+
+
+func _test_two_cell_range_and_displacement() -> void:
+	var state := _two_cell_fixture(true)
+	if state.is_empty():
+		return
+	var attacker := _unit("enemy", "harpooner", Vector2i(1, 0))
+	state.units.append(attacker)
+	var obstacle := {"id": "lane_blocker", "object_id": "crate", "position": Vector2i(1, 1),
+		"hp": 10, "max_hp": 10, "statuses": {}}
+	state.obstacles.append(obstacle)
+	_check(not rules.targets(state, "enemy", "enemy_harpoon").any(
+		func(choice): return choice.get("id") == "civilian"),
+		"Blocked line to the rear does not target the off-line head")
+	obstacle.position = Vector2i(0, 1)
+	var choices: Array = rules.targets(state, "enemy", "enemy_harpoon").filter(
+		func(choice): return choice.get("id") == "civilian")
+	_check(choices.size() == 1 and choices[0].get("position") == Vector2i(1, 2),
+		"Clear ranged line can target the rear while the head is off-line")
+	var distant := state.duplicate(true)
+	Board.entity(distant, "enemy").position = Vector2i(1, 6)
+	_check(not rules.targets(distant, "enemy", "enemy_harpoon").any(
+		func(choice): return choice.get("id") == "civilian"), "Neither half is targetable beyond range")
+
+	for spec in [["knight", "knight_push"], ["wizard", "wizard_pull"]]:
+		var attempt := _two_cell_fixture()
+		if attempt.is_empty():
+			return
+		if spec[0] == "knight":
+			Board.entity(attempt, "knight").position = Vector2i(3, 2)
+		else:
+			attempt.units.append(_unit("wizard", "wizard", Vector2i(3, 2)))
+		var preview: Dictionary = rules.preview(attempt, spec[0], spec[1], "civilian")
+		_check(preview.get("valid", false), "%s can attempt to displace the dragon" % spec[1])
+		if preview.get("valid", false):
+			var committed: Dictionary = rules.apply_plan(attempt, preview)
+			_check(committed == preview.result and Board.entity(committed, "civilian").position == Vector2i(2, 2) \
+				and Board.occupies_cell(Board.entity(committed, "civilian"), Vector2i(1, 2)),
+				"%s cannot displace either dragon cell in forecast or commit" % spec[1])
+			if spec[1] == "knight_push":
+				_check(Board.entity(committed, "civilian").hp == Board.entity(attempt, "civilian").hp \
+					and not preview.events.any(func(event): return event.get("type") == "damage" \
+						and event.get("target_id") == "civilian"),
+					"Push into the dragon's own rear does not cause collision damage")
+	# Preserve ordinary collision damage when a real, different object blocks
+	# a one-cell target. The dragon is elsewhere and is not the blocker.
+	var collision := _two_cell_fixture()
+	if collision.is_empty():
+		return
+	Board.entity(collision, "civilian").position = Vector2i(6, 6)
+	Board.entity(collision, "knight").position = Vector2i(3, 2)
+	collision.units.append(_unit("enemy", "harpooner", Vector2i(2, 2)))
+	collision.obstacles.append({"id": "wall", "object_id": "crate", "position": Vector2i(1, 2),
+		"hp": 10, "max_hp": 10, "statuses": {}})
+	var blocked_push: Dictionary = rules.preview(collision, "knight", "knight_push", "enemy")
+	_check(blocked_push.get("valid", false), "Push against a real external blocker forecasts")
+	if blocked_push.get("valid", false):
+		var result: Dictionary = rules.apply_plan(collision, blocked_push)
+		var hits: Array = blocked_push.events.filter(func(event): return event.get("type") == "damage" \
+			and event.get("target_id") == "enemy" and event.get("source_id") == "knight")
+		_check(result == blocked_push.result and hits.size() == 1 and int(hits[0].get("amount", 0)) == 2 \
+			and Board.entity(result, "enemy").hp == Board.entity(collision, "enemy").hp - 2,
+			"A real external blocker still causes one ordinary collision hit")
+	var swap := _two_cell_fixture(false, true)
+	if swap.is_empty():
+		return
+	Board.entity(swap, "knight").position = Vector2i(3, 2)
+	var swapped: Dictionary = rules.preview(swap, "knight", "fixture_swap", "civilian", true)
+	if swapped.get("valid", false):
+		var committed: Dictionary = rules.apply_plan(swap, swapped)
+		_check(committed == swapped.result and Board.entity(committed, "civilian").position == Vector2i(2, 2) \
+			and Board.occupies_cell(Board.entity(committed, "civilian"), Vector2i(1, 2)),
+			"An attempted swap cannot displace either dragon cell")
+	else:
+		_check(not rules.targets(swap, "knight", "fixture_swap").any(
+			func(choice): return choice.get("id") == "civilian"),
+			"A dragon that cannot be swapped is not offered as a swap target")
+
+
+func _test_two_cell_direct_contact_round() -> void:
+	var state := _two_cell_fixture(false, false, true)
+	if state.is_empty():
+		return
+	state.units.append(_unit("wizard", "wizard", Vector2i(4, 2)))
+	state.party.append("wizard")
+	var rear := Vector2i(1, 2)
+	var choices: Array = rules.targets(state, "wizard", "wizard_blast")
+	var target := choices.filter(func(choice): return choice.get("id") == "civilian")
+	_check(target.size() == 1 and Vector2i(2, 2) in target[0].get("target_cells", []) \
+		and rear in target[0].get("target_cells", []),
+		"Direct Blast offers both head and farther rear as legal contacts")
+	var staged: Dictionary = rules.choose_manual(state, "wizard", "wizard_blast", "civilian", rear)
+	_check(staged.overrides.get("wizard", {}).get("target_cell") == rear,
+		"Direct Blast stages the farther rear, not the nearer head")
+	var plan: Dictionary = rules.preview_round(staged)
+	_check(plan.get("valid", false), "Farther-contact round forecasts")
+	if not plan.get("valid", false):
+		return
+	var hits: Array = plan.events.filter(func(event): return event.get("type") == "damage" \
+		and event.get("source_id") == "wizard" and event.get("target_id") == "civilian")
+	var committed: Dictionary = rules.commit_round(staged, plan)
+	var comparable := committed.duplicate(true)
+	comparable.erase("_terminal_commit")
+	_check(comparable == plan.result and hits.size() == 1 and hits[0].get("impact_position") == rear \
+		and Board.entity(committed, "civilian").hp == Board.entity(staged, "civilian").hp - 4,
+		"Forecast and commit hit the selected farther rear exactly once")
+	# The escort moves only at round end, after the wizard acts. Model an
+	# already-staged contact becoming stale before revalidation, rather than
+	# inventing an earlier dragon turn or a new gameplay hook.
+	var stale := staged.duplicate(true)
+	Board.entity(stale, "civilian").position = Vector2i(3, 2)
+	var rejected: Dictionary = rules.preview_round(stale)
+	_check(rejected.get("valid", false), "Stale-contact round forecasts")
+	if not rejected.get("valid", false):
+		return
+	var stale_hits: Array = rejected.events.filter(func(event): return event.get("type") == "damage" \
+		and event.get("source_id") == "wizard" and event.get("target_id") == "civilian")
+	var stale_commit: Dictionary = rules.commit_round(stale, rejected)
+	var stale_comparable := stale_commit.duplicate(true)
+	stale_comparable.erase("_terminal_commit")
+	_check(stale_comparable == rejected.result and stale_hits.is_empty() \
+		and Board.entity(stale_commit, "civilian").hp == Board.entity(stale, "civilian").hp,
+		"Stale selected rear is rejected, not silently switched to a remaining legal half")
 
 
 func _test_dragon_waves() -> void:

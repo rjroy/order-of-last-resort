@@ -1608,7 +1608,7 @@ func _storybook_target(target: String) -> void:
 	if _battle_controls_blocked() or not _ongoing() or _occupant_cell == null:
 		return
 	if _aimed_targets_at(_occupant_cell).any(func(choice: Dictionary) -> bool: return choice.id == target):
-		_stage_command(_aimed_ability_id, target)
+		_stage_command(_aimed_ability_id, target, _occupant_cell)
 
 
 func _storybook_order(hero: String, order: String) -> void:
@@ -1629,7 +1629,7 @@ func _storybook_select_board(cell: Vector2i) -> void:
 	if _is_aiming():
 		var targets := _aimed_targets_at(cell)
 		if targets.size() == 1:
-			_stage_command(_aimed_ability_id, targets[0].id)
+			_stage_command(_aimed_ability_id, targets[0].id, cell)
 		elif targets.size() > 1 or _occupant_cell != null:
 			_occupant_cell = cell if targets.size() > 1 else null
 			_render_storybook()
@@ -1872,9 +1872,15 @@ func _command_option(context: Dictionary, choice: Dictionary) -> Dictionary:
 		"targets": targets, "dose": dose}
 
 
-func _stage_command(ability: String, target := "") -> void:
+func _stage_command(ability: String, target := "", cell: Variant = null) -> void:
 	var previous: Dictionary = _planned_state.overrides.get(_actor_id, {})
-	var candidate := _rules.choose_manual(_rules.clear_manual(_planned_state), _actor_id, ability, target)
+	var contact: Variant = null
+	if cell is Vector2i and _state.objective.get("handler") == "dragon_escort" \
+			and target == _state.objective.subject and _find(target).has("footprint_offsets") \
+			and _aimed_targets_at(cell).any(
+				func(choice): return choice.id == target and cell in choice.get("target_cells", [])):
+		contact = cell
+	var candidate := _rules.choose_manual(_rules.clear_manual(_planned_state), _actor_id, ability, target, contact)
 	var staged: Dictionary = candidate.overrides.get(_actor_id, {})
 	if staged.is_empty():
 		return
@@ -2224,8 +2230,13 @@ func _update_draft_display() -> void:
 	if not draft.target_id.is_empty():
 		for choice: Dictionary in _rules.targets(before, hero, draft.ability_id):
 			if choice.id == draft.target_id:
-				target = choice
-				_draft_target_cell = target.position
+				var contact: Variant = draft.get("target_cell")
+				if contact == null:
+					target = choice
+				elif contact in choice.get("target_cells", []):
+					target = choice.merged({"position": contact}, true)
+				if not target.is_empty():
+					_draft_target_cell = target.position
 				break
 	var destination := _target_description(hero, draft, target, action)
 	var action_label: String = action.get("label", draft.ability_id)
@@ -2300,6 +2311,9 @@ func _refresh_board() -> void:
 			"prone": unit.hp <= 0 or _rules.knocked_down(_state, unit.id),
 			"guarded": _rules.has_status_handler(_state, unit.id, "reflect"),
 			"shield_away": shield_cell is Vector2i, "shield_cell": shield_cell}
+		if _state.objective.handler == "dragon_escort" and is_objective and unit.has("footprint_offsets"):
+			figure["dragon_footprint"] = unit.footprint_offsets
+			figure["facing"] = 1.0
 		var pursuit := _rules.pursuit_target(_state, unit.id)
 		if not pursuit.is_empty():
 			figure["pursuit_target"] = {"id": pursuit.id, "label": _rules.display_name(_state, pursuit.id)}
@@ -2412,6 +2426,9 @@ func _refresh_board() -> void:
 				and _planned_state.overrides[entity.id].ability_id == "move"
 			if predicted.position != entity.position and not displaced.has(entity.id) and not manual_move:
 				paths.append([entity.position, predicted.position])
+				if Board.alive(predicted) and entity.id == _state.objective.get("subject") \
+						and entity.has("footprint_offsets"):
+					overlay["forecast_escort_cells"] = Board.occupied_cells(predicted)
 		paths.append_array(_ordered_displacement_paths(displaced))
 		overlay["impact"] = hits
 		overlay["paths"] = paths
@@ -2471,6 +2488,10 @@ func _event_impact_cells() -> Dictionary:
 	var positions := {}
 	for entity in _state.units + _state.obstacles:
 		positions[entity.id] = entity.position
+	var multi_cell_units := {}
+	for unit in _state.units:
+		if unit.has("footprint_offsets"):
+			multi_cell_units[unit.id] = true
 	var impacts := {}
 	var damage_cells := {}
 	var windup_source := ""
@@ -2499,7 +2520,8 @@ func _event_impact_cells() -> Dictionary:
 					if not damage_cells.has(id):
 						damage_cells[id] = []
 					damage_cells[id].append(event.get("impact_position", positions[id]))
-					if not windup_source.is_empty() and event.get("source_id", "") == windup_source:
+					if (not windup_source.is_empty() and event.get("source_id", "") == windup_source) \
+							or (event.has("impact_position") and multi_cell_units.has(id)):
 						impacts[id] = true
 	for id in impacts:
 		impacts[id] = damage_cells.get(id, [])
@@ -2622,8 +2644,13 @@ func _sync_inspection() -> void:
 		target_note = "Legal target" if _is_aiming() else "Move destination"
 		target_note = "  ·  %s when %s acts" % [target_note, _name_for(_actor_id)]
 	for unit in _state.units:
-		if unit.position == cell and unit.hp > 0:
-			var text := "%s%s  ·  %s  %d/%d HP" % [place, shield_note, _name_for(unit.id), unit.hp, unit.max_hp]
+		if Board.alive(unit) and Board.occupies_cell(unit, cell):
+			var footprint := ""
+			if unit.has("footprint_offsets"):
+				footprint = " (head)" if unit.position == cell else " (rear)"
+			var hp_label := "shared HP" if not footprint.is_empty() else "HP"
+			var text := "%s%s  ·  %s%s  %d/%d %s" % [
+				place, shield_note, _name_for(unit.id), footprint, unit.hp, unit.max_hp, hp_label]
 			for label in _rules.status_labels(_state, unit.id):
 				text += "  ·  " + label
 			var focus_id: String = _rules.nominated_target(_state, unit.id)

@@ -5,8 +5,8 @@
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
         "handler": "dragon_escort", "subject": "retired_dragon", "destination": "roost",
-        "route": "route", "channels": "channels", "trigger": 2,
-        "text": "Escort the dragon from B3 along the middle row to his roost at F3. He takes one step at round end if the next waypoint is open and no enemy is adjacent. He cannot be pushed, pulled or swapped. After he reaches D3, the marked channels C2 and C4 open when vacant; occupied channels wait until a later round. Take the dry outer bank around them. A raider attempts to enter at G1 in round 5; a blocked entry is skipped. If he falls or the company falls, the mission is lost.",
+        "route": "route", "channels": "channels", "trigger": 2, "two_tile": true,
+        "text": "Escort the dragon east from B3/A3 to his roost at F3/E3. His head and rear share one HP pool. He takes one step at round end if both next cells are clear and no enemy is next to either half. He cannot be pushed, pulled or swapped. When his head reaches D3, the channels C2 and C4 open as soon as they are vacant. Take the dry outer bank around them. A raider attempts to enter at G1 in round 5 if clear. If the dragon or the company falls, the mission is lost.",
         "victory_text": "The dragon reaches his quiet roost in the valley.",
         "defeat_text": "The dragon could not reach his new home.",
         "victory_event": "The dragon reaches his roost."

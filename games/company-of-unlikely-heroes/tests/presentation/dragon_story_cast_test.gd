@@ -215,6 +215,10 @@ func _roost() -> void:
 		and cue.get("ordinary_role") == "dragon_roost" and cue.get("clip") == "roost")
 	_check(moves.size() == 1 and roosts.size() == 1 and cues.find(moves[0]) < cues.find(roosts[0]),
 		"Final real movement precedes the dragon's roost cue")
+	if moves.size() == 1:
+		_check(moves[0].get("source_cell") == Vector2i(4, 2) \
+			and moves[0].get("actor_cell") == Vector2i(5, 2),
+			"Final escort playback follows the head from E3 to F3")
 	var playback = Playback.new()
 	playback.enqueue(cues, art)
 	var entries: Array = playback.get("_entries")

@@ -265,9 +265,13 @@ static func progress(state: Dictionary) -> Dictionary:
 				state.round if state.outcome == "victory" else state.round - 1, objective.turns, _dragon_wave_label(state)]}
 		"dragon_escort":
 			var dragon := Board.entity(state, objective.subject)
-			return {"text": "Dragon %d / %d HP · %s → %s · Pending channels: %d%s" % [
-				dragon.get("hp", 0), dragon.get("max_hp", 0), Board.coordinate(dragon.position),
-				Board.coordinate(objective.destination), objective.pending_channels.size(),
+			var route := "%s → %s" % [Board.coordinate(dragon.position), Board.coordinate(objective.destination)]
+			var cells := Board.occupied_cells(dragon)
+			if cells.size() == 2:
+				route = "%s/%s → %s/%s" % [Board.coordinate(cells[0]), Board.coordinate(cells[1]),
+					Board.coordinate(objective.destination), Board.coordinate(objective.destination + cells[1] - cells[0])]
+			return {"text": "Dragon %d / %d HP · %s · Pending channels: %d%s" % [
+				dragon.get("hp", 0), dragon.get("max_hp", 0), route, objective.pending_channels.size(),
 				_dragon_wave_label(state) if state.get("mission_id") == "modest_retirement" else ""]}
 	return {}
 
@@ -610,11 +614,13 @@ static func _hold_circles(state: Dictionary, events: Array) -> void:
 		Board.event(events, "ritual_progress", "A circle is empty. Ritual progress resets.", {"held_turns": 0})
 
 
-static func _enemy_adjacent(state: Dictionary, wagon: Dictionary) -> bool:
+static func _enemy_adjacent(state: Dictionary, subject: Dictionary) -> bool:
+	var cells := Board.occupied_cells(subject)
 	for unit in state.units:
-		if Board.alive(unit) and Board.distance(unit.position, wagon.position) == 1 \
-				and Board.team(state, unit) == "enemies":
-			return true
+		if Board.alive(unit) and Board.team(state, unit) == "enemies":
+			for cell in cells:
+				if Board.distance(unit.position, cell) == 1:
+					return true
 	return false
 
 
@@ -649,7 +655,10 @@ static func _advance_dragon(state: Dictionary, events: Array) -> void:
 	var next_index: int = objective.route_index + 1
 	if next_index < objective.route.size():
 		var next: Vector2i = objective.route[next_index]
-		if not _enemy_adjacent(state, dragon) and Board.is_vacant(state, next) \
+		var shift: Vector2i = next - dragon.position
+		var room := Board.occupied_cells(dragon).all(
+			func(cell: Vector2i) -> bool: return Board.is_vacant(state, cell + shift, dragon.id))
+		if room and not _enemy_adjacent(state, dragon) \
 				and not _skip_objective_movement(state, dragon, events) \
 				and not Movement.blocks_voluntary(state, dragon, events):
 			dragon.position = next

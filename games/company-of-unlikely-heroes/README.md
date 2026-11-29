@@ -166,6 +166,12 @@ plates. The dragon's final descent plays on the battle board after a victory
 in One Last Flight; it is not a combatant in that mission. Standalone battles
 do not advance the story.
 
+In **A Modest Retirement**, the grounded dragon occupies two cells: head B3
+and rear A3 at the start, head F3 and rear E3 at his roost. Both cells share
+one HP pool. Inspect either cell, and keep enemies away from both halves
+to let him advance. The outlined span shows his occupied cells; the thin
+outline in Forecast shows where the span would move.
+
 In **Unwelcome Guest**, get the troll outside the marked village square alive. If it dies or your party falls, you lose. There is no deadline. The troll follows the nearest living party hero one tile each time it acts, stopping when adjacent. Your heroes' damaging standing orders remain active, so check and change them as needed. In particular, a carried Bad Bard **Healing Sonnet** can damage or kill the troll even after it crosses the square's edge if the song happens later that round. Read the forecast before committing to see the troll's intended step and any pulls or follow-up actions.
 
 The groupings below identify missions by their former practice outings; they are not playable routes.

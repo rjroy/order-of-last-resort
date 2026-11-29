@@ -26,6 +26,9 @@ func _run() -> void:
 		_check(false, "Can create the external catalog fixture")
 		_finish()
 		return
+	catalog.erase("story_chains")
+	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		catalog.mission_reports.erase(id)
 	file.store_string(JSON.stringify(catalog))
 	file.close()
 

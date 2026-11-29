@@ -2,6 +2,7 @@ extends RefCounted
 ## Authored destinations and deterministic scouting. No combat or reward RNG is consumed here.
 
 const Catalog = preload("res://content/catalog.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 const BOARD_LENGTHS := [5, 5, 10]
 const ROAD_TIERS := [1, 1, 2, 2, 3, 4, 4, 5, 5]
 
@@ -9,22 +10,105 @@ const ROAD_TIERS := [1, 1, 2, 2, 3, 4, 4, 5, 5]
 static func board(defs: Dictionary, seed_value: int) -> Array:
 	if not defs.has("mission_reports") or not Catalog.validate(defs).is_empty():
 		return []
+	return _draw_board(defs, seed_value, {}, [])
+
+
+## Read only the saved generation. Pending preferences never change posted jobs.
+static func guild_board(defs: Dictionary, profile: Dictionary) -> Array:
+	var snapshot: Variant = profile.get("story_board")
+	var board_seed: Variant = profile.get("board_seed")
+	var generation: Variant = profile.get("board_generation")
+	var guild_id: Variant = profile.get("guild_id")
+	if not snapshot is Dictionary or not board_seed is int or not generation is int \
+			or generation < 0 or not guild_id is String or guild_id.is_empty() or not defs.has("mission_reports") \
+			or not Catalog.validate(defs).is_empty() \
+			or snapshot.get("fingerprint") != offer_fingerprint(defs):
+		return []
+	var story_id: Variant = snapshot.get("story_id")
+	var destination_id: Variant = snapshot.get("destination_id")
+	var replay_story_ids: Variant = snapshot.get("replay_story_ids")
+	if not story_id is String or not destination_id is String or not replay_story_ids is Array:
+		return []
+	var featured := _story_offer(defs, board_seed, story_id, destination_id) if not story_id.is_empty() else {}
+	if featured.is_empty() and (not story_id.is_empty() or not destination_id.is_empty()):
+		return []
+	var offers := _draw_board(defs, board_seed, featured, replay_story_ids)
+	for offer: Dictionary in offers:
+		offer["origin"] = offer.get("origin", "ordinary")
+		offer["guild_id"] = guild_id
+		offer["board_seed"] = board_seed
+		offer["board_generation"] = generation
+	return offers
+
+
+## Stable semantic inputs to board generation and posting copy, not encounter
+## layout, art, road reports, or return notes.
+static func offer_fingerprint(defs: Dictionary) -> String:
+	var tiered: bool = defs.commission_settings.get("tiered", false)
+	var reports: Dictionary = defs.mission_reports
+	var ids := reports.keys()
+	ids.sort()
+	var destinations: Array = []
+	for id in ids:
+		if not reports[id].has("destination_descriptors"):
+			continue
+		var mission: Dictionary = defs.missions[id]
+		destinations.append([id, int(mission.tier) if tiered else 0,
+			mission.title, reports[id].destination_descriptors])
+	var stories: Dictionary = defs.get("story_chains", {})
+	var story_ids := stories.keys()
+	story_ids.sort()
+	var chains: Array = []
+	for story_id in story_ids:
+		var story: Dictionary = stories[story_id]
+		var chapters: Array = []
+		for chapter in story.chapters:
+			chapters.append([chapter.destination_id, chapter.description])
+		chains.append([story_id, story.title, int(story.unlock_points), chapters])
+	return JSON.stringify([BOARD_LENGTHS, tiered, destinations, chains]).sha256_text()
+
+
+static func _story_offer(defs: Dictionary, board_seed: int, story_id: String, destination_id: String) -> Dictionary:
+	var story: Dictionary = defs.get("story_chains", {}).get(story_id, {})
+	if story.is_empty():
+		return {}
+	for index in story.chapters.size():
+		var chapter: Dictionary = story.chapters[index]
+		if chapter.destination_id != destination_id:
+			continue
+		var seed_text := JSON.stringify([str(board_seed), story_id, destination_id])
+		return {"origin": "story", "story_id": story_id, "story_title": story.title,
+			"destination_id": destination_id, "length": 5 if defs.missions[destination_id].tier == 3 else 10,
+			"chapter_number": index + 1, "chapter_count": story.chapters.size(),
+			"description": chapter.description, "seed": seed_text.sha256_text().substr(0, 8).hex_to_int()}
+	return {}
+
+
+static func _draw_board(defs: Dictionary, seed_value: int, featured: Dictionary, replay_story_ids: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var destinations: Array = []
 	var tiered: bool = defs.get("commission_settings", {}).get("tiered", false) == true
 	var tier_destinations := {3: [], 6: []}
+	var owners := StoryChains.destination_owners(defs)
 	for id in defs.mission_reports:
-		if defs.mission_reports[id].has("destination_descriptors"):
-			if tiered:
-				tier_destinations[int(defs.missions[id].tier)].append(id)
-			else:
-				destinations.append(id)
+		if not defs.mission_reports[id].has("destination_descriptors") \
+				or (owners.has(id) and owners[id] not in replay_story_ids) \
+				or id == featured.get("destination_id"):
+			continue
+		if tiered:
+			tier_destinations[int(defs.missions[id].tier)].append(id)
+		else:
+			destinations.append(id)
 	destinations.sort()
 	for pool in tier_destinations.values():
 		pool.sort()
 	var offers: Array = []
-	for length in BOARD_LENGTHS:
+	for slot in BOARD_LENGTHS.size():
+		var length: int = BOARD_LENGTHS[slot]
+		if not featured.is_empty() and slot == (0 if featured.length == 5 else 2):
+			offers.append(featured)
+			continue
 		var pool: Array = tier_destinations[3 if length == 5 else 6] if tiered else destinations
 		var index := rng.randi_range(0, pool.size() - 1)
 		var id: String = pool.pop_at(index)
@@ -39,7 +123,8 @@ static func valid_offer(defs: Dictionary, offer: Dictionary) -> bool:
 	var id: Variant = offer.get("destination_id")
 	var length: Variant = offer.get("length")
 	if not id is String or not length is int or length not in BOARD_LENGTHS \
-			or not offer.get("seed") is int or not offer.get("description") is String:
+			or not offer.get("seed") is int or not offer.get("description") is String \
+			or offer.get("origin", "ordinary") != "ordinary":
 		return false
 	var report: Dictionary = defs.get("mission_reports", {}).get(id, {})
 	if defs.get("commission_settings", {}).get("tiered", false) == true:

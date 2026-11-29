@@ -25,7 +25,7 @@ const ROWS := [
 
 
 static func cases() -> Array[Dictionary]:
-	var definitions: Dictionary = Catalog.read_default()
+	var definitions: Dictionary = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	var out: Array[Dictionary] = []
 	for row: Array in ROWS:
 		out.append(_case(definitions, row))

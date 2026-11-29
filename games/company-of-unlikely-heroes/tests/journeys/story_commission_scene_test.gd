@@ -1,0 +1,318 @@
+extends "res://tests/journeys/commission_scene_test.gd"
+
+# Run with fresh, matching OLR_TEST_SANDBOX and XDG_DATA_HOME directories:
+# godot --headless --path games/company-of-unlikely-heroes --script res://tests/journeys/story_commission_scene_test.gd
+# This uses the stock catalog and a real founded guild, never a player's profile.
+# The arc below replaces each current battle's objective and opponents in memory
+# before Forecast and Commit. It exercises the actual outing and settlement
+# lifecycle, not the authored battles, their balance, or a playable win strategy.
+
+const STORY_ID := "the_dragon_who_retired"
+const CHAPTER_IDS := ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]
+const CHAPTER_TITLES := ["An Unreasonable Eviction", "A Modest Retirement", "The Empty Mountain", "One Last Flight"]
+
+
+func _run() -> void:
+	var sandbox := OS.get_environment("OLR_TEST_SANDBOX")
+	if sandbox.is_empty() or not sandbox.is_absolute_path() or sandbox != OS.get_environment("XDG_DATA_HOME"):
+		_check(false, "Set OLR_TEST_SANDBOX and XDG_DATA_HOME to the same fresh absolute directory")
+		_finish()
+		return
+	var container := SubViewportContainer.new()
+	container.size = VIEWPORT_SIZE
+	container.scale = Vector2(0.5, 0.5)
+	viewport.size = VIEWPORT_SIZE
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	container.add_child(viewport)
+	root.add_child(container)
+	await _launch_normal()
+	if scene.current_screen() != "guild_creation":
+		_check(false, "Fresh guild opens creation")
+		_cleanup()
+		return
+	var input := _node("GuildName") as LineEdit
+	if input == null:
+		_check(false, "Fresh guild has a name field")
+		_cleanup()
+		return
+	input.text = GUILD_NAME
+	input.text_changed.emit(input.text)
+	await process_frame
+	await _press("CreateGuild")
+	if scene.current_screen() != "battle":
+		_check(false, "Founding starts practice")
+		_cleanup()
+		return
+	await _press("SkipPractice")
+	if scene.current_screen() != "commissions":
+		_check(false, "Skipping practice opens the stock board")
+		_cleanup()
+		return
+	if not _check_first_chapter():
+		_cleanup()
+		return
+	if not await _test_commission_back_and_forfeit():
+		_cleanup()
+		return
+	if not _check_first_chapter():
+		_cleanup()
+		return
+	if not await _story_arc():
+		_cleanup()
+		return
+	var replay_complete: Variant = await _replay_preferences()
+	_check(replay_complete == true, "Replay opt-in and opt-out lifecycle reached its final check")
+	_cleanup()
+
+
+func _check_first_chapter() -> bool:
+	var card := _commission_snapshot(0)
+	var labels: String = "\n".join(card.get("labels", []))
+	var accessible := str(card.get("title", "")) + " " + str(card.get("description", ""))
+	var required := ["Story", "The Dragon Who Retired", "Chapter 1 of 4",
+		"An Unreasonable Eviction", "5 missions", "village paid us to move a dragon"]
+	var missing: Array[String] = []
+	for item in required:
+		if not item.to_lower() in labels.to_lower():
+			missing.append(item)
+	if not missing.is_empty():
+		_check(false, "First stock posting features the opening story chapter; missing: " + str(missing))
+		return false
+	for item in required:
+		if not item.to_lower() in accessible.to_lower():
+			missing.append(item)
+	if not missing.is_empty():
+		_check(false, "Choose action exposes story metadata; missing: " + str(missing))
+		return false
+	_check(_node("Commission_3") == null, "Story replaces an ordinary offer, not a fourth card")
+	_check(_node("Route_0") == null and _node("Route_1") == null,
+		"Story uses the commission board, not an exposed route selector")
+	return true
+
+
+func _story_arc() -> bool:
+	var store = load("res://guild/guild_profile.gd")
+	var defs: Dictionary = scene.get("_definitions")
+	var chapters: Array = defs.get("story_chains", {}).get(STORY_ID, {}).get("chapters", [])
+	if chapters.size() != CHAPTER_IDS.size():
+		_check(false, "Stock catalog contains all four authored chapters")
+		return false
+	for chapter_index in CHAPTER_IDS.size():
+		var destination: String = CHAPTER_IDS[chapter_index]
+		var length := 10 if chapter_index == 3 else 5
+		var index := 2 if length == 10 else 0
+		var card := _commission_snapshot(index)
+		var printed: String = "\n".join(card.get("labels", []))
+		var accessible := str(card.get("title", "")) + " " + str(card.get("description", ""))
+		for detail in ["Story", "The Dragon Who Retired", "Chapter %d of 4" % (chapter_index + 1),
+				CHAPTER_TITLES[chapter_index], "%d missions" % length, str(chapters[chapter_index].description)]:
+			if not detail.to_lower() in printed.to_lower() or not detail.to_lower() in accessible.to_lower():
+				_check(false, "Chapter %d posting and Choose action expose: %s" % [chapter_index + 1, detail])
+				return false
+		var before: Dictionary = store.load_profile(profile_path)
+		await _press("Commission_%d" % index)
+		if scene.current_screen() != "guild":
+			_check(false, "Chapter %d opens normal recruitment" % (chapter_index + 1))
+			return false
+		for hero in FOUNDER_PARTY:
+			await _press("Recruit_" + hero)
+		await _press("StartAdventure")
+		var run: Dictionary = scene.get("_run")
+		if scene.current_screen() != "routes" or run.get("destination_id") != destination \
+				or run.get("mission_count") != length:
+			_check(false, "Chapter %d departs to its authored destination and length" % (chapter_index + 1))
+			return false
+		for stage in length:
+			if stage < length - 1:
+				if scene.current_screen() != "routes":
+					_check(false, "Chapter %d road %d opens a fork" % [chapter_index + 1, stage + 1])
+					return false
+				if stage == length - 2:
+					for route_index in 2:
+						var route := _node("Route_%d" % route_index) as BaseButton
+						if route == null or not CHAPTER_TITLES[chapter_index].to_lower() in _text_under(route.get_parent()).to_lower():
+							_check(false, "Both last-fork reports name " + CHAPTER_TITLES[chapter_index])
+							return false
+				await _press("Route_0")
+			if scene.current_screen() != "battle":
+				_check(false, "Chapter %d stage %d enters battle" % [chapter_index + 1, stage + 1])
+				return false
+			if stage == length - 1 and scene.battle_snapshot().get("mission_id") != destination:
+				_check(false, "Final battle is " + destination)
+				return false
+			if not await _controlled_victory():
+				return false
+			if stage == length - 1:
+				break
+			if scene.current_screen() != "debrief":
+				_check(false, "Road victory opens its real reward debrief")
+				return false
+			for hero in FOUNDER_PARTY:
+				var reward := _node("Reward_" + hero) as BaseButton
+				if reward != null and reward.is_visible_in_tree() and not reward.disabled:
+					await _press(str(reward.name))
+					break
+			var continuation := _node("ContinueAdventure") as BaseButton
+			if continuation == null or continuation.disabled:
+				_check(false, "Road reward permits continuation")
+				return false
+			await _press("ContinueAdventure")
+		var result := _node("RunOutcome")
+		if scene.current_screen() != "result" or result == null or result.get_meta("outcome", "") != "victory":
+			_check(false, "Chapter %d reaches a victory result" % (chapter_index + 1))
+			return false
+		if store.load_profile(profile_path).get("story_wins", {}) != before.get("story_wins", {}):
+			_check(false, "Chapter win is not persisted before return")
+			return false
+		await _press("ReturnToGuild")
+		if scene.current_screen() != "commissions":
+			_check(false, "Settled chapter returns to the commission board")
+			return false
+		var saved: Dictionary = store.load_profile(profile_path)
+		var wins: Array = saved.get("story_wins", {}).get(STORY_ID, [])
+		if wins != CHAPTER_IDS.slice(0, chapter_index + 1):
+			_check(false, "Confirmed return persists exactly the won chapters in order")
+			return false
+		var receipt: Dictionary = saved.get("last_receipt", {})
+		_check(receipt.get("destination_outcome") == "victory" and receipt.get("road_wins") == length - 1,
+			"Return records the actual road and destination victories")
+		var note := str(chapters[chapter_index].get("return_note", ""))
+		if not note.is_empty():
+			_check(note in _visible_text(), "Confirmed return displays the authored chapter note")
+		if chapter_index < CHAPTER_IDS.size() - 1:
+			_check("chapter" in _board_status_text().to_lower(),
+				"Confirmed return announces story progress separately from the next card")
+	return true
+
+
+func _controlled_victory() -> bool:
+	var state: Dictionary = scene.battle_snapshot().duplicate(true)
+	var heroes: Array = []
+	for unit: Dictionary in state.get("units", []):
+		if unit.get("id") in state.get("party", []):
+			unit.hp = unit.max_hp
+			heroes.append(unit)
+	state.units = heroes
+	state.objective = {"handler": "defeat_all", "team": "__fixture_no_such_team__"}
+	scene.set("_state", state)
+	scene.set("_planned_state", state.duplicate(true))
+	scene.call("_sync_actors")
+	scene.call("_refresh")
+	await process_frame
+	var plan: Dictionary = scene.get("_plan")
+	if not plan.get("valid", false) or plan.get("result", {}).get("outcome") != "victory":
+		_check(false, "Controlled battle forecasts a terminal victory before Commit")
+		return false
+	await _press("Commit")
+	if scene.current_screen() not in ["debrief", "result"]:
+		_check(false, "Committed controlled victory opens the real debrief or result")
+		return false
+	return true
+
+
+func _text_under(parent: Node) -> String:
+	var text := ""
+	for node in parent.find_children("*", "", true, false):
+		if (node is Label or node is RichTextLabel or node is BaseButton) and node.is_visible_in_tree():
+			text += str(node.text) + "\n"
+	return text
+
+
+func _board_status_text() -> String:
+	var text := ""
+	for node in scene.find_children("*", "Label", true, false):
+		if node.is_visible_in_tree() and not _inside_commission_card(node):
+			text += str(node.text) + "\n"
+	return text
+
+
+func _inside_commission_card(node: Node) -> bool:
+	var parent := node.get_parent()
+	while parent != null:
+		if str(parent.name).begins_with("CommissionCard_"):
+			return true
+		parent = parent.get_parent()
+	return false
+
+
+func _replay_preferences() -> bool:
+	var store = load("res://guild/guild_profile.gd")
+	for index in 3:
+		var marker := _node("StoryLabel_%d" % index) as Control
+		_check(marker == null or not marker.is_visible_in_tree(),
+			"Completed story no longer occupies a featured posting")
+	var completed: Dictionary = store.load_profile(profile_path)
+	if STORY_ID in completed.get("story_replay_preferences", []):
+		_check(false, "Completed story starts opted out of the play set")
+		return false
+	var original_cards := _board_cards()
+	if not await _set_replay(true):
+		return false
+	await _launch_normal()
+	if _board_cards() != original_cards:
+		_check(false, "Opting in and reloading does not change current offers")
+		return false
+	var pending: Dictionary = store.load_profile(profile_path)
+	_check(STORY_ID in pending.get("story_replay_preferences", [])
+		and STORY_ID not in pending.get("story_board", {}).get("replay_story_ids", []),
+		"Opt-in is pending, not part of the current board snapshot")
+	if not await _test_commission_back_and_forfeit():
+		return false
+	var included: Dictionary = store.load_profile(profile_path)
+	_check(STORY_ID in included.get("story_board", {}).get("replay_story_ids", []),
+		"The next board generation includes opted-in story destinations")
+	_check(included.get("story_wins", {}) == completed.get("story_wins", {}),
+		"An ordinary outing does not change completed story progress")
+	var included_cards := _board_cards()
+	if not await _set_replay(false):
+		return false
+	await _launch_normal()
+	if _board_cards() != included_cards:
+		_check(false, "Opting out and reloading does not change current offers")
+		return false
+	pending = store.load_profile(profile_path)
+	_check(STORY_ID not in pending.get("story_replay_preferences", [])
+		and STORY_ID in pending.get("story_board", {}).get("replay_story_ids", []),
+		"Opt-out is pending while the current board keeps its snapshot")
+	if not await _test_commission_back_and_forfeit():
+		return false
+	var excluded: Dictionary = store.load_profile(profile_path)
+	_check(STORY_ID not in excluded.get("story_board", {}).get("replay_story_ids", [])
+		and excluded.get("story_wins", {}) == completed.get("story_wins", {}),
+		"The next board excludes replays without resetting story wins")
+	return true
+
+
+func _set_replay(enabled: bool) -> bool:
+	var link := _node("PlaySet") as BaseButton
+	if link == null or not link.is_visible_in_tree() or link.disabled:
+		_check(false, "Completed story exposes Play set on the board")
+		return false
+	await _press("PlaySet")
+	if scene.current_screen() != "play_set" or _node("PlaySetScreen") == null:
+		_check(false, "Play set opens its own settings page")
+		return false
+	var toggle := _node("StoryReplay_" + STORY_ID) as BaseButton
+	if toggle == null or not toggle.is_visible_in_tree() or toggle.disabled or toggle.button_pressed == enabled:
+		_check(false, "Play set has the expected initial story checkbox state")
+		return false
+	await _window_click(toggle)
+	toggle = _node("StoryReplay_" + STORY_ID) as BaseButton
+	if toggle == null or not is_instance_valid(toggle) or not toggle.is_visible_in_tree():
+		_check(false, "Play set redraw retains the visible story checkbox after changing it")
+		return false
+	if toggle.button_pressed != enabled:
+		_check(false, "The story checkbox can be changed")
+		return false
+	await _press("BackToCommissions")
+	if scene.current_screen() != "commissions":
+		_check(false, "Play set returns to the commission board")
+		return false
+	return true
+
+
+func _board_cards() -> Array:
+	var cards := []
+	for index in 3:
+		cards.append(_commission_snapshot(index))
+	return cards

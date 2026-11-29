@@ -27,7 +27,10 @@ func _run() -> void:
 		_check(false, "The settled profile opens the board")
 		_cleanup()
 		return
-	var offers := Commissions.board(defs, REVIEW_SEED)
+	var canonical := Profile.load_profile(profile_path)
+	var offers := Commissions.guild_board(defs, canonical)
+	_check(offers.size() == 3 and offers.any(func(offer): return offer.get("origin") == "story"),
+		"Saved board contains a featured story alongside ordinary offers")
 	var summary := "Road: 1 point (1 win)  ·  Destination: 0 points (not reached)  ·  Total: 1 point"
 	for failed_refresh in [false, true]:
 		# Exercise the combined presentation state without manufacturing an I/O error.
@@ -38,17 +41,17 @@ func _run() -> void:
 		var context := "Long guild and receipt" + (" with failed refresh" if failed_refresh else "")
 		_check_layout(context, offers, summary, failed_refresh)
 		await _capture("02-commissions-long-name-receipt" + ("-warning" if failed_refresh else ""))
-	_check(Profile.load_profile(profile_path) == settled, "Showing the warning does not replace the board or receipt")
-	await _check_stock_return_copy(defs, settled, summary)
+	_check(Profile.load_profile(profile_path) == canonical, "Showing the warning does not replace the board or receipt")
+	await _check_stock_return_copy(defs, canonical, summary)
 	_cleanup()
 
 
 func _earn_receipt(defs: Dictionary) -> Dictionary:
-	var profile := Profile.create(profile_path, LONG_NAME, BOARD_SEED)
+	var profile := Profile.create(profile_path, LONG_NAME, BOARD_SEED, defs)
 	if profile.has("error"):
 		return profile
 	var rules := Rules.new()
-	var board := Commissions.board(defs, BOARD_SEED)
+	var board := Commissions.guild_board(defs, profile)
 	var run := Adventure.start_guild_commission(defs, board[0], FOUNDER_PARTY, profile, {}, 12345)
 	run = Adventure.begin_mission(Adventure.choose_route(run, run.reports[0].mission_id))
 	# Controlled road victory, then a real forfeit and settlement on a fresh board.
@@ -70,7 +73,13 @@ func _check_stock_return_copy(defs: Dictionary, profile: Dictionary, summary: St
 	# Cover every authored destination description without pinning a seed list
 	# to today's catalog contents. Reduce the search to boards that add coverage.
 	var remaining := {}
+	var story_destinations := {}
+	for chain in defs.get("story_chains", {}).values():
+		for chapter in chain.chapters:
+			story_destinations[chapter.destination_id] = true
 	for id in defs.mission_reports:
+		if story_destinations.has(id):
+			continue
 		for copy in defs.mission_reports[id].get("destination_descriptors", []):
 			remaining[[id, copy]] = true
 	var sampled := 0
@@ -85,9 +94,8 @@ func _check_stock_return_copy(defs: Dictionary, profile: Dictionary, summary: St
 		fixture.board_seed = seed
 		for guild_name in [GUILD_NAME, LONG_NAME]:
 			fixture.name = guild_name
-			scene.set("_guild_profile", fixture)
 			for failed_refresh in [false, true]:
-				scene.call("_show_commissions", failed_refresh)
+				_render_board_fixture(defs, fixture, offers, summary, failed_refresh)
 				for tick in 4:
 					await process_frame
 				var context := "Seed %d, %d-character name, warning %s" % [seed, guild_name.length(), failed_refresh]
@@ -97,6 +105,26 @@ func _check_stock_return_copy(defs: Dictionary, profile: Dictionary, summary: St
 			break
 	_check(remaining.is_empty(), "Stock return fixture covers every authored destination description")
 	print("Checked stock return descriptions on %d boards with short and long names, with and without the warning." % sampled)
+
+
+func _render_board_fixture(defs: Dictionary, profile: Dictionary, offers: Array,
+		summary: String, failed_refresh: bool) -> void:
+	# Render synthetic offer combinations directly; the real scene boundary
+	# deliberately reloads the saved board instead of accepting in-memory seeds.
+	var board = load("res://presentation/book/commission_board_page.gd").new()
+	var page: VBoxContainer = scene.call("_book_page", "commissions", -1.0, board)
+	var postings: Array[Dictionary] = []
+	for offer in offers:
+		postings.append({"title": defs.missions[offer.destination_id].title,
+			"painting": scene.call("_destination_plate", offer.destination_id),
+			"length": offer.length, "description": offer.description,
+			"story_title": offer.get("story_title", ""),
+			"chapter_number": offer.get("chapter_number", 0),
+			"chapter_count": offer.get("chapter_count", 0),
+			"choose": Callable(scene, "_select_commission").bind(offer)})
+	board.populate(page, {"guild_name": profile.name, "balance": profile.points,
+		"petitions": Callable(scene, "_show_petitions"), "refresh_failed": failed_refresh,
+		"receipt": summary, "postings": postings})
 
 
 func _check_layout(context: String, offers: Array, summary: String, failed_refresh: bool,

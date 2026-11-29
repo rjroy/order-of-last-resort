@@ -12,7 +12,7 @@ var failures: Array[String] = []
 
 
 func _initialize() -> void:
-	defs = Catalog.read_default()
+	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
 	_test_starting_kits()

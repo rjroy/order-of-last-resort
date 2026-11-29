@@ -31,6 +31,9 @@ func _run() -> void:
 	# Generate an external catalog with its own mission and encounter. Deliberately
 	# collide with the stock field board ID to exercise the procedural fallback.
 	var fixture := definitions.duplicate(true)
+	fixture.erase("story_chains")
+	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		fixture.mission_reports.erase(id)
 	fixture.missions[FIXTURE_MISSION] = fixture.missions.shield_wall.duplicate(true)
 	fixture.missions[FIXTURE_MISSION].title = "External UI fixture"
 	fixture.missions[FIXTURE_MISSION].encounter = "single_ui_encounter"

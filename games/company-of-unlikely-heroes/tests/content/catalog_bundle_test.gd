@@ -95,16 +95,15 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	]
 	for mission in retained_missions:
 		_check(defs.missions.has(mission), "retained mission is assembled: " + mission)
-	# These prototypes are standalone until story progression is implemented.
-	var standalone_prototypes := [
+	var story_destinations := [
 		"unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight",
 	]
-	for mission in standalone_prototypes:
-		_check(defs.missions.has(mission), "standalone prototype is assembled: " + mission)
-		_check(not defs.mission_reports.has(mission), "standalone prototype has no commission report: " + mission)
+	for mission in story_destinations:
+		_check(defs.missions.has(mission), "story destination is assembled: " + mission)
+		_check(not defs.mission_reports.get(mission, {}).get("destination_descriptors", []).is_empty(),
+			"story destination has a replay report: " + mission)
 	for mission in defs.missions:
-		if mission not in standalone_prototypes:
-			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
+		_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true
@@ -120,6 +119,8 @@ func _test_reachable_content(defs: Dictionary) -> void:
 
 
 func _test_full_catalog(defs: Dictionary) -> void:
+	defs = defs.duplicate(true)
+	defs.erase("story_chains")
 	var path := "user://catalog_bundle_test_full.json"
 	_write(path, JSON.stringify(defs))
 	var result := Catalog.read_source(path)
@@ -130,6 +131,8 @@ func _test_full_catalog(defs: Dictionary) -> void:
 
 
 func _test_custom_bundle(defs: Dictionary) -> void:
+	defs = defs.duplicate(true)
+	defs.erase("story_chains")
 	var manifest := "user://catalog_bundle_test_custom_manifest.json"
 	var part := "user://catalog_bundle_test_custom_part.json"
 	_write(part, JSON.stringify(defs))
@@ -146,6 +149,8 @@ func _test_custom_bundle(defs: Dictionary) -> void:
 
 
 func _test_invalid_full_catalogs(defs: Dictionary) -> void:
+	defs = defs.duplicate(true)
+	defs.erase("story_chains")
 	var path := "user://catalog_bundle_test_invalid.json"
 	var invalid := defs.duplicate(true)
 	invalid.encounters.road_patrol.party_slots.append([0, 0])

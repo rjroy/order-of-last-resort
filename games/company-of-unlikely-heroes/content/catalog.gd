@@ -120,7 +120,7 @@ static func read_default() -> Dictionary:
 
 
 ## Use for explicit content files as well, so built-in and injected JSON share diagnostics.
-static func read_source(path: String) -> Dictionary:
+static func read_source(path: String, builtin_launch := true) -> Dictionary:
 	var source := _read_json(path)
 	if source.has("error"):
 		return source
@@ -147,8 +147,11 @@ static func read_source(path: String) -> Dictionary:
 					if defs[table].has(id):
 						return {"error": "Duplicate %s ID '%s' in content part \"%s\"." % [table, id, part_path]}
 					defs[table][id] = records[id]
+	var builtin: bool = builtin_launch and path == DEFAULT_PATH
+	if not builtin and defs.has("story_chains"):
+		return {"error": "Invalid content in \"%s\": story_chains are only supported by the built-in guild campaign." % path}
 	var errors := validate(defs)
-	if errors.is_empty() and path == DEFAULT_PATH:
+	if errors.is_empty() and builtin:
 		errors = validate_guild_progression(defs)
 	if not errors.is_empty():
 		return {"error": "Invalid content in \"%s\":\n%s" % [path, "\n".join(errors)]}
@@ -369,7 +372,7 @@ class Validator:
 		_each("boards", _check_board)
 		_each("encounters", _check_encounter)
 		_each("missions", _check_mission)
-		if COMMISSION_TABLES.any(func(table: String) -> bool: return _defs.has(table)):
+		if _defs.has("story_chains") or COMMISSION_TABLES.any(func(table: String) -> bool: return _defs.has(table)):
 			_check_commissions()
 		if _defs.has("reward_weights"):
 			_check_reward_weights(_dictionary(_defs.reward_weights, "reward_weights"))
@@ -1725,6 +1728,7 @@ class Validator:
 
 		var transit_kinds: Dictionary = {}
 		var tiered: bool = is_same(settings.get("tiered"), true)
+		var story_destinations := _check_story_chains(reports, tiered)
 		var tier_kinds := {1: {}, 2: {}, 3: {}, 4: {}, 5: {}}
 		var destination_count := 0
 		var destination_tiers := {3: 0, 6: 0}
@@ -1748,12 +1752,13 @@ class Validator:
 					tier_kinds[int(mission_tier)][kind] = true
 			if report.has("destination_descriptors"):
 				_check_descriptors(report.destination_descriptors, path + ".destination_descriptors")
-				destination_count += 1
+				if not story_destinations.has(id):
+					destination_count += 1
 				if tiered and known_mission:
 					var mission_tier: Variant = _defs.missions[id].get("tier")
 					if not _is_integer(mission_tier, 1) or int(mission_tier) not in [3, 6]:
 						_error("missions.%s.tier" % id, "expected tier 3 or 6 as a whole number for a tiered destination")
-					else:
+					elif not story_destinations.has(id):
 						destination_tiers[int(mission_tier)] += 1
 			elif kind is String:
 				transit_kinds[kind] = true
@@ -1777,6 +1782,38 @@ class Validator:
 			for tier in range(1, 6):
 				if tier_kinds[tier].size() < 2:
 					_error("mission_reports", "road tier %d requires at least two different kinds" % tier)
+
+	func _check_story_chains(reports: Dictionary, tiered: bool) -> Dictionary:
+		var stories := _dictionary(_defs.get("story_chains", {}), "story_chains")
+		var destinations: Dictionary = {}
+		if not stories.is_empty() and not tiered:
+			_error("story_chains", "requires tiered commissions")
+		for story_id in stories:
+			var path := "story_chains." + str(story_id)
+			_text(story_id, path)
+			var story := _dictionary(stories[story_id], path)
+			_check_commission_fields(story, ["title", "unlock_points", "chapters"], path)
+			_text(story.get("title"), path + ".title")
+			_integer(story.get("unlock_points"), path + ".unlock_points")
+			var chapters := _array(story.get("chapters"), path + ".chapters")
+			if chapters.is_empty():
+				_error(path + ".chapters", "requires at least one chapter")
+			for i in chapters.size():
+				var chapter_path := "%s.chapters[%d]" % [path, i]
+				var chapter := _dictionary(chapters[i], chapter_path)
+				_check_commission_fields(chapter, ["destination_id", "description", "return_note"], chapter_path)
+				_text(chapter.get("description"), chapter_path + ".description")
+				if chapter.has("return_note"):
+					_text(chapter.return_note, chapter_path + ".return_note")
+				var id: Variant = chapter.get("destination_id")
+				if not _ref(id, "missions", chapter_path + ".destination_id"):
+					continue
+				if not _record(reports, id).has("destination_descriptors"):
+					_error(chapter_path + ".destination_id", "requires a destination mission report")
+				if destinations.has(id):
+					_error(chapter_path + ".destination_id", "duplicate story destination '%s'" % id)
+				destinations[id] = true
+		return destinations
 
 	func _check_commission_settings(settings: Dictionary) -> Array:
 		_check_commission_fields(settings, ["recruitment_roster", "tiered"], "commission_settings")

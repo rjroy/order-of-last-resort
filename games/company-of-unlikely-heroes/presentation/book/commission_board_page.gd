@@ -22,6 +22,8 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	page.add_child(hint)
 	rule(page, PRINT_RULE)
 	_build_board_status(page, model.refresh_failed, model.receipt)
+	if not str(model.get("warning", "")).is_empty():
+		text(page, str(model.warning), 16 if _compact else 19, RUST, "display").name = "BoardWarning"
 
 	var postings := row(page, 10 if _compact else 12)
 	postings.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -37,6 +39,11 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	space(foot, 8 if _compact else 14)
 	var note := text(foot, "The mission count includes the final mission.", 17 if _compact else 21, INK, "italic")
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var play_set: Callable = model.get("play_set", Callable())
+	if play_set.is_valid():
+		var play_set_link := button(foot, "PlaySet", "Play set", "QuietButton")
+		play_set_link.accessibility_description = "Choose completed stories to include in future boards."
+		play_set_link.pressed.connect(play_set)
 	var replay_practice: Callable = model.get("replay_practice", Callable())
 	if replay_practice.is_valid():
 		var replay := button(foot, "ReplayPractice", "Replay practice", "QuietButton")
@@ -102,6 +109,11 @@ func _build_posting(row_of_postings: Control, index: int, offer: Dictionary) -> 
 		"Scroll details for " + offer.title)
 	var detail := stack(region, 8 if _compact else 9)
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var story_title := str(offer.get("story_title", ""))
+	var story_label := ""
+	if not story_title.is_empty():
+		story_label = "Story: %s · Chapter %d of %d" % [story_title, offer.chapter_number, offer.chapter_count]
+		text(detail, story_label, 17 if _compact else 20, FOREST, "display").name = "StoryLabel_%d" % index
 	var destination := strong_text(detail, offer.title, 30 if _compact else 38)
 	destination.add_theme_constant_override("line_spacing", -5)
 	destination.custom_minimum_size.y = 60 if _compact else 73
@@ -116,7 +128,8 @@ func _build_posting(row_of_postings: Control, index: int, offer: Dictionary) -> 
 	var choose := button(contents, "Commission_%d" % index, "Choose commission", "ClothButton")
 	choose.custom_minimum_size.y = 45 if _compact else 53
 	choose.accessibility_name = "Choose commission: " + offer.title
-	choose.accessibility_description = "%d missions. %s" % [offer.length, offer.description]
+	choose.accessibility_description = "%d missions. " % offer.length \
+		+ ("%s. " % story_label if not story_label.is_empty() else "") + offer.description
 	_style_button(choose, 22 if _compact else 30, true)
 	choose.pressed.connect(offer.choose)
 	return choose

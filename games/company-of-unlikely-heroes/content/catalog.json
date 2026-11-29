@@ -64,6 +64,7 @@
     "missions/roads/empty_helmets.json",
     "missions/roads/borrowed_armor.json",
     "missions/roads/very_long_spear.json",
-    "expedition/commissions.json"
+    "expedition/commissions.json",
+    "expedition/stories.json"
   ]
 }

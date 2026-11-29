@@ -35,7 +35,7 @@ func _unit(state: Dictionary, id: String) -> Dictionary:
 
 func _test_reward() -> void:
 	# Read the actual catalog without rewriting reward eligibility or slot data.
-	var defs: Dictionary = Catalog.read_default()
+	var defs: Dictionary = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	var profile := {"guild_id": "paste-reward-test", "board_seed": 147258, "board_generation": 0,
 		"points": 1000000, "purchased_ids": [], "preferred_loadouts": {},
 		"recruited_ids": ["knight", "healer", "wizard"]}

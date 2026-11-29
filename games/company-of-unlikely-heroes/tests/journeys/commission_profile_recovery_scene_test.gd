@@ -58,7 +58,8 @@ func _test_corrupt_profile() -> void:
 		_check(false, "External repair can remove the test-owned broken save")
 		return
 	var store = load("res://guild/guild_profile.gd")
-	var repaired: Dictionary = store.create(profile_path, GUILD_NAME, RENEWED_SEED)
+	var defs: Dictionary = load("res://content/catalog.gd").read_default()
+	var repaired: Dictionary = store.create(profile_path, GUILD_NAME, RENEWED_SEED, defs)
 	_check(not repaired.has("error"), "External repair can put a valid save in place")
 	var repaired_bytes := FileAccess.get_file_as_bytes(profile_path)
 	await _key(KEY_ENTER)
@@ -143,6 +144,7 @@ func _key(code: Key) -> void:
 func _write_fixture() -> bool:
 	var catalog = load("res://content/catalog.gd")
 	var defs: Dictionary = catalog.read_default().duplicate(true)
+	defs.erase("story_chains")
 	defs.commission_settings.tiered = false
 	var mission: Dictionary = defs.missions.shield_wall.duplicate(true)
 	mission.encounter = "recovery_test_encounter"

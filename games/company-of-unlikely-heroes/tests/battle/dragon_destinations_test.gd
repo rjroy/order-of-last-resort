@@ -43,7 +43,8 @@ func _test_stock_openings() -> void:
 		if not defs.get("missions", {}).has(id):
 			_check(false, id + " is registered in the stock manifest")
 			continue
-		_check(not defs.get("mission_reports", {}).has(id), id + " is not offered on the commission board")
+		_check(not defs.get("mission_reports", {}).get(id, {}).get("destination_descriptors", []).is_empty(),
+			id + " has a destination report for story and replay")
 		var default_party: Array = defs.missions[id].get("default_party", []).duplicate()
 		default_party.sort()
 		_check(default_party == ["healer", "knight", "wizard"], id + " has the starting trio as its default party")

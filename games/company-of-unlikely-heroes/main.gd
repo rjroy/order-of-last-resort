@@ -60,6 +60,8 @@ var _petition_input_revision := 0
 var _guild_feedback := ""
 var _return_error := ""
 var _return_conflict := false
+var _return_unconfirmed := false
+var _board_warning := ""
 var _return_seed: Variant = null
 var _loadouts: Dictionary = {}
 var _selected_hero_id := ""
@@ -124,12 +126,15 @@ func _ready() -> void:
 		_show_launch_error(launch.error)
 		return
 	var path: String = launch.content if not launch.content.is_empty() else Catalog.DEFAULT_PATH
-	var content := Catalog.read_source(path)
+	var content := Catalog.read_source(path, launch.content.is_empty())
 	if content.has("error"):
 		_show_launch_error(content.error)
 		return
 	_definitions = content.definitions
 	_uses_builtin_catalog = launch.content.is_empty()
+	if not _uses_builtin_catalog and not _definitions.get("story_chains", {}).is_empty():
+		_show_launch_error("Story chains are supported only by the built-in catalog.")
+		return
 	if not _uses_builtin_catalog and not _profile_path_configured:
 		_profile_path = GuildProfile.CUSTOM_PATH
 	_fixed_mission = launch.mission
@@ -393,8 +398,9 @@ func _show_guild_creation(after_missing_profile := false) -> void:
 
 func _create_guild(guild_name: String) -> String:
 	print_verbose("Creating a guild profile.")
-	var created := GuildProfile.create(_profile_path, guild_name, randi()) if _profile_path_configured \
-		else GuildProfile.create_default(_profile_path, guild_name, randi())
+	var defs: Dictionary = _definitions if _uses_builtin_catalog else {}
+	var created := GuildProfile.create(_profile_path, guild_name, randi(), defs) if _profile_path_configured \
+		else GuildProfile.create_default(_profile_path, guild_name, randi(), defs)
 	if created.has("error"):
 		print_verbose("Could not create the guild profile: %s" % created.error)
 		return str(created.error)
@@ -450,22 +456,35 @@ func _leave_practice(reason: String) -> void:
 
 
 func _show_commissions(board_refresh_failed := false) -> void:
+	if _uses_builtin_catalog:
+		var prepared := GuildProfile.prepare_story_board(_profile_path, _guild_profile, _definitions)
+		if prepared.has("error"):
+			_show_profile_error(str(prepared.error))
+			return
+		_guild_profile = prepared
 	var board := CommissionBoardPage.new()
 	var page := _book_page("commissions", -1.0, board)
 	var postings: Array[Dictionary] = []
-	for offer: Dictionary in Commissions.board(_definitions, int(_guild_profile.board_seed)):
+	var offers: Array = Commissions.guild_board(_definitions, _guild_profile) if _uses_builtin_catalog \
+		else Commissions.board(_definitions, int(_guild_profile.board_seed))
+	for offer: Dictionary in offers:
 		postings.append({
 			"title": _mission_title_for(offer.destination_id),
 			"painting": _destination_plate(offer.destination_id),
 			"length": offer.length,
 			"description": offer.description,
+			"story_title": str(offer.get("story_title", "")),
+			"chapter_number": int(offer.get("chapter_number", 0)),
+			"chapter_count": int(offer.get("chapter_count", 0)),
 			"choose": _select_commission.bind(offer),
 		})
 	board.populate(page, {
 		"guild_name": _guild_profile.name,
 		"refresh_failed": board_refresh_failed,
 		"balance": GuildProfile.balance(_guild_profile),
-		"receipt": _receipt_summary(_guild_profile.get("last_receipt", {})) if _uses_builtin_catalog else "",
+		"receipt": _board_receipt() if _uses_builtin_catalog else "",
+		"warning": _board_warning,
+		"play_set": _show_play_set if not _completed_stories().is_empty() and _uses_builtin_catalog else Callable(),
 		"petitions": _show_petitions if _uses_builtin_catalog else Callable(),
 		"replay_practice": replay_practice if can_replay_practice() else Callable(),
 		"postings": postings,
@@ -473,7 +492,18 @@ func _show_commissions(board_refresh_failed := false) -> void:
 
 
 func _select_commission(offer: Dictionary) -> void:
+	if _uses_builtin_catalog:
+		var prepared := GuildProfile.prepare_story_board(_profile_path, _guild_profile, _definitions)
+		if prepared.has("error"):
+			_show_profile_error(str(prepared.error))
+			return
+		_guild_profile = prepared
+		if offer not in Commissions.guild_board(_definitions, _guild_profile):
+			_board_warning = "The board changed. Please choose a current commission."
+			_show_commissions()
+			return
 	_commission = offer
+	_board_warning = ""
 	var mission: Dictionary = _definitions.missions[offer.destination_id]
 	_adventure = {"roster": _definitions.commission_settings.recruitment_roster,
 		"party_size": _definitions.encounters[mission.encounter].party_slots.size()}
@@ -490,6 +520,64 @@ func _select_commission(offer: Dictionary) -> void:
 
 func _receipt_summary(receipt: Dictionary) -> String:
 	return ReceiptCopy.summary(receipt)
+
+
+func _board_receipt() -> String:
+	var receipt: Dictionary = _guild_profile.get("last_receipt", {})
+	var summary := _receipt_summary(receipt)
+	if receipt.get("origin") != "story" or receipt.get("destination_outcome") != "victory":
+		return summary
+	var story: Dictionary = _definitions.get("story_chains", {}).get(receipt.get("story_id", ""), {})
+	var chapters: Array = story.get("chapters", [])
+	for index in chapters.size():
+		var chapter: Dictionary = chapters[index]
+		if chapter.get("destination_id") == receipt.get("destination_id"):
+			var progress := "%s: Chapter %d of %d complete." % [story.get("title", "Story"), index + 1, chapters.size()]
+			progress += " The next chapter is eligible." if index + 1 < chapters.size() else " Story complete. Open Play set to add its missions."
+			var note := str(chapter.get("return_note", ""))
+			return summary + "\n" + progress + ((" " + note) if not note.is_empty() else "")
+	return summary
+
+
+func _completed_stories() -> Array:
+	var completed: Array = []
+	for id in _definitions.get("story_chains", {}):
+		var chapters: Array = _definitions.story_chains[id].get("chapters", [])
+		var wins: Array = _guild_profile.get("story_wins", {}).get(id, [])
+		if not chapters.is_empty() and chapters.all(func(chapter): return chapter.destination_id in wins):
+			completed.append(id)
+	completed.sort()
+	return completed
+
+
+func _show_play_set() -> void:
+	var page := _book_page("play_set")
+	_book_heading(page, "Play set", "Changes apply to the next board generation, not current offers.",
+		"BackToCommissions", "Commission board", _show_commissions)
+	if not _guild_feedback.is_empty():
+		_book.text(page, _guild_feedback, 18, GuildBookPage.RUST)
+	for id in _completed_stories():
+		var toggle := CheckBox.new()
+		toggle.name = "StoryReplay_" + str(id)
+		toggle.text = "Add %s missions to play set" % _definitions.story_chains[id].title
+		toggle.button_pressed = id in _guild_profile.get("story_replay_preferences", [])
+		toggle.accessibility_name = toggle.text
+		toggle.accessibility_description = "Changes apply to the next board generation."
+		page.add_child(toggle)
+		toggle.toggled.connect(_set_story_replay.bind(str(id)))
+
+
+func _set_story_replay(enabled: bool, id: String) -> void:
+	var updated := GuildProfile.set_story_replay_preference(_profile_path, _guild_profile, _definitions, id, enabled)
+	if updated.has("error"):
+		_guild_feedback = "Play set not saved: " + str(updated.error)
+	else:
+		_guild_profile = updated
+		_guild_feedback = "Play set saved for the next board."
+	_show_play_set()
+	var toggle := _screen_root.find_child("StoryReplay_" + id, true, false) as Control
+	if toggle != null:
+		toggle.grab_focus()
 
 
 func _show_petitions(focus_name := "") -> void:
@@ -872,6 +960,7 @@ func _start_guild_commission() -> void:
 	_return_seed = null
 	_return_error = ""
 	_return_conflict = false
+	_return_unconfirmed = false
 	_show_routes()
 
 
@@ -1245,6 +1334,7 @@ func _show_result() -> void:
 		"guild_name": str(_guild_profile.get("name", "")),
 		"return_error": _return_error if _uses_builtin_catalog else "",
 		"conflict": _return_conflict if _uses_builtin_catalog else false,
+		"unconfirmed": _return_unconfirmed if _uses_builtin_catalog else false,
 		"return": _return_to_guild,
 		"discard": _discard_conflicted_return,
 	})
@@ -1252,7 +1342,7 @@ func _show_result() -> void:
 
 func _return_to_guild() -> void:
 	if not _commission.is_empty():
-		if _run.get("phase") != "finished" or _return_conflict:
+		if _run.get("phase") != "finished" or _return_conflict or _return_unconfirmed:
 			return
 		if _uses_builtin_catalog:
 			if _return_seed == null:
@@ -1263,13 +1353,23 @@ func _return_to_guild() -> void:
 			var settled := GuildProfile.settle_return(_profile_path, _guild_profile, _run, int(_return_seed))
 			if settled.has("error"):
 				_return_error = str(settled.error)
-				var current := GuildProfile.load_profile(_profile_path)
-				_return_conflict = not current.is_empty() and not current.has("error") \
-					and (current.get("guild_id") != _guild_profile.get("guild_id") \
-					or current.get("board_generation") != _guild_profile.get("board_generation"))
 				print_verbose("Could not settle guild return: %s" % _return_error)
-				_show_result()
-				return
+				var status := GuildProfile.return_status(_profile_path, _run)
+				match str(status.get("status", "retryable")):
+					"settled":
+						settled = status.profile
+						_board_warning = "Return saved, but a save warning remains: " + _return_error
+					"conflict":
+						_return_conflict = true
+						_show_result()
+						return
+					"unconfirmed":
+						_return_unconfirmed = true
+						_show_result()
+						return
+					_:
+						_show_result()
+						return
 			print_verbose("Guild return settled.")
 			_guild_profile = settled
 			_return_error = ""
@@ -1291,11 +1391,12 @@ func _return_to_guild() -> void:
 
 
 func _discard_conflicted_return() -> void:
-	if not _return_conflict or _run.get("phase") != "finished":
+	if (not _return_conflict and not _return_unconfirmed) or _run.get("phase") != "finished":
 		return
-	print_verbose("Discarding an unpaid outing after a guild ledger conflict.")
+	print_verbose("Loading the current guild after an unresolved return.")
 	_return_error = ""
 	_return_conflict = false
+	_return_unconfirmed = false
 	_return_seed = null
 	_open_commission_hub()
 

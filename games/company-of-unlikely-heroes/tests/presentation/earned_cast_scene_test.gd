@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 
 func _run_earned_cast() -> void:
-	defs = Catalog.read_default()
+	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
 	root.size = Vector2i(1280, 820)

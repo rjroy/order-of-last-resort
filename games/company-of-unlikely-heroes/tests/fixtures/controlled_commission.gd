@@ -1,8 +1,19 @@
 extends RefCounted
 ## Test-owned defeat-all encounters and reports for commission transition tests.
 
+## Keep stock combat and ordinary reports while omitting story-only destinations.
+static func ordinary_only(source: Dictionary) -> Dictionary:
+	var defs := source.duplicate(true)
+	for story in defs.get("story_chains", {}).values():
+		for chapter in story.get("chapters", []):
+			defs.get("mission_reports", {}).erase(chapter.get("destination_id", ""))
+	defs.erase("story_chains")
+	return defs
+
+
 static func build(source: Dictionary) -> Dictionary:
 	var defs := source.duplicate(true)
+	defs.erase("story_chains")
 	defs.commission_settings.tiered = false
 	defs.tiles["test_commission_floor"] = {"label": "Floor", "art_key": "open", "passable": true}
 	defs.boards["test_commission_board"] = {"width": 8, "height": 8,

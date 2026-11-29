@@ -314,7 +314,8 @@ func _test_wall_playback_cues() -> void:
 
 
 func _test_guild() -> void:
-	var defs: Dictionary = Fixture.add_fixed_escort(Catalog.read_default().duplicate(true))
+	var defs: Dictionary = Fixture.add_fixed_escort(
+		preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default()))
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
 	defs.tiles.test_blocked = defs.tiles.stone.duplicate(true)

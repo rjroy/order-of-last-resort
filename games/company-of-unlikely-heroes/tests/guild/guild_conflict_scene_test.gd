@@ -66,10 +66,26 @@ func _run() -> void:
 		return
 	await _check_transient_write_failure(absolute_dir, original)
 	await _check_long_return_diagnostic()
-	# Another instance advances the exact same guild while this result waits.
-	var latest: Dictionary = store.renew(profile_path, original, BOARD_SEED + 1)
+	# A different attempt settles this same board while the original waits.
+	var commissions = load("res://expedition/commissions.gd")
+	var defs: Dictionary = scene.get("_definitions")
+	var offers: Array = commissions.guild_board(defs, original)
+	var competing: Dictionary = adventure.start_guild_commission(defs, offers[0], FOUNDER_PARTY, original, {}, 777)
+	if competing.get("phase") != "route" or competing.get("reports", []).is_empty():
+		_check(false, "Another attempt starts on the same saved board")
+		_cleanup_conflict(absolute_dir)
+		return
+	competing = adventure.choose_route(competing, competing.reports[0].mission_id)
+	competing = adventure.begin_mission(competing)
+	if competing.get("phase") != "mission":
+		_check(false, "Competing attempt deploys")
+		_cleanup_conflict(absolute_dir)
+		return
+	var rules = load("res://rules/rules.gd").new()
+	competing = adventure.settle_mission(competing, rules.forfeit(competing.mission))
+	var latest: Dictionary = store.settle_return(profile_path, original, competing, BOARD_SEED + 1)
 	if latest.has("error"):
-		_check(false, "Another instance advances the board: " + str(latest))
+		_check(false, "Another attempt settles the board: " + str(latest))
 		_cleanup_conflict(absolute_dir)
 		return
 	var latest_bytes := FileAccess.get_file_as_bytes(profile_path)
@@ -127,11 +143,18 @@ func _check_transient_write_failure(directory: String, original: Dictionary) -> 
 
 func _check_return_displays(profile: Dictionary) -> void:
 	var adventure = load("res://expedition/adventure.gd")
+	var board_page = load("res://presentation/book/commission_board_page.gd")
 	for outcome: String in ["victory", "defeat", "forfeit", "not_reached"]:
 		var fixture := profile.duplicate(true)
 		fixture.last_receipt = adventure.accounting(profile.board_seed, profile.board_generation, 1, outcome)
 		scene.set("_guild_profile", fixture)
-		scene.call("_show_commissions")
+		# Exercise receipt formatting and the actual page without asking the save
+		# boundary to reload this deliberately synthetic receipt from disk.
+		var board = board_page.new()
+		var page: VBoxContainer = scene.call("_book_page", "commissions", -1.0, board)
+		board.populate(page, {"guild_name": fixture.name, "balance": fixture.points,
+			"petitions": Callable(scene, "_show_petitions"), "refresh_failed": false,
+			"receipt": scene.call("_board_receipt"), "postings": []})
 		await process_frame
 		var text := _visible_text().to_lower()
 		var expected: String = outcome.replace("_", " ")
@@ -152,7 +175,7 @@ func _check_long_return_diagnostic() -> void:
 	var copy := _node("ReturnDiagnostic") as Label
 	var scroller := _node("ResultDetailsScroll") as ScrollContainer
 	var retry := _node("ReturnToGuild") as Button
-	_check(_reachable(title) and title.text == "Return not saved" and _reachable(retry) and retry.has_focus(),
+	_check(_reachable(title) and title.text == "Return unconfirmed" and _reachable(retry) and retry.has_focus(),
 		"Long write diagnostic keeps its heading and the focused retry on screen")
 	_check(copy != null and copy.text.begins_with(diagnostic) and scroller != null
 		and scroller.get_global_rect().has_point(copy.get_global_rect().position + Vector2.ONE),
@@ -167,6 +190,17 @@ func _check_long_return_diagnostic() -> void:
 		viewport.push_input(down, true)
 		await process_frame
 		_check(scroller.scroll_vertical > 0, "Keyboard scroll moves the return diagnostic")
+	scene.set("_return_unconfirmed", true)
+	scene.call("_show_result")
+	for frame in 3:
+		await process_frame
+	var unconfirmed_text := _visible_text().to_lower()
+	var load_current := _node("ReloadGuild") as BaseButton
+	_check("can no longer be confirmed" in unconfirmed_text
+		and not ("not saved" in unconfirmed_text or "unpaid" in unconfirmed_text)
+		and _reachable(load_current) and not load_current.disabled,
+		"Unconfirmed superseded return offers the current guild without claiming nonpayment")
+	scene.set("_return_unconfirmed", false)
 	scene.set("_return_error", original)
 	scene.call("_show_result")
 	await process_frame
@@ -209,8 +243,11 @@ func _check_result_displays() -> void:
 		if image == null:
 			image = art.report(fixture.mission.mission_id)
 		var frame := _node("ResultMissionArt")
-		var prints := frame.find_children("*", "TextureRect", true, false) if frame != null else []
-		_check(prints.size() == 1 and prints[0].texture == image, "Terminal mission uses its own packaged art")
+		var prints: Array[Node] = []
+		if frame != null:
+			prints = frame.find_children("*", "TextureRect", true, false)
+		_check((prints.is_empty() if image == null else prints.size() == 1 and prints[0].texture == image),
+			"Terminal mission uses its own packaged art, or no art when unavailable")
 	scene.set("_run", original)
 	scene.call("_show_result")
 	await process_frame

@@ -442,6 +442,9 @@ func _click_loadout(name: String) -> void:
 func _rescue_fixture() -> Dictionary:
 	var catalog = load("res://content/catalog.gd")
 	var defs: Dictionary = catalog.read_default().duplicate(true)
+	defs.erase("story_chains")
+	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		defs.mission_reports.erase(id)
 	defs.commission_settings.tiered = false
 	# Keep the original battle geometry, independently of the stock route pool.
 	defs.encounters.test_rescue_encounter = {

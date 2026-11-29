@@ -5,6 +5,7 @@ var failures: Array[String] = []
 var rules = preload("res://rules/rules.gd").new()
 var scene: Node
 var board: Control
+var driver
 
 
 func _initialize() -> void:
@@ -13,35 +14,66 @@ func _initialize() -> void:
 
 func _run() -> void:
 	root.size = Vector2i(1280, 820)
+	if await _launch_gate():
+		await _check_stock_victory()
+	# Expose Pursue without changing the starting Support order. Hold the
+	# Caster so unrelated friendly fire doesn't determine the fixture.
+	if await _launch_gate(["--loadout=healer:order=order_support",
+			"--loadout=wizard:order=order_cautious"]):
+		var opening: Dictionary = scene.battle_snapshot()
+		await _move_into_vacated_cell()
+		if await _button("Restart"):
+			_check(scene.battle_snapshot() == opening, "Restart resets the forecast-vacated Move fixture")
+	_finish()
+
+
+func _launch_gate(options := []) -> bool:
+	if is_instance_valid(scene):
+		scene.queue_free()
+		await process_frame
 	scene = load("res://main.tscn").instantiate()
-	scene.configure_launch(PackedStringArray(["--mission=wrong_side_of_the_door"]))
+	scene.configure_launch(PackedStringArray(["--mission=wrong_side_of_the_door"] + options))
 	root.add_child(scene)
 	current_scene = scene
 	await process_frame
 	await process_frame
 	board = scene.find_child("BridgeBoard", true, false) as Control
+	driver = preload("res://tests/support/storybook_driver.gd").new(self, scene)
 	if scene.current_screen() != "battle" or board == null:
 		_check(false, "Storybook Gate launches into battle")
-		_finish()
+		return false
+	return true
+
+
+func _check_stock_victory() -> void:
+	var opening: Dictionary = scene.battle_snapshot()
+	var draft: Dictionary = scene.get("_planned_state").duplicate(true)
+	var rejected: bool = not await driver.order("healer", "order_aggressive")
+	_check(rejected and driver.error == "Standing order order_aggressive is not offered to healer",
+		"Driver rejects the unlearned stock order instead of selecting the blank separator: " + driver.error)
+	var orders := scene.find_child("StandingOrders", true, false) as BaseButton
+	_check(orders != null and not orders.button_pressed and scene.battle_snapshot() == opening
+		and scene.get("_planned_state") == draft,
+		"Rejecting an unlearned order leaves the Orders pane, battle and draft unchanged")
+	if not await driver.order("wizard", "order_cautious"):
+		_check(false, "Stock Caster can switch from Blast to Hold: " + driver.error)
 		return
-	var opening: Dictionary = scene.battle_snapshot().duplicate(true)
-	await _move_into_vacated_cell()
-	if not await _button("Restart"):
-		_finish()
-		return
-	_check(scene.battle_snapshot() == opening, "Restart resets the forecast-vacated Move fixture")
-	# Knight holds the plate, then Healer passes the gate after Guard defeats the goblin.
+	# Knight holds the plate. Pip picks off the rear attacker and clears the
+	# lane before Marta crosses; every action uses the public stock kit.
+	var first := true
 	for step in [
 		["knight", Vector2i(1, 1)], ["knight", Vector2i(2, 1)],
-		["healer", Vector2i(1, 2)], [],
+		["wizard", "wizard_blast", "gate_guard_north_wave_3"], ["wizard", "wizard_blast", "gate_guard"],
+		["healer", Vector2i(1, 2)],
 		["healer", Vector2i(2, 2)], ["healer", Vector2i(3, 2)],
 		["healer", Vector2i(4, 2)], ["healer", Vector2i(5, 2)]
 	]:
-		if not await _round(step):
-			_finish()
+		if not await _round(step, first):
 			return
+		first = false
 	var victory: Dictionary = scene.battle_snapshot()
-	_check(victory.get("outcome") == "victory", "Legal route reaches victory")
+	_check(victory.get("outcome") == "victory" and victory.get("_terminal_commit", false),
+		"Legal stock route commits a Gate victory")
 	var page: Variant = scene.get("_storybook_page")
 	var summary: Label = page.get("_summary")
 	var objective: Label = page.get("_objective")
@@ -63,41 +95,22 @@ func _run() -> void:
 		commit = scene.find_child("Commit", true, false) as BaseButton
 		_check(commit != null and commit.is_visible_in_tree() and not commit.disabled,
 			"Restart restores the live Commit control")
-	_finish()
 
 
 func _move_into_vacated_cell() -> void:
-	if not await _round(["knight", Vector2i(1, 1)], true) \
+	if not await _round(["knight", Vector2i(1, 1)]) \
 			or not await _round(["knight", Vector2i(2, 1)]):
 		return
-	if not await _button("StandingOrders"):
-		return
-	var picker := scene.find_child("HealerOrder", true, false) as OptionButton
-	var order_label := ""
-	for choice in rules.options(scene.battle_snapshot(), "healer"):
-		if choice.kind == "order" and choice.id == "order_aggressive":
-			order_label = choice.label
-	var order_index := -1
-	if picker != null and picker.is_visible_in_tree():
-		for i in picker.item_count:
-			if picker.get_item_text(i) == order_label:
-				order_index = i
-				break
-	if order_index < 0:
-		_check(false, "Healer offers Pursue and bonk")
-		return
-	picker.select(order_index)
-	picker.item_selected.emit(order_index)
-	await process_frame
-	if not await _button("StandingOrders"):
+	if not await driver.order("healer", "order_aggressive"):
+		_check(false, "Explicit Healer kit can switch from Support to Pursue: " + driver.error)
 		return
 	var before: Dictionary = scene.battle_snapshot().duplicate(true)
 	var vacated := Vector2i(0, 2) # A3, still occupied on the actual board.
 	_check(_unit(before, "healer").get("position") == vacated,
 		"Healer still occupies A3 before the forecast")
 	var context: Dictionary = rules.state_before_action(before, "wizard")
-	_check(_unit(context, "healer").get("position") == Vector2i(1, 2),
-		"Pursue forecasts Healer moving from A3 to B3 before Wizard acts")
+	_check(_unit(context, "healer").get("position") == Vector2i(0, 1),
+		"Pursue forecasts Healer moving from A3 toward the reinforcement at A1 before Wizard acts")
 	_check(rules.targets(context, "wizard", "move").any(
 		func(choice: Dictionary) -> bool: return choice.position == vacated),
 		"A3 is a legal Wizard Move in the acting snapshot")
@@ -179,7 +192,11 @@ func _wizard_move_is(target: String) -> bool:
 
 func _round(step: Array, inspect_opening_knight := false) -> bool:
 	var before: Dictionary = scene.battle_snapshot().duplicate(true)
-	if not step.is_empty():
+	if step.size() == 3:
+		if not await driver.command(step[0], step[1], step[2]):
+			_check(false, "Route stages %s: %s" % [str(step), driver.error])
+			return false
+	else:
 		var actor := str(step[0])
 		var destination: Vector2i = step[1]
 		var unit := _unit(before, actor)
@@ -197,7 +214,6 @@ func _round(step: Array, inspect_opening_knight := false) -> bool:
 		if command.get("ability_id") != "move" or command.get("target_id") != expected:
 			_check(false, "Route stages %s Move to %s" % [actor, expected])
 			return false
-		_check(scene.battle_snapshot() == before, "Route preview does not commit")
 		if inspect_opening_knight:
 			# Focus initializes the cursor at Knight. Visit B2 and return to A2
 			# so inspection is generated through the real keyboard path.
@@ -210,6 +226,7 @@ func _round(step: Array, inspect_opening_knight := false) -> bool:
 			var inspection: String = scene.get("_storybook_inspection")
 			_check("A2" in inspection and rules.display_name(before, "knight") in inspection and "HP" in inspection,
 				"Focused A2 inspection identifies Knight before commitment")
+	_check(scene.battle_snapshot() == before, "Route preview does not commit")
 	var plan: Dictionary = scene.get("_plan").duplicate(true)
 	var expected: Dictionary = rules.commit_round(scene.get("_planned_state"), plan)
 	if not plan.get("valid", false) or not await _button("Commit"):
@@ -220,7 +237,7 @@ func _round(step: Array, inspect_opening_knight := false) -> bool:
 		var inspection: String = scene.get("_storybook_inspection")
 		_check(not ("A2" in inspection and rules.display_name(before, "knight") in inspection and "HP" in inspection),
 			"After Knight moves, A2 inspection does not claim Knight still occupies it")
-	if not step.is_empty() and _unit(scene.battle_snapshot(), step[0]).get("position") != step[1]:
+	if step.size() == 2 and _unit(scene.battle_snapshot(), step[0]).get("position") != step[1]:
 		_check(false, "Route actor reaches destination: " + str(step))
 		return false
 	return true

@@ -38,10 +38,11 @@ func _fixture() -> Dictionary:
 		"party_slots": [[1, 1], [2, 1], [1, 2]],
 		"placements": [{"id": "foe", "character": "harpooner", "at": [5, 5]}]}
 	for id in defs.mission_reports:
+		var tier: Variant = defs.missions[id].get("tier")
 		defs.missions[id] = {"title": "Seed fixture", "encounter": "seed_fixture",
 			"objective": {"handler": "defeat_all", "text": "Defeat the foe.",
 				"victory_text": "Won.", "defeat_text": "Lost.", "victory_event": "Won."},
-			"failures": [{"handler": "party_wiped", "event": "Lost."}], "tier": 1}
+			"failures": [{"handler": "party_wiped", "event": "Lost."}], "tier": tier}
 	return defs
 
 

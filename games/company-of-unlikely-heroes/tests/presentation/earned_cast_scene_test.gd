@@ -2,6 +2,10 @@ extends "res://tests/guild/guild_full_catalog_test.gd"
 ## Run with a graphical display:
 ## godot --path games/company-of-unlikely-heroes --script res://tests/presentation/earned_cast_scene_test.gd
 
+const ControlledCommission = preload("res://tests/fixtures/controlled_commission.gd")
+const SHIELD_THROW := "knight_shield_throw"
+const NOMINATION := "necromancer_say_hello_to_that_one"
+
 var scene: Node
 
 
@@ -14,12 +18,10 @@ func _initialize() -> void:
 
 
 func _run_earned_cast() -> void:
-	defs = preload("res://tests/fixtures/controlled_commission.gd").ordinary_only(Catalog.read_default())
-	defs.characters.harpooner.behavior = "hold"
-	defs.characters.ferryman.behavior = "hold"
+	defs = _earned_catalog()
 	root.size = Vector2i(1280, 820)
-	await _case("knight", "knight_shield_throw", "shield_throw")
-	await _case("necromancer", "necromancer_say_hello_to_that_one", "nominate")
+	await _case("knight", SHIELD_THROW, "shield_throw")
+	await _case("necromancer", NOMINATION, "nominate")
 	await _redirected_shield()
 	await _forced_pickup()
 	await _rapid_swap(false)
@@ -29,6 +31,20 @@ func _run_earned_cast() -> void:
 	if failures.is_empty():
 		print("PASS: earned Shield Throw and nomination presentations")
 	quit(0 if failures.is_empty() else 1)
+
+
+func _earned_catalog() -> Dictionary:
+	var fixture := ControlledCommission.build(Catalog.read_default())
+	# Only the cast cases' real reward records enter the draw. The test
+	# road's stationary foe is one Blast away from a committed victory.
+	for id in fixture.upgrades.keys():
+		if id not in [SHIELD_THROW, NOMINATION]:
+			fixture.upgrades.erase(id)
+	fixture.classes.test_commission_enemy.max_hp = 1
+	fixture.encounters.test_commission_battle.placements[0].at = [2, 3]
+	fixture.characters.harpooner.behavior = "hold"
+	fixture.characters.ferryman.behavior = "hold"
+	return fixture
 
 
 func _rapid_swap(mirrored: bool) -> void:
@@ -148,29 +164,41 @@ func _earned_mission(hero: String, reward: String) -> Dictionary:
 	if run.get("phase") != "route" or run.get("reports", []).is_empty():
 		_check(false, reward + " starts an adventure")
 		return {}
-	run = Adventure.begin_mission(Adventure.choose_route(run, run.reports[0].mission_id))
-	if run.get("mission", {}).is_empty():
+	var first_road: Dictionary = run.reports[0]
+	run = Adventure.begin_mission(Adventure.choose_route(run, first_road.mission_id))
+	if run.get("phase") != "mission":
 		_check(false, reward + " has an initial mission")
 		return {}
-	# Control the earned offer, then use the real reward selection and next-mission deployment.
-	run.phase = "reward"
-	run.reward_offers = [{"hero_id": hero, "upgrade_id": reward}]
+	var opening: Dictionary = run.mission
+	_check(reward not in rules.entity_profile(opening, hero).get("abilities", []),
+		reward + " is not available before it is earned")
+	var planned: Dictionary = rules.choose_manual(opening, "wizard", "wizard_blast", "fixture_foe")
+	var victory: Dictionary = rules.commit_round(planned, rules.preview_round(planned))
+	run = Adventure.settle_mission(run, victory)
+	if run.get("phase") != "reward" or run.get("mission_index", -1) != 1 \
+			or {"hero_id": hero, "upgrade_id": reward} not in run.reward_offers:
+		_check(false, reward + " is offered after a committed road victory")
+		return {}
 	run = Adventure.choose_reward(run, hero, reward)
 	if run.get("upgrades_by_id", {}).get(hero, {}).get(reward, 0) != 1:
 		_check(false, reward + " is earned through reward selection")
 		return {}
-	if run.get("phase") == "route":
-		if run.get("reports", []).is_empty():
-			_check(false, reward + " has a subsequent route")
-			return {}
-		run = Adventure.choose_route(run, run.reports[0].mission_id)
-	run = Adventure.begin_mission(run)
+	# A road win advances the position before reward selection draws the next
+	# fork. Follow the kind promised by the first report.
+	var promised: Array = run.get("reports", []).filter(func(report):
+		return defs.mission_reports[report.mission_id].kind == first_road.hint_kind)
+	if run.get("phase") != "route" or run.get("reports", []).size() != 2 or promised.size() != 1:
+		_check(false, reward + " has a subsequent route matching the first report's hint")
+		return {}
+	var next_id: String = promised[0].mission_id
+	run = Adventure.begin_mission(Adventure.choose_route(run, next_id))
 	var state: Dictionary = run.get("mission", {})
-	if state.is_empty():
+	if run.get("phase") != "mission" or state.get("mission_id") != next_id or next_id == first_road.mission_id:
 		_check(false, reward + " deploys on a subsequent mission")
 		return {}
 	var upgrades: Dictionary = _unit_at(state, hero).get("upgrades", {}).duplicate(true)
-	_check(upgrades.get(reward, 0) == 1, reward + " reaches the subsequent mission")
+	_check(upgrades.get(reward, 0) == 1 and reward in rules.entity_profile(state, hero).get("abilities", []),
+		reward + " reaches the subsequent mission as an available ability")
 	state = _battlefield(state, hero)
 	_unit_at(state, hero).upgrades = upgrades
 	_unit_at(state, "enemy").position = Vector2i(6, 3)

@@ -6,6 +6,7 @@ extends SceneTree
 var rules = preload("res://rules/rules.gd").new()
 var failures: Array[String] = []
 var scene: Node
+var driver
 
 
 func _initialize() -> void:
@@ -16,6 +17,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 820)
 	scene = load("res://main.tscn").instantiate()
 	scene.configure_launch(PackedStringArray(["--mission=wrong_side_of_the_door"]))
+	driver = preload("res://tests/support/storybook_driver.gd").new(self, scene)
 	root.add_child(scene)
 	current_scene = scene
 	await process_frame
@@ -174,9 +176,9 @@ func _full_hero_actions(board: Control, before: Dictionary) -> void:
 	_check_ability("wizard_blast", "Blast", true)
 	_check_ability("wizard_pull", "Pull and recoil", true)
 	_check_ability("move", "Move one tile", true)
-	# The guard is outside Blast's reach. The Knight is farther away than
-	# the Healer but remains a legal direct target.
-	var guard := _unit(before, "gate_guard")
+	# The north guard is nearest to the Knight, but outside the Wizard's
+	# Blast reach. The Knight is farther than the Healer but a legal direct target.
+	var guard := _unit(before, "gate_guard_north")
 	var knight := _unit(before, "knight")
 	if guard.is_empty() or knight.is_empty():
 		_check(false, "Gate opens with a guard and Knight")
@@ -204,14 +206,14 @@ func _full_hero_actions(board: Control, before: Dictionary) -> void:
 	var knight_reflect := false
 	for event in plan.get("events", []):
 		if event.get("type") == "reflect" and event.get("ward_id") == "knight" \
-				and event.get("target_id") == "gate_guard":
+				and event.get("target_id") == guard.id:
 			knight_reflect = true
 		if event.get("type") == "damage" and event.get("source_id") == "wizard" \
-				and event.get("ability_id") == "wizard_blast" and event.get("target_id") == "gate_guard":
+				and event.get("ability_id") == "wizard_blast" and event.get("target_id") == guard.id:
 			blast_text = str(event.get("text", ""))
 	_check(plan.get("valid", false) and knight_reflect and not blast_text.is_empty()
 		and _unit(plan.get("result", {}), "healer").get("hp") == _unit(before, "healer").get("hp"),
-		"Blast forecast targets the Knight, whose Guard reflects it to the out-of-range guard")
+		"Blast forecast targets the Knight, whose Guard reflects it to the nearer out-of-range north guard")
 	if await _click_button("ForecastDetails"):
 		var visible_event := false
 		for label in scene.find_children("*", "Label", true, false):
@@ -235,10 +237,12 @@ func _full_hero_actions(board: Control, before: Dictionary) -> void:
 	if not await _click_button("StandingOrders"):
 		return
 	_check_standing_order_identity(before)
-	if not await _choose_order("wizard", "order_blast"):
+	# The stock Caster already starts on Blast. Changing to Hold must exercise
+	# a real state change before restoring the original order.
+	if not await _choose_order("wizard", "order_cautious"):
 		return
 	var edited: Dictionary = scene.battle_snapshot()
-	_check(edited.get("orders", {}).get("wizard") == "order_blast",
+	_check(edited.get("orders", {}).get("wizard") == "order_cautious",
 		"Editing Wizard's standing order updates the actual order")
 	_check(edited.get("orders", {}).get("knight") == before.get("orders", {}).get("knight")
 		and edited.get("orders", {}).get("healer") == before.get("orders", {}).get("healer"),
@@ -445,20 +449,9 @@ func _check_ability(id: String, label: String, enabled: bool) -> Button:
 
 
 func _choose_order(hero: String, id: String) -> bool:
-	var picker := scene.find_child(hero.to_pascal_case() + "Order", true, false) as OptionButton
-	var label := ""
-	for choice in rules.options(scene.battle_snapshot(), hero):
-		if choice.kind == "order" and choice.id == id:
-			label = choice.label
-	if picker != null and picker.is_visible_in_tree() and not picker.disabled and not label.is_empty():
-		for index in picker.item_count:
-			if picker.get_item_text(index) == label and not picker.is_item_disabled(index):
-				picker.select(index)
-				picker.item_selected.emit(index)
-				await process_frame
-				return true
-	_check(false, hero + " standing order control offers " + id)
-	return false
+	var applied: bool = await driver.order(hero, id, true)
+	_check(applied, "%s standing order %s applies: %s" % [hero, id, driver.error])
+	return applied
 
 
 func _key(code: Key) -> void:

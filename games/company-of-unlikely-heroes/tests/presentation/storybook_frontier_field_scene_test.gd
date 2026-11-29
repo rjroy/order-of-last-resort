@@ -326,13 +326,13 @@ func _objective_key(key: Key) -> void:
 
 
 func _check_rendered_surround(scenery: TextureRect) -> void:
-	await RenderingServer.frame_post_draw
-	var with_surround := viewport.get_texture().get_image()
-	scenery.visible = false
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var without_surround := viewport.get_texture().get_image()
-	scenery.visible = true
+	var was_processing := board.is_processing()
+	board.set_process(false)
+	var with_surround := await _frame()
+	scenery.hide()
+	var without_surround := await _frame()
+	scenery.show()
+	board.set_process(was_processing)
 	var changed := 0
 	if with_surround.get_size() == without_surround.get_size():
 		for y in range(0, with_surround.get_height(), 8):
@@ -350,6 +350,9 @@ func _check_registered_field_with_orders(scenery: TextureRect, state: Dictionary
 	var leaf := scene.find_child("ExtraDetails", true, false) as Control
 	_check(leaf != null and leaf.is_visible_in_tree() and not leaf.get_global_rect().intersects(board.get_global_rect()),
 		"Standing orders keeps the painted Field and its gutters exposed")
+	# A post-draw capture alone doesn't keep idle figures on the same animation frame.
+	var was_processing := board.is_processing()
+	board.set_process(false)
 	var with_art := await _frame()
 	scenery.hide()
 	var without_art := await _frame()
@@ -358,13 +361,21 @@ func _check_registered_field_with_orders(scenery: TextureRect, state: Dictionary
 	figures.hide()
 	var without_figures := await _frame()
 	figures.show()
+	board.set_process(was_processing)
 	var tx := board.get_global_transform_with_canvas()
 	var step: Vector2 = (tx * board.cell_center(Vector2i.ONE)) - (tx * board.cell_center(Vector2i.ZERO))
 	var first: Vector2 = tx * board.cell_center(Vector2i.ZERO)
 	var last: Vector2 = tx * board.cell_center(Vector2i(state.width - 1, state.height - 1))
+	# Sample just inside the perimeter, across both empty and occupied cells.
 	var field := Rect2i(Rect2(first - step * 0.45, last - first + step * 0.9))
 	_check(_changed_samples(with_art, without_art, field) == 0,
 		"Field surround leaves the refitted tactical aperture transparent, including occupied cells")
+	# Outside the book frame and west of the aperture feather, the same toggle
+	# must remove visible scenery. This also guards against reading a stale frame.
+	var left_margin := Rect2i(24, ceili(first.y), floori(first.x - step.x * 0.6) - 24,
+		floori(last.y - first.y))
+	_check(left_margin.has_area() and _changed_samples(with_art, without_art, left_margin) > 50,
+		"Refitted Field surround contributes opaque artwork outside the tactical aperture")
 	for unit: Dictionary in state.units:
 		var center: Vector2 = tx * board.cell_center(unit.position)
 		var region := Rect2i(Rect2(center - step * 0.45, step * 0.9))

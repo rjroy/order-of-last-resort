@@ -15,7 +15,22 @@
     ],
     "variants": {
       "quick_step": {
-        "route_ref": "bandit_guard_first",
+        "rounds": [
+          {
+            "command": {
+              "actor": "wizard",
+              "ability": "wizard_pull",
+              "target": "bandit_damage_1"
+            }
+          },
+          {
+            "command": {
+              "actor": "healer",
+              "ability": "healer_bonk",
+              "target": "bandit_damage_1"
+            }
+          }
+        ],
         "triggers": [
           {
             "actor_field": "unit_id",

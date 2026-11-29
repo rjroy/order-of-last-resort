@@ -71,7 +71,8 @@ func _case(hero: String, order: String, clip: String) -> void:
 		and event.source_id == "harpooner" and event.amount > 0)
 	_check(pull >= 0 and lethal > pull, hero + ": allied Pull actually precedes the Harpooner's lethal hit")
 	var playback = board.get("_playback")
-	var entries: Array = playback.get("_entries").filter(func(entry): return entry.cue.unit_id == "victim")
+	var entries: Array = playback.get("_entries").filter(func(entry): return \
+		entry.cue.unit_id == "victim" and entry.clip != null and not entry.clip.frames.is_empty())
 	if not _check(entries.size() == 2 and entries[0].cue.clip == clip \
 			and entries[0].cue.actor_cell == CAST_CELL and entries[1].cue.get("hero_defeat", false) \
 			and entries[1].cue.actor_cell == DEATH_CELL,

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Run: godot --headless --path games/company-of-unlikely-heroes --script res://tests/presentation/smith_follow_through_playback_test.gd
-## Real stock Bomber and cast manifest; no rendering or fabricated artwork.
+## Real Bomber behavior and cast manifest with test-owned blast tuning; no rendering.
 
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
@@ -25,7 +25,10 @@ func _initialize() -> void:
 
 
 func _opening(smith_hp: int, ordinary: bool = false) -> Dictionary:
-	var state: Dictionary = Rules.open_mission(Catalog.read_default(), "explosive_situation",
+	var defs: Dictionary = Catalog.read_default().duplicate(true)
+	defs.characters.bomber.max_hp = 2
+	defs.characters.bomber.traits = [{"kind": "death_blast", "damage": 2, "range": 1}]
+	var state: Dictionary = Rules.open_mission(defs, "explosive_situation",
 		["blacksmith", "knight", "healer"])
 	if state.is_empty():
 		_check(false, "Stock explosive_situation opens")
@@ -75,7 +78,7 @@ func _test_surviving_smith() -> void:
 		return
 	_check(_unit(state, "bomber_1").hp == 2
 		and _unit(plan.result, "bomber_1").hp <= 0,
-		"Stock two-HP Bomber dies to Hammer Time")
+		"Test-owned two-HP Bomber dies to Hammer Time")
 	_check(_unit(plan.result, "blacksmith").hp == 6
 		and _unit(plan.result, "blacksmith").position == Vector2i(3, 1),
 		"Surviving Smith takes the blast then follows onto the target tile")
@@ -130,8 +133,8 @@ func _test_chain_blast() -> void:
 	var state := _opening(8)
 	if state.is_empty():
 		return
-	# Stock Bomber blast reaches the second Bomber but not the Smith; the
-	# second detonation is a real descendant of the initial lethal Hammer.
+	# The first blast reaches both Smith and the second Bomber, whose blast
+	# does not reach Smith. The second detonation descends from the Hammer.
 	_unit(state, "bomber_2").position = Vector2i(4, 1)
 	var plan := _action(state)
 	if plan.is_empty():

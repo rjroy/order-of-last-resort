@@ -156,10 +156,17 @@ func _choose_posting_with_keyboard() -> bool:
 	_check(third.has_focus(), "Right moves to the third posting")
 	await _key_in_window(KEY_LEFT)
 	_check(second.has_focus(), "Left returns to the second posting")
-	var offers := load("res://expedition/commissions.gd").board(scene.get("_definitions"), BOARD_SEED) as Array
+	# The stock board includes the prepared story offer and its persisted
+	# ordinary offers, not the independently drawn custom-catalog board.
+	var profile := Profile.load_profile(profile_path)
+	var offers := load("res://expedition/commissions.gd").guild_board(scene.get("_definitions"), profile) as Array
+	if offers.size() != 3:
+		_check(false, "Prepared guild profile provides three commission offers")
+		return false
+	var focused_offer: Dictionary = offers[1].duplicate(true)
 	await _key_in_window(KEY_ENTER)
 	var selected: Dictionary = scene.get("_commission")
-	var success: bool = scene.current_screen() == "guild" and selected == offers[1]
+	var success: bool = scene.current_screen() == "guild" and selected == focused_offer
 	_check(success, "Keyboard acceptance opens recruitment for the focused posting")
 	return success
 

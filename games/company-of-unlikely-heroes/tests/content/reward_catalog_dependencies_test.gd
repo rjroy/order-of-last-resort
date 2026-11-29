@@ -56,6 +56,7 @@ func _test_dependencies(source: Dictionary) -> void:
 	wake.behaviors.erase("guild_make_friend")
 	wake.characters.necromancer.abilities.erase("summon_skeleton")
 	wake.abilities.erase("summon_skeleton")
+	wake.abilities.erase("necro_stay_friend")
 	_expect_dependency(wake,
 		["upgrades.fixture_wake.effect"],
 		"Wake Reception requires the skeleton summon definition")

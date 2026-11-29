@@ -14,7 +14,9 @@ var failures: Array[String] = []
 func _initialize() -> void:
 	_test_authored_openings()
 	_test_gate()
-	_test_authored_gate_reinforcements()
+	_test_fixed_reinforcements()
+	_test_rotating_reinforcements()
+	_test_authored_reinforcements()
 	_test_survival()
 	_test_sheep()
 	_test_bridge()
@@ -26,11 +28,8 @@ func _initialize() -> void:
 	_test_combat_untimed()
 	_test_noise()
 	_test_ritual()
-	_test_authored_ritual_reinforcements()
-	_test_ritual_blocked_reinforcement()
 	_test_ritual_future_occupants()
 	_test_wagon()
-	_test_wagon_reinforcements()
 	_test_objective_knockdown()
 	_test_mixed_objective_skips()
 	_test_guard_objective_knockdown()
@@ -53,8 +52,9 @@ func _unit(id: String, character: String, position: Vector2i) -> Dictionary:
 		"hp": 10, "max_hp": 10, "statuses": {}}
 
 
-func _fixture(objective: Dictionary, units: Array, behavior_fixture := "", knockdown_fixture := false) -> Dictionary:
-	var defs: Dictionary = Fixture.definitions()
+func _fixture(objective: Dictionary, units: Array, behavior_fixture := "", knockdown_fixture := false,
+		definitions: Dictionary = {}) -> Dictionary:
+	var defs: Dictionary = Fixture.definitions() if definitions.is_empty() else definitions
 	# No autonomous actions obscure the controlled end-of-round boards.
 	for profile in defs.classes.values():
 		profile.erase("behavior")
@@ -218,40 +218,132 @@ func _test_gate() -> void:
 		_check(dead.outcome != "victory", "Dead hero at exit does not win")
 
 
-func _test_authored_gate_reinforcements() -> void:
-	var defs := Catalog.read_default()
-	defs.characters.goblin.behavior = "hold"
-	var state: Dictionary = rules.open_mission(defs, "wrong_side_of_the_door",
-		["knight", "healer", "wizard"])
-	_check(not state.is_empty(), "Stock gate opens for reinforcement checks")
-	if state.is_empty():
-		return
-	state.orders = {}
-	var seen := {}
-	for unit in state.units:
-		if Board.team(state, unit) == "enemies":
-			seen[unit.id] = true
-			_check(unit.character_id == "goblin" and unit.position.x > state.objective.gate.x,
-				"Each opening gate enemy is a Goblin beyond the gate")
-	_check(seen.size() == 2, "Gate opens with exactly two Goblins")
+func _wave_fixture(waves: Dictionary, objective: Dictionary = {}) -> Dictionary:
+	var defs: Dictionary = Fixture.definitions()
+	if not waves.is_empty():
+		defs.encounters.fixture.placements.append({"id": "other_enemy", "character": "harpooner", "at": [8, 8]})
+		defs.encounters.fixture.reinforcements = waves
+	var target := _objective("survive", {"turns": 12}) if objective.is_empty() else objective
+	return _fixture(target, _heroes(), "", false, defs)
+
+
+func _check_wave(state: Dictionary, next_round: int, expected: Dictionary, scenario: String) -> Dictionary:
+	var label := "%s prepares round %d" % [scenario, next_round]
+	var previous_ids := {}
+	for unit: Dictionary in state.get("units", []):
+		previous_ids[unit.id] = true
+	var result := _round(state, label)
+	if result.is_empty():
+		return {}
+	_check(result.outcome == "ongoing" and result.round == next_round, label + ": still ongoing")
+	var entries := {}
+	for unit: Dictionary in result.units:
+		if previous_ids.has(unit.id):
+			continue
+		_check(Board.team(result, unit) == "enemies" and unit.hp > 0 and not entries.has(unit.position),
+			label + ": each arrival is a fresh, living enemy on a distinct tile")
+		entries[unit.position] = unit.character_id
+		# Remove arrivals so they cannot block a later wave or influence combat.
+		unit.hp = 0
+	_check(entries == expected, "%s: expected %s, got %s" % [label, expected, entries])
+	return result
+
+
+func _test_fixed_reinforcements() -> void:
+	var state := _wave_fixture({"interval": 3, "placements": ["harpooner"], "entries": {"harpooner": [9, 1]}})
 	for next_round in range(2, 8):
-		state = _round(state, "Gate prepares round %d" % next_round)
+		var expected := {Vector2i(9, 1): "harpooner"} if next_round in [3, 6] else {}
+		state = _check_wave(state, next_round, expected, "Fixed wave")
 		if state.is_empty():
 			return
-		var entries: Array[Vector2i] = []
-		for unit in state.units:
-			if Board.team(state, unit) != "enemies" or seen.has(unit.id):
-				continue
-			seen[unit.id] = true
-			entries.append(unit.position)
-			_check(unit.character_id == "goblin", "Gate reinforcement is a Goblin")
-			unit.hp = 0
-		var wave := next_round % 2 == 1
-		_check(entries.size() == (2 if wave else 0),
-			"Gate adds two enemies only on odd rounds from round 3 (round %d)" % next_round)
-		if wave:
-			_check(Vector2i(0, 0) in entries and Vector2i(0, 4) in entries,
-				"Gate reinforcements arrive behind the heroes at A1 and A5")
+
+
+func _test_rotating_reinforcements() -> void:
+	var waves := {"interval": 3, "start_round": 2, "placements": ["harpooner", "other_enemy"],
+		"entry_cycle": [
+			{"harpooner": [0, 0], "other_enemy": [0, 4]},
+			{"harpooner": [10, 0], "other_enemy": [10, 4]}]}
+	for blocked in [false, true]:
+		var state := _wave_fixture(waves)
+		if state.is_empty():
+			return
+		if not blocked:
+			_entity(state, "knight").position = Vector2i(1, 0)
+		for next_round in range(2, 10):
+			var expected := {}
+			match next_round:
+				2, 8:
+					expected[Vector2i(0, 4)] = "harpooner"
+					if next_round == 8 or not blocked:
+						expected[Vector2i(0, 0)] = "harpooner"
+				5:
+					expected = {Vector2i(10, 0): "harpooner", Vector2i(10, 4): "harpooner"}
+			state = _check_wave(state, next_round, expected, "Rotating wave, first entry blocked=%s" % blocked)
+			if state.is_empty():
+				return
+			# The blocked entry must not retry on intervening rounds. The cycle
+			# must still go east on the next wave and wrap back west on the third.
+			if next_round == 2 and blocked:
+				_entity(state, "knight").position = Vector2i(1, 0)
+
+
+func _test_authored_reinforcements() -> void:
+	# The first two waves are a player-facing contract, not a second schedule
+	# algorithm. Keep these round/cell/character tuples in sync with the brief.
+	var west := {Vector2i(0, 0): "goblin", Vector2i(0, 4): "goblin"} # A1/A5
+	var east := {Vector2i(6, 0): "goblin", Vector2i(6, 4): "goblin"} # G1/G5
+	var giant := {Vector2i(6, 0): "goblin"} # G1
+	var wagon_raid := {Vector2i(5, 0): "frontier_wagon_raider"} # F1
+	var briefing_waves := {
+		"wrong_side_of_the_door": {3: west, 7: west},
+		"dont_wake_the_giant": {5: giant, 10: giant},
+		"unfortunate_ritual": {3: west, 7: east},
+		"last_wagon": {5: wagon_raid, 10: wagon_raid}}
+	for id: String in briefing_waves:
+		var defs: Dictionary = Catalog.read_default()
+		var mission: Dictionary = defs.missions[id]
+		var encounter: Dictionary = defs.encounters[mission.encounter]
+		for placement: Dictionary in encounter.placements:
+			if placement.has("character") and Catalog.profile(defs, placement.character).team == "enemies":
+				defs.characters[placement.character].behavior = "hold"
+		var state: Dictionary = rules.open_mission(defs, id, ["knight", "healer", "wizard"])
+		_check(not state.is_empty(), id + ": stock encounter opens for reinforcement checks")
+		if state.is_empty():
+			continue
+		state.orders = {}
+		_check_authored_wave_opening(state, id)
+		if id == "last_wagon":
+			# Keep the encounter ongoing for two waves without changing its schedule.
+			var wagon := _entity(state, state.objective.subject)
+			for unit: Dictionary in state.units:
+				if Board.team(state, unit) == "enemies":
+					unit.position = wagon.position + Vector2i.RIGHT
+					break
+		var expected_waves: Dictionary = briefing_waves[id]
+		for next_round in range(2, int(expected_waves.keys().max()) + 1):
+			var expected: Dictionary = expected_waves.get(next_round, {})
+			for entry: Vector2i in expected:
+				_check(Board.is_vacant(state, entry), "%s: advertised entry %s is clear for round %d" % [
+					id, Board.coordinate(entry), next_round])
+			state = _check_wave(state, next_round, expected, id)
+			if state.is_empty():
+				break
+
+
+func _check_authored_wave_opening(state: Dictionary, id: String) -> void:
+	if id in ["wrong_side_of_the_door", "unfortunate_ritual"]:
+		var east_of: int = state.objective.gate.x if id == "wrong_side_of_the_door" \
+			else floori((state.width - 1) / 2.0)
+		var opening := 0
+		for unit: Dictionary in state.units:
+			if Board.team(state, unit) == "enemies" and unit.hp > 0:
+				opening += 1
+				_check(unit.character_id == "goblin" and unit.position.x > east_of,
+					id + ": each opening enemy is a Goblin on the east side")
+		_check(opening == 2, id + ": two opening Goblins")
+	elif id == "dont_wake_the_giant":
+		_check(state.objective.threshold == 10, "Giant uses the advertised inclusive noise limit of 10")
+		_check(state.objective.treasure == Vector2i(6, 2), "Stock treasure is at the advertised G3")
 
 
 func _test_survival() -> void:
@@ -579,6 +671,11 @@ func _test_noise() -> void:
 	var floor_result := _round(floor_state, "Quiet noise floor")
 	if not floor_result.is_empty():
 		_check(floor_result.objective.get("noise") == 0, "Quiet rounds cannot lower noise below zero")
+	var aura: Dictionary = rules.choose_manual(_fixture(obj, _heroes()), "knight", "knight_aura", "")
+	var guarded := _round(aura, "Silent Reflecting Aura")
+	if not guarded.is_empty():
+		_check(_entity(guarded, "knight").statuses.has("aura") and guarded.objective.noise == obj.noise - 1,
+			"An executed Reflecting Aura is silent and still allows quiet-round reduction")
 	var noisy := _fixture(obj, _heroes())
 	_entity(noisy, "healer").hp = 5
 	noisy = rules.choose_manual(noisy, "healer", "healer_heal", "")
@@ -600,12 +697,6 @@ func _test_noise() -> void:
 	if not equal.is_empty():
 		_check(equal.objective.get("noise") == 6 and equal.outcome == "ongoing",
 			"Equality with threshold is safe")
-	boundary.objective.noise = 5
-	_entity(boundary, "healer").position = obj.treasure
-	var loud := _round(boundary, "Treasure reached before a noisy ability")
-	if not loud.is_empty():
-		_check(loud.objective.get("noise") == 7 and loud.outcome == "defeat",
-			"The whole round resolves and exceeding the threshold beats treasure")
 	var quiet := _fixture(obj, _heroes())
 	if quiet.is_empty():
 		return
@@ -613,10 +704,35 @@ func _test_noise() -> void:
 	var won := _round(quiet, "Quiet treasure")
 	if not won.is_empty():
 		_check(won.outcome == "victory", "Reaching treasure within budget wins")
+	_test_noise_treasure_boundary(obj)
 	_test_noise_enemies(obj)
 	_test_noise_song()
 	_test_noise_fitted_actions()
-	_test_authored_giant()
+
+
+func _test_noise_treasure_boundary(obj: Dictionary) -> void:
+	var defs: Dictionary = Fixture.definitions()
+	defs.abilities.healer_heal.params.prefer_wounded_self = true
+	defs.behaviors["fixture_heal"] = {"handler": "use_ability", "params": {"ability": "healer_heal"}}
+	defs.orders["fixture_heal"] = {"label": "Heal"}
+	defs.characters.healer.habits = {"fixture_heal": "fixture_heal"}
+	var opening := _fixture(obj, _heroes(), "", false, defs)
+	if opening.is_empty():
+		return
+	_entity(opening, "knight").position = obj.treasure + Vector2i.LEFT
+	_entity(opening, "healer").hp = 5
+	opening = rules.set_order(opening, "healer", "fixture_heal")
+	opening = rules.choose_manual(opening, "knight", "move", Board.cell_id(obj.treasure))
+	for excess in [0, 1]:
+		var state := opening.duplicate(true)
+		state.objective.noise = obj.threshold - 2 + excess
+		var result := _round(state, "Reach treasure before a later standing Heal, excess=%d" % excess)
+		if not result.is_empty():
+			_check(_entity(result, "knight").position == obj.treasure and _entity(result, "healer").hp > 5,
+				"Knight reaches treasure and the later Healer still acts")
+			_check(result.objective.noise == obj.threshold + excess
+				and result.outcome == ("victory" if excess == 0 else "defeat"),
+				"At treasure, the exact round-end limit wins and exceeding it loses")
 
 
 func _test_noise_enemies(obj: Dictionary) -> void:
@@ -728,47 +844,6 @@ func _test_noise_fitted_actions() -> void:
 			"Fitted %s uses its source action's noise cost" % ability)
 
 
-func _test_authored_giant() -> void:
-	var defs: Dictionary = Catalog.read_default()
-	var state: Dictionary = rules.open_mission(defs, "dont_wake_the_giant", ["knight", "healer", "wizard"])
-	_check(not state.is_empty(), "Stock giant mission opens for destination checks")
-	if state.is_empty():
-		return
-	_check(state.objective.get("threshold") == 6, "Stock giant threshold is six")
-	var treasure: Vector2i = state.objective.treasure
-	_check(treasure.x == state.width - 1, "Stock treasure is at the far end of the board")
-	state.orders = {}
-	for hero in state.party:
-		_entity(state, hero).hp = 1000
-		_entity(state, hero).max_hp = 1000
-	var seen := {}
-	for unit in state.units:
-		if Board.team(state, unit) == "enemies":
-			seen[unit.id] = true
-	var arrival_turns := []
-	for turn in range(1, 7):
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies":
-				unit.hp = 0
-		state = _round(state, "Giant reinforcement round %d" % turn)
-		if state.is_empty() or state.outcome != "ongoing":
-			_check(false, "Giant reinforcement fixture stays ongoing through round %d" % turn)
-			return
-		var arrivals := []
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies" and unit.hp > 0 and not seen.has(unit.id):
-				seen[unit.id] = true
-				arrivals.append(unit)
-		_check(arrivals.size() <= 1, "At most one giant reinforcement arrives at a time")
-		for arrival in arrivals:
-			arrival_turns.append(turn)
-			_check(arrival.position.x == state.width - 1,
-				"Giant reinforcement enters at the far edge")
-	# The arrival may prepare round three or follow its completion.
-	_check(arrival_turns == [2, 5] or arrival_turns == [3, 6],
-		"Giant admits one foe on a recurring three-round cadence")
-
-
 func _test_ritual() -> void:
 	var circles := [Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)]
 	var obj := _objective("ritual", {"circles": circles, "required_turns": 2, "held_turns": 0})
@@ -809,113 +884,17 @@ func _test_ritual() -> void:
 		_check(corpse.outcome != "victory", "Dead enemy does not occupy a circle")
 
 
-func _test_authored_ritual_reinforcements() -> void:
-	var defs: Dictionary = Catalog.read_default()
-	# Hold all enemies and heroes still so combat cannot obscure the stock waves.
-	defs.characters.goblin.behavior = "hold"
-	defs.characters.hookhand.behavior = "hold"
-	var state: Dictionary = rules.open_mission(defs, "unfortunate_ritual", ["knight", "healer", "wizard"])
-	_check(not state.is_empty(), "Stock ritual opens for reinforcement checks")
-	if state.is_empty():
-		return
-	var opening := []
-	var seen := {}
-	for unit in state.units:
-		seen[unit.id] = true
-		if Board.team(state, unit) == "enemies" and unit.hp > 0:
-			opening.append(unit)
-	_check(opening.size() == 2, "Ritual opens with exactly two enemies")
-	for unit in opening:
-		_check(unit.character_id == "goblin" and unit.position.x > (state.width - 1) / 2,
-			"Each opening ritual enemy is a Goblin on the east side")
-
-	state.orders = {}
-	for index in range(state.party.size()):
-		_entity(state, state.party[index]).position = [Vector2i(3, 0), Vector2i(3, 1), Vector2i(3, 3)][index]
-	for next_round in range(2, 10):
-		# Clear previous foes without touching the encounter schedule or entry cells.
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies":
-				unit.hp = 0
-		state = _round(state, "Ritual prepares round %d" % next_round)
-		if state.is_empty():
-			return
-		_check(state.outcome == "ongoing" and state.round == next_round,
-			"Ritual remains ongoing and prepares round %d" % next_round)
-		var arrivals := []
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies" and unit.hp > 0 and not seen.has(unit.id):
-				seen[unit.id] = true
-				arrivals.append(unit)
-		var wave := next_round >= 3 and next_round % 2 == 1
-		_check(arrivals.size() == (2 if wave else 0),
-			"Ritual prepares exactly two Goblins on rounds 3, 5, 7 and 9, none on other rounds (round %d)" % next_round)
-		for unit in arrivals:
-			var west := (next_round - 3) % 4 == 0
-			_check(unit.character_id == "goblin" and (
-				unit.position.x < (state.width - 1) / 2 if west
-				else unit.position.x > (state.width - 1) / 2),
-				"Ritual round %d arrival is a Goblin on the %s side" % [
-					next_round, "west" if west else "east"])
-
-
-func _test_ritual_blocked_reinforcement() -> void:
-	var defs: Dictionary = Catalog.read_default()
-	defs.characters.goblin.behavior = "hold"
-	defs.characters.hookhand.behavior = "hold"
-	var state: Dictionary = rules.open_mission(defs, "unfortunate_ritual", ["knight", "healer", "wizard"])
-	_check(not state.is_empty(), "Stock ritual opens for blocked-entry check")
-	if state.is_empty():
-		return
-	state.orders = {}
-	_entity(state, "knight").position = Vector2i(0, 0)
-	_entity(state, "healer").position = Vector2i(3, 0)
-	_entity(state, "wizard").position = Vector2i(3, 3)
-	var seen := {}
-	for unit in state.units:
-		seen[unit.id] = true
-	for next_round in range(2, 7):
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies":
-				unit.hp = 0
-		state = _round(state, "Ritual blocked entry prepares round %d" % next_round)
-		if state.is_empty():
-			return
-		_check(state.outcome == "ongoing" and state.round == next_round,
-			"Blocked-entry ritual remains ongoing through round %d" % next_round)
-		var arrivals := []
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies" and unit.hp > 0 and not seen.has(unit.id):
-				seen[unit.id] = true
-				arrivals.append(unit)
-		var expected := 1 if next_round == 3 else (2 if next_round == 5 else 0)
-		_check(arrivals.size() == expected,
-			"Blocked west entry is skipped, not queued (round %d)" % next_round)
-		for unit in arrivals:
-			var correct_side: bool = unit.position == Vector2i(0, 4) if next_round == 3 \
-				else unit.position.x > (state.width - 1) / 2
-			_check(unit.character_id == "goblin" and correct_side,
-				"Unblocked round 3 entry is A5 and round 5 still enters from the east")
-		# Vacate A1 after its attempted wave: it must not spawn late.
-		if next_round == 3:
-			_entity(state, "knight").position = Vector2i(3, 1)
-
-
 func _test_ritual_future_occupants() -> void:
+	var obj := _objective("ritual", {"circles": [Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3)],
+		"required_turns": 2, "held_turns": 0})
 	for has_wave in [true, false]:
-		var defs: Dictionary = Catalog.read_default()
-		if not has_wave:
-			defs.encounters.frontier_ritual.erase("reinforcements")
-		var state: Dictionary = rules.open_mission(defs, "unfortunate_ritual", ["knight", "healer", "wizard"])
+		var waves := {"interval": 3, "placements": ["harpooner"]} if has_wave else {}
+		var state := _wave_fixture(waves, obj)
 		_check(not state.is_empty(), "Ritual capacity fixture opens")
 		if state.is_empty():
 			continue
-		state.orders = {}
 		state.round = 2
 		_entity(state, "wizard").hp = 0
-		for unit in state.units:
-			if Board.team(state, unit) == "enemies":
-				unit.hp = 0
 		var result := _round(state, "Ritual capacity at end of round 2, wave=%s" % has_wave)
 		if result.is_empty():
 			continue
@@ -923,11 +902,9 @@ func _test_ritual_future_occupants() -> void:
 			_check(result.outcome == "defeat",
 				"Two non-summoning heroes and no future wave cannot fill three circles")
 			continue
-		var goblins := []
-		for unit in result.units:
-			if Board.team(result, unit) == "enemies" and unit.hp > 0 and unit.character_id == "goblin":
-				goblins.append(unit)
-		_check(result.outcome == "ongoing" and result.round == 3 and not goblins.is_empty(),
+		var arrived: bool = result.units.any(func(unit: Dictionary) -> bool:
+			return unit.character_id == "harpooner" and unit.hp > 0 and unit.position == Vector2i(5, 1))
+		_check(result.outcome == "ongoing" and result.round == 3 and arrived,
 			"Future enemies prevent premature ritual defeat and actually enter for round 3")
 		var wiped := state.duplicate(true)
 		_entity(wiped, "knight").hp = 0
@@ -976,35 +953,6 @@ func _test_wagon() -> void:
 	if not lost.is_empty():
 		_check(lost.outcome == "defeat", "Destroying wagon fails mission")
 	_test_wagon_targeting(obj)
-
-
-func _test_wagon_reinforcements() -> void:
-	var defs := Catalog.read_default()
-	# Isolate arrival timing from whether the opening raiders can stall the wagon.
-	defs.characters.frontier_wagon_raider.behavior = "hold"
-	var state: Dictionary = rules.open_mission(defs, "last_wagon", ["knight", "healer", "wizard"])
-	_check(not state.is_empty(), "Wagon reinforcement encounter opens")
-	if state.is_empty():
-		return
-	var seen := {}
-	for unit in state.units:
-		seen[unit.id] = true
-	for turn in [1, 3, 7]:
-		state.round = turn
-		state = _round(state, "Prepare wagon round %d" % (turn + 1))
-		if state.is_empty():
-			return
-		var arrivals := []
-		for unit in state.units:
-			if not seen.has(unit.id):
-				seen[unit.id] = true
-				arrivals.append(unit)
-		_check(arrivals.size() == (0 if turn == 1 else 1),
-			"Wagon admits exactly one new raider on rounds 4 and 8, not round 2")
-		for unit in arrivals:
-			_check(unit.character_id == "frontier_wagon_raider" and unit.position == Vector2i(5, 0),
-				"Wagon reinforcements enter on the north road edge as wagon raiders")
-			unit.hp = 0
 
 
 func _test_wagon_targeting(obj: Dictionary) -> void:

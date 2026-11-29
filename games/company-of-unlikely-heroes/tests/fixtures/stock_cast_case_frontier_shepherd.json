@@ -1,7 +1,16 @@
 {
   "actor": "frontier_shepherd",
   "case": {
-    "automatic_rounds": 4,
+    "rounds": [
+      {
+        "command": {
+          "actor": "knight",
+          "ability": "move",
+          "target": "1,1"
+        }
+      },
+      {}
+    ],
     "cast_key": "frontier_shepherd",
     "minimum_opening": 1,
     "triggers": [

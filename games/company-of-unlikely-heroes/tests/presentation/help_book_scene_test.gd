@@ -198,8 +198,8 @@ func _test_petition_filter() -> void:
 		if hero == null or str(hero).is_empty():
 			break
 		filter_ids.append(str(hero))
-	_check(filter_ids == PackedStringArray(["knight", "wizard", "healer", "bard",
-			"rogue", "necromancer", "blacksmith", "alchemist"]),
+	_check(filter_ids == PackedStringArray(["knight", "healer", "wizard", "necromancer",
+			"bard", "blacksmith", "alchemist", "rogue"]),
 		"Filter lists recruited heroes first, then locked heroes alphabetically: " + str(filter_ids))
 	var group_ids := PackedStringArray()
 	for section in scene.find_children("PetitionGroup_*", "", true, false):
@@ -207,7 +207,7 @@ func _test_petition_filter() -> void:
 	_check(group_ids == filter_ids, "Register sections keep the filter's order: " + str(group_ids))
 	var bard := -1
 	for i in filter.item_count:
-		if "bard" in filter.get_item_text(i).to_lower():
+		if str(filter.get_item_metadata(i)) == "bard":
 			bard = i
 	_check(bard >= 0, "Petitions filter offers Bard")
 	if bard < 0:
@@ -235,7 +235,7 @@ func _test_petition_filter() -> void:
 	if filter == null:
 		_check(false, "Petitions filter remains present after selecting Bard")
 		return
-	_check(filter.get_item_text(filter.selected).to_lower().contains("bard"),
+	_check(str(filter.get_item_metadata(filter.selected)) == "bard",
 		"Petitions applies the Bard filter")
 	var scroll := scene.find_child("PetitionScroll", true, false) as ScrollContainer
 	var scroll_before := scroll.scroll_vertical if scroll != null else -1
@@ -245,7 +245,7 @@ func _test_petition_filter() -> void:
 		await _mouse_close_help()
 		var restored := scene.find_child("PetitionHeroFilter", true, false) as OptionButton
 		_check(restored == filter and restored.is_visible_in_tree()
-			and restored.get_item_text(restored.selected).to_lower().contains("bard"),
+			and str(restored.get_item_metadata(restored.selected)) == "bard",
 			"Help preserves the petitions filter and selection")
 		_check(root.gui_get_focus_owner() == filter, "Help restores petitions filter focus")
 		_check(scroll == null or (scroll.is_inside_tree() and scroll.scroll_vertical == scroll_before),

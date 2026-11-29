@@ -1,7 +1,15 @@
 {
   "actor": "bomber",
   "case": {
-    "automatic_rounds": 4,
+    "rounds": [
+      {
+        "command": {
+          "actor": "wizard",
+          "ability": "wizard_pull",
+          "target": "bomber_1"
+        }
+      }
+    ],
     "cast_key": "bomber",
     "minimum_opening": 2,
     "triggers": [
@@ -15,7 +23,7 @@
     ],
     "variants": {
       "chain": {
-        "automatic_rounds": 4,
+        "rounds": [{}, {}, {}, {}],
         "triggers": [
           {
             "actor_field": "unit_id",

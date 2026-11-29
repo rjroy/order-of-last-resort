@@ -176,6 +176,8 @@ func _ordinary_blast() -> void:
 		return
 	# Keep the chosen opponent alive so this compares an ordinary round, not a terminal commit.
 	var raider := _unit(state, "test_raider")
+	# The shared fixture's distant raider is outside the stock Blast's range.
+	raider.position = Vector2i(5, 1)
 	raider.hp = 20
 	raider.max_hp = 20
 	await _mount(state)

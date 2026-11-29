@@ -132,8 +132,10 @@ func _test_requested_healer_caster_contract() -> void:
 	var heal: Dictionary = defs.abilities.healer_heal
 	var blast: Dictionary = defs.abilities.wizard_blast
 	var pull: Dictionary = defs.abilities.wizard_pull
-	_check(heal.params.amount == 2 and heal.targeting.get("range") == 3,
-		"Stock Heal restores 2 HP at maximum range 3")
+	_check(heal.handler == "heal" and int(heal.params.amount) > 0
+		and int(heal.targeting.get("range", 0)) > 0,
+		"Stock Heal has a positive healing amount and range")
+	_test_stock_heal()
 	_check(blast.params.damage == 3 and blast.targeting.get("range") == 4,
 		"Stock Blast deals 3 HP at maximum range 4")
 	_check(blast.params.get("status", "") != "knockdown",
@@ -163,7 +165,14 @@ func _test_requested_healer_caster_contract() -> void:
 		loadout.order_id = "order_healer_triage"
 		_check(not Progression.effective_kit(defs, bought, "healer", loadout).is_empty(),
 			"Purchased Triage is compatible with base Heal")
+		# Triage's selection rules need distinct near, boundary and outside
+		# patients. Own the tuning here rather than pinning the stock catalog.
+		var original := defs
+		defs = defs.duplicate(true)
+		defs.abilities.healer_heal.params.amount = 2
+		defs.abilities.healer_heal.targeting.range = 3
 		_test_triage_rounds(bought, loadout)
+		defs = original
 	_check(defs.behaviors.guild_healer_triage.params.ability == "healer_heal",
 		"Triage delegates base Heal")
 	var legacy := _profile()
@@ -196,6 +205,31 @@ func _test_requested_healer_caster_contract() -> void:
 	legacy.purchased_ids = ["healer_field_dressing", "healer_triage_order"]
 	_check(Progression.default_loadout(custom, legacy, "healer") == legacy.preferred_loadouts.healer,
 		"Custom catalogs retaining Field Dressing keep the saved custom loadout")
+
+
+func _test_stock_heal() -> void:
+	var state := _battle(_profile(), "healer", Progression.default_loadout(defs, _profile(), "healer"))
+	if state.is_empty():
+		_check(false, "Stock Healer deploys for direct Heal")
+		return
+	var heal: Dictionary = defs.abilities.healer_heal
+	var heal_range := int(heal.targeting.get("range", 0))
+	var amount := int(heal.params.amount)
+	if heal_range <= 0 or amount <= 0:
+		return
+	state.width = maxi(12, heal_range + 4)
+	_unit_at(state, "healer").position = Vector2i(1, 1)
+	var patient := _unit_at(state, "patient")
+	patient.position = Vector2i(1 + heal_range, 1)
+	patient.max_hp = amount + 10
+	patient.hp = 1
+	var plan: Dictionary = rules.preview(state, "healer", "healer_heal", "patient", true)
+	_check(plan.get("valid", false) and _unit_at(plan.get("result", {}), "patient").get("hp") == 1 + amount
+		and rules.apply_plan(state, plan) == plan.get("result"),
+		"Direct stock Heal restores its catalog amount at its catalog range")
+	patient.position = Vector2i(2 + heal_range, 1)
+	_check(not rules.preview(state, "healer", "healer_heal", "patient", true).get("valid", false),
+		"Direct stock Heal rejects a patient beyond its catalog range")
 
 
 func _test_apply_padding_purchase() -> void:
@@ -846,12 +880,19 @@ func _battle(profile: Dictionary, hero: String, loadout: Dictionary) -> Dictiona
 	for founder in FOUNDERS:
 		if founder != hero and party.size() < 3:
 			party.append(founder)
-	var board := Commissions.board(defs, profile.board_seed)
+	var departure_profile := profile.duplicate(true)
+	var board: Array
+	if defs.has("story_chains"):
+		if not departure_profile.has("story_board"):
+			Profile._initialize_story_board(departure_profile, defs, Commissions.offer_fingerprint(defs))
+		board = Commissions.guild_board(defs, departure_profile)
+	else:
+		board = Commissions.board(defs, departure_profile.board_seed)
 	if board.is_empty():
 		return {}
 	var loadouts := {}
 	loadouts[hero] = loadout
-	var run := Adventure.start_guild_commission(defs, board[0], party, profile, loadouts, 444)
+	var run := Adventure.start_guild_commission(defs, board[0], party, departure_profile, loadouts, 444)
 	if run.get("phase") != "route" or run.get("reports", []).is_empty():
 		return {}
 	run = Adventure.begin_mission(Adventure.choose_route(run, run.reports[0].mission_id))

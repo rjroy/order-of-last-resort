@@ -24,6 +24,8 @@ func _run_wall() -> void:
 		if not loadout.is_empty():
 			for mode in ["ordinary", "thrown", "fallback"]:
 				await _exercise(profile, loadout, mode)
+	# Let the headless audio mixer release stopped playback before engine exit.
+	await create_timer(0.1).timeout
 	for failure in failures:
 		push_error("FAIL: " + failure)
 	if failures.is_empty():
@@ -59,8 +61,21 @@ func _exercise(profile: Dictionary, loadout: Dictionary, mode: String) -> void:
 		mode + " stages a legal purchased Shield Wall: " + driver.error)
 	if staged and commit != null and not commit.disabled:
 		var forecast: Dictionary = scene.get("_plan").duplicate(true)
+		var impacts: Array[String] = []
 		if mode == "ordinary":
 			_check_scrambled_marker(state, forecast)
+			var effects: Node = scene.get_node_or_null("SoundEffects")
+			_check(effects != null, "Shield Wall scene has the shared sound service")
+			if effects != null:
+				effects.volume = 1.0
+				effects.master_volume = 1.0
+				effects.sound_requested.connect(func(kind: String, unit_id: String, ability_id: String,
+						cue_id: String, _gain: float):
+					if kind == "impact" and unit_id == "knight" and ability_id == "knight_shield_wall":
+						var player := effects.get_child(-1) as AudioStreamPlayer
+						_check(player != null and player.playing and player.stream != null,
+							"Shield Wall impact starts an actual audio player")
+						impacts.append(cue_id))
 		board.set_process(false)
 		commit.pressed.emit()
 		board.set_process(false)
@@ -81,6 +96,14 @@ func _exercise(profile: Dictionary, loadout: Dictionary, mode: String) -> void:
 				_check(_unit_at(result, "knight").has("fitted_by") == (mode == "fallback"),
 					mode + " spends the fitting only for the thrown conversion")
 			_check_mounted(board, wall, center, cells, mode)
+			if mode == "ordinary":
+				_check(impacts == ["fitted_shield_seat"], "Shield Wall plays its placement sound at contact")
+				board.call("_process", 10.0)
+				board.set_process(false)
+				_check(not board.action_playback_pending() and impacts.size() == 1,
+					"Shield Wall playback drains without a duplicate impact")
+	for player in scene.find_children("*", "AudioStreamPlayer", true, false):
+		player.stop()
 	scene.queue_free()
 	await process_frame
 

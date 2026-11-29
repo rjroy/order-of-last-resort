@@ -97,8 +97,15 @@ func _test_big_windup_family(defs: Dictionary) -> void:
 		if id != "big_windup":
 			_check(mission.get("base_mission_id") == "big_windup",
 				id + " identifies big_windup as its base")
-		_check(not defs.get("mission_reports", {}).has(id),
-			id + " remains outside commission selection")
+		var report: Dictionary = defs.get("mission_reports", {}).get(id, {})
+		_check(not report.is_empty() and not report.has("destination_descriptors")
+			and not report.has("requires_chapter_win")
+			and report.get("kind") == "telegraphed_strike"
+			and not report.get("descriptors", []).is_empty(),
+			id + " is registered as an ungated Windup road with a report")
+		var clue: Dictionary = defs.get("mission_kinds", {}).get(report.get("kind", ""), {})
+		_check(not clue.get("label", "").is_empty() and not clue.get("descriptors", []).is_empty(),
+			id + " has a registered onward clue")
 		# The general candidate check verifies default launch and clean restart.
 		if id != "big_windup":
 			_test_candidate(defs, id)

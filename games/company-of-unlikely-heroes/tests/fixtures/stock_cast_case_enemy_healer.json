@@ -1,7 +1,15 @@
 {
   "actor": "enemy_healer",
   "case": {
-    "automatic_rounds": 4,
+    "rounds": [
+      {
+        "command": {
+          "actor": "wizard",
+          "ability": "wizard_pull",
+          "target": "enemy_healer_3"
+        }
+      }
+    ],
     "cast_key": "enemy_healer",
     "minimum_opening": 1,
     "triggers": [

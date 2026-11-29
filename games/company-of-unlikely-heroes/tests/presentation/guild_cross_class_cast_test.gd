@@ -6,11 +6,11 @@ const RulesBoard = preload("res://rules/board.gd")
 # Learner, purchased petition, manual target, learner-owned performance.
 const CASES := [
 	["knight", "knight_learn_bonk", "enemy", "bonk"],
-	["healer", "teach_healer_blast", "", "blast"],
-	["wizard", "wizard_learn_dodge", "", "dodge"],
+	["healer", "teach_healer_blast", "enemy", "blast"],
+	["wizard", "wizard_learn_dodge", "patient", "dodge"],
 	["bard", "bard_learn_push", "enemy", "push"],
 	["rogue", "rogue_learn_potion", "patient", "potion"],
-	["necromancer", "necro_learn_melody", "", "melody"],
+	["necromancer", "necro_learn_melody", "enemy", "melody"],
 	["alchemist", "alchemist_learn_pull", "enemy", "pull"],
 ]
 
@@ -105,7 +105,7 @@ func _exercise_cross_class(profile: Dictionary, example: Array, standing: bool) 
 	scene.queue_free()
 	await process_frame
 
-	var plan: Dictionary = rules.preview_round(state) if standing else rules.preview(state, hero, ability, example[2])
+	var plan: Dictionary = rules.preview_round(state) if standing else rules.preview(state, hero, ability, example[2], true)
 	if not plan.get("valid", false):
 		_check(false, label + " resolves")
 		return

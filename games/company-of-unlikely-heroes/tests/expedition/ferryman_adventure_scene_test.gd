@@ -37,6 +37,8 @@ func _run() -> void:
 		_finish(str(source.error))
 		return
 	var defs: Dictionary = source.definitions
+	defs.erase("story_chains")
+	load("res://tests/fixtures/controlled_commission.gd").remove_story_reward_reports(defs)
 	defs.mission_reports.company_rescue.erase("destination_descriptors")
 	defs.missions.company_rescue.tier = 1
 	var errors: PackedStringArray = Catalog.validate(defs)

@@ -12,9 +12,9 @@
         "handler": "treasure_noise",
         "treasure": "treasure",
         "threshold": 10,
-        "text": "Get a living hero to the treasure at G3. Movement, holding and Reflecting Aura are silent. Other executed hero abilities add 2 noise, or 3 for a performance; each executed enemy ability adds 1. If heroes make no noise during a round, noise falls by 1 at its end, to a minimum of 0. An enemy enters at G1 for every third round if the entry is clear. Finish the whole round at 9 noise or less to win; above 9 wakes the giant, even if a hero reached the treasure.",
-        "victory_text": "The treasure is yours. The round ended at 9 noise or less, and the giant sleeps on.",
-        "defeat_text": "The company fell or the round ended above 9 noise before the treasure was safely taken.",
+        "text": "Get a living hero to the treasure at G3. Movement, holding and Reflecting Aura are silent. Most other executed hero abilities add 2 noise, performances add 3, and noisy enemy abilities add 1. If heroes make no noise during a round, noise falls by 1 at its end, to a minimum of 0. A Goblin attempts to enter at G1 every fifth round; a blocked entry is skipped. Finish the whole round at 10 noise or less to win; above 10 wakes the giant, even if a hero reached the treasure.",
+        "victory_text": "The treasure is yours. The round ended at 10 noise or less, and the giant sleeps on.",
+        "defeat_text": "The company fell or the round ended above 10 noise before the treasure was safely taken.",
         "victory_event": "A hero retrieves the treasure at G3, and the round ends within the noise limit."
       },
       "failures": [

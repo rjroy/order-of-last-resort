@@ -113,7 +113,8 @@ func _commit(example: Dictionary) -> Dictionary:
 func _test_dose(example: Dictionary) -> void:
 	if example.is_empty():
 		return
-	example.state.orders.knight = "order_advance"
+	example.state = Rules.new().set_order(example.state, "knight", "order_advance")
+	_check(example.state.orders.knight == "order_advance", "Knight can use authored Advance")
 	var plan := await _commit(example)
 	var event := _event(plan, "alchemy_reaction")
 	if event.is_empty():
@@ -262,7 +263,10 @@ func _test_bomber_projection(example: Dictionary) -> void:
 func _test_queued_shield(example: Dictionary) -> void:
 	if example.is_empty():
 		return
-	example.state.orders.knight = "order_advance"
+	example.state = Rules.new().set_order(example.state, "knight", "order_knight_advance_move")
+	_check(example.state.orders.knight == "order_knight_advance_move", "Knight can retrieve on learned Advance")
+	example.state = Rules.new().set_order(example.state, "alchemist", "order_make_rounds")
+	_check(example.state.orders.alchemist == "order_make_rounds", "Mixologist uses learned Make Rounds")
 	# Ensure the Knight has to land one step nearer before pickup.
 	var rules := Rules.new()
 	for unit: Dictionary in example.state.units:

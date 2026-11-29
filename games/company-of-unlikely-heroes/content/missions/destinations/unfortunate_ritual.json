@@ -12,7 +12,7 @@
         "handler": "ritual",
         "circles": "circles",
         "required_turns": 2,
-        "text": "Occupy all three circles at C2, D3, and C4 at the end of two consecutive rounds. Any living character counts, including an enemy or summon. If any circle is empty at a round's end, progress resets. Two goblins start east; from round 3, two more attempt to enter every other round, alternating west and east. Blocked entries are skipped.",
+        "text": "Occupy all three circles at C2, D3, and C4 at the end of two consecutive rounds. Any living character counts, including an enemy or summon. If any circle is empty at a round's end, progress resets. Two Goblins start east. Two more attempt to enter in round 3 and every four rounds after that, alternating sides starting in the west. Blocked entries are skipped.",
         "victory_text": "The circles hold, and the unfortunate ritual ends.",
         "defeat_text": "The company could not hold the circles.",
         "victory_event": "All three circles have remained occupied for two consecutive rounds."

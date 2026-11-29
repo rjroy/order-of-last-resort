@@ -314,7 +314,7 @@ func _check_class_filter(context: String) -> void:
 		var hero := "" if metadata == null else str(metadata)
 		if not hero.is_empty():
 			heroes[hero] = true
-		if "bard" in label:
+		if hero == "bard":
 			bard_index = index
 		if "all" in label:
 			all_index = index

@@ -7,7 +7,7 @@
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
         "handler": "defeat_all",
-        "text": "Defeat every opponent. Each Slayer beside the Archer reduces damage to the Archer by 1. Push a guard away, defeat the guards, or circle around the dry field.",
+        "text": "Defeat every opponent. Each Slayer beside the Archer reduces damage to the Archer by 2. Push a guard away, defeat the guards, or circle around the dry field.",
         "victory_text": "The sale is over, and the road is clear.",
         "defeat_text": "The company falls.",
         "victory_event": "The last opponent falls."
@@ -35,7 +35,7 @@
       "max_hp": 5,
       "abilities": ["move", "shield_bash"],
       "behavior": "hold",
-      "traits": [{"kind": "adjacent_guard", "protects": "archer", "reduction": 1}],
+      "traits": [{"kind": "adjacent_guard", "protects": "archer", "reduction": 2}],
       "cast_key": "dragon_slayer",
       "cast_art_key": "enemy",
       "cast_variant": "spear",

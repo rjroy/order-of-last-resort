@@ -35,6 +35,7 @@ func _initialize() -> void:
 		_check_missions(defs)
 		_test_schedule_validation(defs)
 		_test_stock_hunt_caller_death(defs)
+		_test_stock_slayer_guards(defs)
 	_test_guard_formation()
 	_test_ford_closure()
 	_test_finite_entries()
@@ -249,6 +250,39 @@ func _test_guard_formation() -> void:
 		"Each adjacent guard independently reduces Archer damage; separation removes its protection")
 	_check(events.filter(func(event: Dictionary) -> bool: return event.get("type") == "adjacent_guard").size() == 2,
 		"Both adjacent guards report their protection")
+
+
+func _test_stock_slayer_guards(defs: Dictionary) -> void:
+	var state := Rules.open_mission(defs, "slayers_yard_sale", PARTY)
+	_check(not state.is_empty(), "Slayers' Yard Sale guard scenario opens")
+	if state.is_empty():
+		return
+	var guards: Array = state.units.filter(func(unit: Dictionary) -> bool:
+		return unit.get("character_id") == "sale_shield_slayer")
+	var archers: Array = state.units.filter(func(unit: Dictionary) -> bool:
+		return unit.get("character_id") == "archer")
+	_check(guards.size() == 2 and archers.size() == 1, "The opening has two Shield Slayers and an Archer")
+	if guards.size() != 2 or archers.size() != 1:
+		return
+	var archer: Dictionary = archers[0]
+	for guard in guards:
+		_check(Board.distance(guard.position, archer.position) == 1,
+			guard.id + " starts adjacent to the Archer")
+		var isolated := state.duplicate(true)
+		for other in guards:
+			if other.id != guard.id:
+				Board.entity(isolated, other.id).hp = 0
+		_check(FrontierCombat.reduce_damage(isolated, Board.entity(isolated, archer.id), 5, []) == 3,
+			guard.id + " prevents 2 damage on its own")
+	_check(FrontierCombat.reduce_damage(state, archer, 5, []) == 1,
+		"Both Shield Slayers together prevent 4 damage")
+	var separated := state.duplicate(true)
+	Board.entity(separated, guards[0].id).position = Vector2i(0, 0)
+	_check(FrontierCombat.reduce_damage(separated, Board.entity(separated, archer.id), 5, []) == 3,
+		"Separating a Shield Slayer removes its 2-point protection")
+	Board.entity(separated, guards[1].id).hp = 0
+	_check(FrontierCombat.reduce_damage(separated, Board.entity(separated, archer.id), 5, []) == 5,
+		"A separated and a defeated Shield Slayer leave the Archer unprotected")
 
 
 func _test_ford_closure() -> void:

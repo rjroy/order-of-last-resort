@@ -87,7 +87,7 @@ runtime assets are untouched.
 
 ## Inspection evidence
 
-Opened the atlas, each PNG, and the actual-size [review sheet][review]. The
+Opened the atlas, each PNG, and the actual-size session-local review sheet. The
 cut edges contain no neighboring quadrant art, and the baked watercolor
 falloff remains visible at both sizes. Recruit is the amber close-up with
 the fitting in a palm; Bonk is the close paired action with the recognizable
@@ -97,9 +97,9 @@ though its glass outlines are less distinct than at desktop size. The figure
 and target in Acid differ from the stock Mixologist plate, while the throwing
 pose intentionally echoes the borrowed move.
 
-The ignored evidence directory holds `ui-geometry.json`, the read-only
+The disposable ignored evidence directory originally held `ui-geometry.json`, the read-only
 `probe_geometry.gd`, offline `review.py`, the generation result, and the Krita
 pixel comparison. The sheet SHA-256 is
 `20d6fb98c2a32cd7498247a0eb2b175c38b8edc5d2f903a5936548ba591afab0`.
 
-[review]: ../../../../../.lore/local/company-of-unlikely-heroes/storybook-nonbattle/petitions-hobby-smith/review-sheet.png
+The old sheet is historical inspection evidence, not an input to the recipe.

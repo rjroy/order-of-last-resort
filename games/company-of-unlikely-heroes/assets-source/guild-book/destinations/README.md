@@ -8,7 +8,16 @@ The game ships sixteen distinct opaque 960 × 500, 8-bit sRGB PNGs under `assets
 
 The original batch used OpenCode’s built-in `experimental_image_generate` with `openai/gpt-image-2`. `manifest.json` records the generation jobs, scene briefs, visual references, source dimensions and checksums, crop coordinates, and exact texture checksums. The PNGs in `native/` are unchanged tool outputs. The `../study/connected-study.png` master is shared with the connected study rather than duplicated here. See the [study README](../study/README.md) for extraction and identity. References beginning with `assets/` or `assets-source/` in the manifest are game-root relative; native and study references are relative to this folder.
 
-The four story masters were generated using Codex native OpenAI `image_gen` with a ChatGPT subscription; the image model was not reported. The historical records in `story-provenance/` retain their original review-time statuses, references and paths, which are provenance rather than rebuild inputs. The replacement prompts are preserved alongside them. The manifest identifies the accepted native files and the exact approved crops: Eviction and Flight from the first review, Retirement and Mountain from the replacement review. The former Retirement and Mountain candidates were not installed. The accepted Flight texture SHA-256 is `e63dfd49fabacd440ddfd7b417ff5bcfc78824b009b252ab6d55cdbb2fbb33ea`.
+The four story masters were generated using Codex native OpenAI `image_gen` with a ChatGPT subscription; the image model was not reported. The historical records in `story-provenance/` retain their original review-time statuses and reference identities, which are provenance rather than rebuild inputs; some paths now point to verified tracked copies. The replacement prompts are preserved alongside them. The manifest identifies the accepted native files and the exact approved crops: Eviction and Flight from the first review, Retirement and Mountain from the replacement review. The former Retirement and Mountain candidates were not installed. The accepted Flight texture SHA-256 is `e63dfd49fabacd440ddfd7b417ff5bcfc78824b009b252ab6d55cdbb2fbb33ea`.
+
+Replacement prompt paths are relative to this directory. The Mountain reference
+is the tracked Eviction texture, identical by hash to its former local copy at
+`.lore/local/story-destination-art/unreasonable_eviction.png`.
+The Retirement reference is an earlier image, not the installed Retirement
+texture; its historical scratch path and hash are retained without claiming
+the images match. The original Eviction native also supplies Flight's dragon
+identity reference. Other old staging and proof paths describe review-time
+artifacts and need not be present for a rebuild.
 
 The paired masters use a horizontal split. The crop rectangles omit the panel seam and place the major forms in view at commission size (355 × 200) and practice size (250 × 100, centered cover). For `bridge_is_out`, the full native study’s destination quadrant is `750x497+10+10`; the gameplay crop `750x391+10+63` keeps the broken elevated bridge and part of the far-bank ruins. `company_rescue` instead uses the corrected low plank crossing and moored ferry. The abandoned top panel in `river-and-square.png` remains only as a correction input; its bridge read as a pier.
 

@@ -2644,10 +2644,14 @@ func _sync_inspection() -> void:
 	var marker: Dictionary = _objective_markers.get(cell, {})
 	var place := BridgeArt.coordinate(cell) if marker.is_empty() else \
 		"%s  ·  %s" % [BridgeArt.coordinate(cell), marker.label]
-	if _uses_builtin_catalog and _state.mission_id == "unreasonable_eviction":
-		var door := _find(_state.objective.subject)
-		if cell == door.get("position") and not Board.alive(door):
-			place += "  ·  Cave door — broken (0/%d HP)" % door.max_hp
+	if _uses_builtin_catalog and _state.mission_id == "unreasonable_eviction" \
+			and _state.objective.get("handler") == "protect_shelter":
+		var subject: Variant = _state.objective.get("subject")
+		if subject is String and not subject.is_empty():
+			var door := _find(subject)
+			if door.get("character_id") == "dragon_cave_door" and cell == door.get("position") \
+					and door.get("max_hp") is int and not Board.alive(door):
+				place += "  ·  Cave door — broken (0/%d HP)" % door.max_hp
 	var shield_note := _shield_tile_note(cell)
 	var target_note := ""
 	if _board_targets().any(func(target: Dictionary) -> bool: return cell in _targetable_cells(target)):

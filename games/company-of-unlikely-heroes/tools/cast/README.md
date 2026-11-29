@@ -227,6 +227,7 @@ The full build and `bake_subset.py` both build the stock sheet and the supplemen
 
 ```sh
 tools=games/company-of-unlikely-heroes/tools/cast
+mkdir -p "$PWD/.lore/local/cast-bake"
 stage="$(mktemp -d "$PWD/.lore/local/cast-bake/knight.XXXXXXXX")"
 python3 "$tools/bake_subset.py" "$stage" knight --threads 4
 python3 "$tools/verify_cast.py" --assets "$stage" \

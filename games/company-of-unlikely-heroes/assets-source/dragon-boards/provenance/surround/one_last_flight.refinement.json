@@ -19,7 +19,7 @@
     "paired_ground_pixels_unchanged": 491228
   },
   "ground": {
-    "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/one_last_flight.png",
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_last_flight_board.png",
     "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3"
   },
   "proof": {

@@ -4,7 +4,7 @@
 
 ## Pose, replay and edit
 
-Ronald accepted this model blockout after reviewing the [pose sheet](../../../../../../local/company-of-unlikely-heroes/healer-blockout/contact-sheet.png) and three-action preview on 2026-11-21. Accepted `.blend` SHA-256: `3a0b8427c788a26b511a6f6262c6debeb3fbcea78fa2c44fd867b32e5010aaa5`. This is model acceptance, not a Godot integration or board-rendering decision.
+Ronald accepted this model blockout on 2026-11-21 after reviewing its pose sheet and three-action preview. Those generated review images were ephemeral local evidence and are not retained here. Accepted `.blend` SHA-256: `3a0b8427c788a26b511a6f6262c6debeb3fbcea78fa2c44fd867b32e5010aaa5`. This is model acceptance, not a Godot integration or board-rendering decision.
 
 The file opens on the common ready pose, frame 1, with `Camera_Tactical_3Q` active. Select `Healer_Rig`, switch an editor to **Dope Sheet → Action Editor**, and choose one action from its dropdown. Reset to frame 1 and play. The actions are separately saved at 24 fps; no NLA strip or external file is required.
 

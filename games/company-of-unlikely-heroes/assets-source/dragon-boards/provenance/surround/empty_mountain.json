@@ -11,12 +11,12 @@
   "codex_final_report": "The single native image_gen attempt succeeded. The output is staged at [exec-9e24cd71-6051-445a-a00b-2dce3ea90843.png](/home/rjroy/.codex/generated_images/01a225f8-ed89-7260-b7d3-8d0fc5586f50/exec-9e24cd71-6051-445a-a00b-2dce3ea90843.png). The image model was not exposed.",
   "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/empty_mountain.jsonl",
   "prompt": {
-    "path": ".lore/local/dragon-board-surrounds/review.bZhe5J/provenance/empty_mountain.prompt.txt",
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/empty_mountain.prompt.txt",
     "sha256": "699f0cc6e80f936d19c66584903bfc4696244ea9a76dfa93d6984a1b0775106b"
   },
   "references": [
     {
-      "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/empty_mountain.png",
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
       "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4",
       "role": "Exact adjoining terrain and lighting"
     },
@@ -29,7 +29,7 @@
   ],
   "native": {
     "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7260-b7d3-8d0fc5586f50/exec-9e24cd71-6051-445a-a00b-2dce3ea90843.png",
-    "byte_identical_copy": ".lore/local/dragon-board-surrounds/review.bZhe5J/native/empty_mountain.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/empty_mountain.png",
     "format": "PNG",
     "width": 1567,
     "height": 1004,
@@ -59,7 +59,7 @@
     "paired_ground_pixels_unchanged": 491228
   },
   "ground": {
-    "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/empty_mountain.png",
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
     "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4"
   },
   "proof": {

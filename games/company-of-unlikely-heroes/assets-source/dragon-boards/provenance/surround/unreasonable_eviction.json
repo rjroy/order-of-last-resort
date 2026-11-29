@@ -11,12 +11,12 @@
   "codex_final_report": "Completed exactly one native image generation attempt. The opaque surround painting is staged at:\n\n`/home/rjroy/.codex/generated_images/01a225f8-ed89-7463-a7c9-0d23f4ad1991/exec-af79cf98-b815-41dd-9955-c96912a19bad.png`\n\nThe native output did not expose the image model. No other files were changed.",
   "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/unreasonable_eviction.jsonl",
   "prompt": {
-    "path": ".lore/local/dragon-board-surrounds/review.bZhe5J/provenance/unreasonable_eviction.prompt.txt",
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/unreasonable_eviction.prompt.txt",
     "sha256": "cdeea0596fd16804e0c0fbffb993d7b7f427598eb9a9c7be4aa3ba5bb9cebfda"
   },
   "references": [
     {
-      "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/unreasonable_eviction.png",
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_eviction_board.png",
       "sha256": "2b50b5d51f830a5ec4e57d750662c682bc3d1a9dd726bc7e4310c59045eec40d",
       "role": "Exact adjoining terrain and lighting"
     },
@@ -29,7 +29,7 @@
   ],
   "native": {
     "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7463-a7c9-0d23f4ad1991/exec-af79cf98-b815-41dd-9955-c96912a19bad.png",
-    "byte_identical_copy": ".lore/local/dragon-board-surrounds/review.bZhe5J/native/unreasonable_eviction.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/unreasonable_eviction.png",
     "format": "PNG",
     "width": 1566,
     "height": 1005,
@@ -59,7 +59,7 @@
     "paired_ground_pixels_unchanged": 491228
   },
   "ground": {
-    "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/unreasonable_eviction.png",
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_eviction_board.png",
     "sha256": "2b50b5d51f830a5ec4e57d750662c682bc3d1a9dd726bc7e4310c59045eec40d"
   },
   "proof": {

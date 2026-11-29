@@ -11,12 +11,12 @@
   "codex_final_report": "Completed one native image_gen attempt. The opaque surround painting is staged at `/home/rjroy/.codex/generated_images/01a225f8-ed89-7c21-8aa9-3ab428aceb92/exec-64cc0c3a-dc2a-4992-b6dd-75dfe28945fe.png`.\n\nThe image model was not exposed.",
   "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/one_last_flight.jsonl",
   "prompt": {
-    "path": ".lore/local/dragon-board-surrounds/review.bZhe5J/provenance/one_last_flight.prompt.txt",
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/one_last_flight.prompt.txt",
     "sha256": "9f4348751639d4e54da338b2bcfd5c1d11ac86f00ed1578a94ccb5e60235f48d"
   },
   "references": [
     {
-      "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/one_last_flight.png",
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_last_flight_board.png",
       "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3",
       "role": "Exact adjoining terrain and lighting"
     },
@@ -29,7 +29,7 @@
   ],
   "native": {
     "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7c21-8aa9-3ab428aceb92/exec-64cc0c3a-dc2a-4992-b6dd-75dfe28945fe.png",
-    "byte_identical_copy": ".lore/local/dragon-board-surrounds/review.bZhe5J/native/one_last_flight.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/one_last_flight.png",
     "format": "PNG",
     "width": 1564,
     "height": 1006,
@@ -59,7 +59,7 @@
     "paired_ground_pixels_unchanged": 491228
   },
   "ground": {
-    "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/one_last_flight.png",
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_last_flight_board.png",
     "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3"
   },
   "proof": {

@@ -21,19 +21,22 @@ const TAB_BLOCKED := Color("#e9b69c")
 
 static func build(state: Dictionary, forecast: Dictionary) -> Dictionary:
 	var mission: String = state.mission_id
-	if not ENTRY_ART.has(mission):
+	var objective: Variant = state.get("objective")
+	if not ENTRY_ART.has(mission) or not objective is Dictionary:
 		return {}
-	var art: Array = ENTRY_ART[mission]
 	var view := {"props": [], "entries": [], "badges": [], "suppressed_markers": [],
 		"door": {}, "channels": {}}
-	for cell: Vector2i in art[2]:
-		var entry := _textured({"kind": art[0], "cell": cell}, art[1])
-		if not entry.is_empty():
-			view.entries.append(entry)
-	var objective: Dictionary = state.objective
+	# A battle can retain its chapter ID while replacing its objective.
+	var handler: Variant = objective.get("handler")
 	match mission:
 		"unreasonable_eviction":
+			if handler != "protect_shelter" or not objective.get("subject") is String \
+					or not objective.get("turns") is int:
+				return {}
 			var door := Board.entity(state, objective.subject)
+			if door.get("character_id") != "dragon_cave_door" or not door.get("position") is Vector2i \
+					or not door.get("hp") is int or not door.get("max_hp") is int:
+				return {}
 			view.door = door_at_hp({"kind": "door", "id": door.id, "cells": [door.position],
 				"cell": door.position, "max_hp": door.max_hp, "label": Board.display_name(state, door),
 				"tactical_statuses": door.get("statuses", {}),
@@ -41,6 +44,9 @@ static func build(state: Dictionary, forecast: Dictionary) -> Dictionary:
 			if not view.door.is_empty():
 				view.props.append(view.door)
 		"modest_retirement":
+			if handler != "dragon_escort" or not objective.get("destination") is Vector2i \
+					or not _cell_list(objective.get("channels"), 2):
+				return {}
 			for cell: Vector2i in objective.channels:
 				# An occupied pending channel is still the intact, walkable cover.
 				var intact := Board.passable(state, cell)
@@ -51,13 +57,26 @@ static func build(state: Dictionary, forecast: Dictionary) -> Dictionary:
 			var roost: Vector2i = objective.destination
 			_prop(view, "roost", [roost + Vector2i.LEFT, roost], "intact", "dragon_roost", roost)
 		"empty_mountain":
+			if handler != "warning_bell" or not objective.get("treasure") is Vector2i:
+				return {}
 			_prop(view, "bell", [objective.treasure], "intact", "warning_bell", objective.treasure)
 		"one_last_flight":
+			if handler != "ritual" or not _cell_list(objective.get("circles"), 3):
+				return {}
 			for cell: Vector2i in objective.circles:
 				var status := "pressed" if Board.living_character_at(state, cell) else "vacant"
 				_prop(view, "vent_plate", [cell], status, "vent_plate_" + status, cell)
+	var art: Array = ENTRY_ART[mission]
+	for cell: Vector2i in art[2]:
+		var entry := _textured({"kind": art[0], "cell": cell}, art[1])
+		if not entry.is_empty():
+			view.entries.append(entry)
 	_add_wave(view, state, forecast)
 	return view
+
+
+static func _cell_list(cells: Variant, count: int) -> bool:
+	return cells is Array and cells.size() == count and cells.all(func(cell): return cell is Vector2i)
 
 
 static func door_at_hp(row: Dictionary, hp: int) -> Dictionary:

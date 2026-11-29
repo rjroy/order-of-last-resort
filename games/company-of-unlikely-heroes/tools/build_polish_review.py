@@ -163,8 +163,8 @@ def render(before: Path, after: Path, concepts: Path, output: Path, demo: bool) 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--before", type=Path, default=LOCAL / "release-polish/before")
-    parser.add_argument("--after", type=Path, default=LOCAL / "release-polish/after")
+    parser.add_argument("--before", type=Path, required=True)
+    parser.add_argument("--after", type=Path, required=True)
     parser.add_argument("--concepts", type=Path, default=CONCEPTS)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--technical-demo", action="store_true",

@@ -23,7 +23,7 @@
       "sha256": "b8c92d87681676512da9fc657212baf5364b5a0b752f1a2d175862db5396ea70"
     },
     {
-      "path_from_repository_root_unless_absolute": "/home/rjroy/.codex/generated_images/01a225a3-f2c4-7c21-8da2-f2049568630c/exec-70041fd1-934c-4907-be58-d08e269d3743.png",
+      "path_from_repository_root_unless_absolute": "games/company-of-unlikely-heroes/assets-source/guild-book/destinations/native/unreasonable_eviction.png",
       "role": "Elder dragon identity only",
       "sha256": "bd9175508f806cd5013b1dc1414bd9cda607524c1cb396afab3c9ee0676354f4"
     },

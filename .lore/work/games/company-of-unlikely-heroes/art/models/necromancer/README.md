@@ -1,6 +1,6 @@
 # Necromancer: Keeper of the Bell
 
-`necromancer-blockout.blend` is the accepted editable Necromancer hero for *Barnaby’s Order of Last Resort*. Ronald approved [Keeper of the Bell](../../concepts/necromancer/keeper-of-the-bell.png) and accepted the model after reviewing its [pose sheet](../../../../../../local/company-of-unlikely-heroes/necromancer-blockout/contact-sheet.png) and [silent action comparison](../../../../../../local/company-of-unlikely-heroes/necromancer-blockout/action-comparison.mp4). Accepted `.blend` SHA-256: `a6d8c25de84a45c1cdbc9ef9c8284f0e7bb4448e9be85a1e0be7edb664f309a8`. The skeleton and zombie are separate models; Godot integration is deferred.
+`necromancer-blockout.blend` is the accepted editable Necromancer hero for *Barnaby’s Order of Last Resort*. Ronald approved [Keeper of the Bell](../../concepts/necromancer/keeper-of-the-bell.png) and accepted the model after reviewing its pose sheet and silent action comparison. Those generated review images were ephemeral local evidence and are not retained here. Accepted `.blend` SHA-256: `a6d8c25de84a45c1cdbc9ef9c8284f0e7bb4448e9be85a1e0be7edb664f309a8`. The skeleton and zombie are separate models; Godot integration is deferred.
 
 Summon Skeleton sends the bell away from his chest in a high wrist ring, then holds the other hand open. Raise Dead reverses that emphasis: the bell stays close while he settles onto one knee and offers a hand low to a fallen opponent. The previews use no glow, sound, target marks, or summons.
 
@@ -35,9 +35,7 @@ bash "$model/make_review_previews.sh" "$out"
 
 The review script never saves the model; use `--check-only` for verification without rendering. The sheet can be made without the second Blender command if no motion directory exists. ImageMagick, Fontconfig with Noto fonts, and FFmpeg with `libx264` assemble the review files; they are not model dependencies.
 
-- [Pose sheet with true-size 65 × 54 samples](../../../../../../local/company-of-unlikely-heroes/necromancer-blockout/contact-sheet.png)
-- [Silent side-by-side action comparison](../../../../../../local/company-of-unlikely-heroes/necromancer-blockout/action-comparison.mp4)
-- [Portrait](../../../../../../local/company-of-unlikely-heroes/necromancer-blockout/renders/portrait.png) and [side view of the kneel](../../../../../../local/company-of-unlikely-heroes/necromancer-blockout/renders/kneel-side.png)
+The pose sheet, action comparison, and diagnostic renders were generated from this accepted master for review; those captures are not retained.
 
 ## Verification and limits
 

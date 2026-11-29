@@ -9,6 +9,12 @@ review status in those records describe the generation session; they are
 not dependencies. Approval covered these concepts and their integration,
 not a claim about their legibility in the running game.
 
+In `provenance/candidates.json`, board references are repository-root-relative
+copies matching the recorded hashes. The absolute capture paths and generator
+output paths are historical session evidence, not source paths. Each retained
+`native/<candidate-name>.png` matches its candidate record's SHA-256; the
+old `candidates/` paths refer to the review package, not this directory.
+
 The 13 packaged PNGs in [`assets/dragon-tactical/`](../../assets/dragon-tactical/)
 are straight-alpha cutouts of those sources. The [registration manifest](art_manifest.json)
 records their placements, dimensions, and checksums. Each PNG fills a single

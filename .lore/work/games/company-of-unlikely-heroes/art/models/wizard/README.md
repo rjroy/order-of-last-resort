@@ -1,6 +1,6 @@
 # Wizard: Blast and Pull recoil
 
-`wizard-blockout.blend` is the accepted editable Blender 5.2.2 LTS Wizard model for *Barnaby’s Order of Last Resort*. Ronald approved the [concept](../../concepts/wizard/wizard-blast-and-recoil.png) and then accepted the model shown in the [rendered pose sheet](../../../../../../local/company-of-unlikely-heroes/wizard-blockout/contact-sheet.png) and [motion preview](../../../../../../local/company-of-unlikely-heroes/wizard-blockout/blast-and-pull.webp) on 2026-11-21. Accepted `.blend` SHA-256: `5776143ed740e3cb924535ab267bad1e49a41753651c89223d812e36a65eaf24`. Blast plants and releases; Pull draws inward before the Wizard slips and lands seated. This is roster model acceptance, not Godot integration.
+`wizard-blockout.blend` is the accepted editable Blender 5.2.2 LTS Wizard model for *Barnaby’s Order of Last Resort*. Ronald approved the [concept](../../concepts/wizard/wizard-blast-and-recoil.png) and then accepted the model after reviewing its rendered pose sheet and motion preview on 2026-11-21. Those generated review images were ephemeral local evidence and are not retained here. Accepted `.blend` SHA-256: `5776143ed740e3cb924535ab267bad1e49a41753651c89223d812e36a65eaf24`. Blast plants and releases; Pull draws inward before the Wizard slips and lands seated. This is roster model acceptance, not Godot integration.
 
 ## Play or edit
 
@@ -29,8 +29,7 @@ bash "$model/make_review_previews.sh" "$out"
 
 Use `--check-only` after Blender’s `--` for the read-only checks alone. The pose sheet uses the [Knight](../knight/README.md) and [Healer](../healer/README.md) conventions: metres, −Y forward, +Z up, wearer’s right at −X, and the same 2.47 m orthographic camera scale and angle for every acting frame. The frame is recentered for the Wizard’s motion; Neutral T uses a separate front camera. ImageMagick, Fontconfig and FFmpeg compose the review files and are not model dependencies.
 
-- [Pose sheet](../../../../../../local/company-of-unlikely-heroes/wizard-blockout/contact-sheet.png)
-- [Blast and Pull side-by-side motion](../../../../../../local/company-of-unlikely-heroes/wizard-blockout/blast-and-pull.webp)
+The pose sheet and Blast/Pull motion comparison were generated from this accepted master for the original review; their captures are not retained.
 
 Candidate SHA-256: `5776143ed740e3cb924535ab267bad1e49a41753651c89223d812e36a65eaf24`. Neutral bounds including hat and ledger: 1.999 × 0.557 × 2.122 m. The reopened file has 52 bones and 211 editable mesh/curve objects. Sampling all 92 playback frames verified the shared ready pose, Blast’s return, foot plants (less than 0.001 mm anchor drift), inward tug before the slip, and the lowered seat at frame 24. The lowest sampled pelvis geometry at landing was 6 mm above the review ground (rounded). These checks are not a cloth or whole-body collision simulation.
 

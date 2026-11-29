@@ -48,6 +48,7 @@ func _run() -> void:
 			"one_last_flight":
 				_flight(view)
 		await _schedule(mission)
+	await _incompatible_eviction_inspection()
 	await _launch("wrong_side_of_the_door")
 	var stock := _snapshot()
 	_check(stock.get("props", []).is_empty() and stock.get("entries", []).is_empty()
@@ -213,6 +214,31 @@ func _blocked_projection() -> void:
 	_check(other.size() == 1 and other[0].get("blocked") == false,
 		"An unblocked scheduled entry is not marked blocked")
 	_check(scene.battle_snapshot() == before, "Forecast and badge selection do not commit the round")
+
+
+func _incompatible_eviction_inspection() -> void:
+	await _launch("unreasonable_eviction")
+	if board == null:
+		return
+	# Match the story journey's controlled victory fixture without changing the authored mission.
+	var state: Dictionary = scene.battle_snapshot().duplicate(true)
+	state.units = state.units.filter(func(unit): return unit.get("id") in state.party)
+	state.objective = {"handler": "defeat_all", "team": "__fixture_no_such_team__"}
+	scene.set("_state", state)
+	scene.set("_planned_state", state.duplicate(true))
+	scene.call("_sync_actors")
+	var view := _refresh()
+	_check(view.get("props", []).is_empty() and view.get("entries", []).is_empty()
+		and view.get("badges", []).is_empty() and view.get("suppressed_markers", []).is_empty(),
+		"Eviction with an incompatible objective has no story tactical overlay")
+	scene.set("_storybook_inspection", "stale inspection")
+	board.tooltip_text = "stale inspection"
+	var cell: Vector2i = Board.entity(state, "knight").position
+	board.cell_hovered.emit(cell)
+	var inspection: String = scene.get("_storybook_inspection")
+	_check("C2" in inspection and "HP" in inspection and inspection == board.tooltip_text
+		and "cave door" not in inspection.to_lower(),
+		"Hovering the Knight on C2 gives normal inspection without cave-door text for defeat-all")
 
 
 func _badges(view: Dictionary, cells: Array, round_number: int) -> void:

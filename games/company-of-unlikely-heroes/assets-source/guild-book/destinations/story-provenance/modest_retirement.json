@@ -15,11 +15,12 @@
   "codex_event_log": "/tmp/opencode/olr-dragon-story-paintings.l1Sy6D/modest_retirement.jsonl",
   "codex_stderr_log": "/tmp/opencode/olr-dragon-story-paintings.l1Sy6D/modest_retirement.stderr",
   "prompt": {
-    "relative_path": "provenance/modest_retirement.prompt.txt",
+    "relative_path": "story-provenance/modest_retirement.prompt.txt",
     "sha256": "e381b6d35ed2bc9618d99b604497f3ecdcb7c24f58601fa05b80965131d4af6b"
   },
   "reference": {
-    "project_relative_path": ".lore/local/story-destination-art/modest_retirement.png",
+    "historical_project_relative_path": ".lore/local/story-destination-art/modest_retirement.png",
+    "availability": "Historical reference; no byte-identical tracked copy identified. The installed Retirement painting is a different image.",
     "role": "Approved Commission painting for material, style and identity only",
     "sha256": "f8673e49891fdc757bda78f28d0d9197cafc8b92d1a11d52aec18d178fb2f749"
   },

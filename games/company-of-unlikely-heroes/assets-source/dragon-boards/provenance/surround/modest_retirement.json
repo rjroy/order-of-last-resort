@@ -11,12 +11,12 @@
   "codex_final_report": "One native image generation attempt completed. The output is in staging at `/home/rjroy/.codex/generated_images/01a225f8-ed89-7252-8967-f8da2a1abc62/exec-7b4a252a-aec4-402d-b4b8-30af4a963176.png`. The image model was not exposed. No project files were changed.",
   "codex_event_log": "/tmp/opencode/olr-dragon-surrounds.djAAS1/modest_retirement.jsonl",
   "prompt": {
-    "path": ".lore/local/dragon-board-surrounds/review.bZhe5J/provenance/modest_retirement.prompt.txt",
+    "path": "games/company-of-unlikely-heroes/assets-source/dragon-boards/provenance/surround/modest_retirement.prompt.txt",
     "sha256": "565020bcdec227120e0ebbc37283044e041eb4a96acffa9db113e269e1b8384b"
   },
   "references": [
     {
-      "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/modest_retirement.png",
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_retirement_board.png",
       "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4",
       "role": "Exact adjoining terrain and lighting"
     },
@@ -29,7 +29,7 @@
   ],
   "native": {
     "reported_path": "/home/rjroy/.codex/generated_images/01a225f8-ed89-7252-8967-f8da2a1abc62/exec-7b4a252a-aec4-402d-b4b8-30af4a963176.png",
-    "byte_identical_copy": ".lore/local/dragon-board-surrounds/review.bZhe5J/native/modest_retirement.png",
+    "byte_identical_copy": "games/company-of-unlikely-heroes/assets-source/dragon-boards/native/modest_retirement.png",
     "format": "PNG",
     "width": 1551,
     "height": 1014,
@@ -59,7 +59,7 @@
     "paired_ground_pixels_unchanged": 491228
   },
   "ground": {
-    "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/modest_retirement.png",
+    "path": "games/company-of-unlikely-heroes/assets/boards/dragon_retirement_board.png",
     "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4"
   },
   "proof": {

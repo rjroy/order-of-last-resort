@@ -1158,6 +1158,8 @@ func _destination_plate(mission_id: String) -> Texture2D:
 func _report_plate(immediate_id: String) -> Texture2D:
 	if not _uses_builtin_catalog:
 		return null
+	if Commissions.is_story_reward_road(_definitions, immediate_id):
+		return GuildBookArt.story_reward_report(immediate_id)
 	var image: Texture2D = GuildBookArt.report(immediate_id)
 	if image != null:
 		return image

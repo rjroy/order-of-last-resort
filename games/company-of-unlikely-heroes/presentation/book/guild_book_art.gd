@@ -2,6 +2,11 @@ extends RefCounted
 ## Packaged guild-book art, keyed by explicitly disclosed presentation IDs.
 
 const ROOT := "res://assets/guild-book"
+const REWARD_REPORT_ROOT := "res://assets/story-arc-reward-scout-reports"
+const REWARD_REPORT_IDS := [
+	"slayers_yard_sale", "ditch_right_of_way", "knock_before_opening",
+	"scree_run", "make_an_example",
+]
 const CLASS_LABELS := {
 	"bard": "Bad Bard",
 	"wizard": "Enthusiastic Caster",
@@ -30,6 +35,13 @@ static func report(mission_id: String) -> Texture2D:
 	return _open("reports", mission_id)
 
 
+## The caller must verify the exact mission is an authored story reward road.
+static func story_reward_report(mission_id: String) -> Texture2D:
+	if mission_id not in REWARD_REPORT_IDS:
+		return null
+	return _open_path(REWARD_REPORT_ROOT.path_join(mission_id + ".png"))
+
+
 static func upgrade(upgrade_id: String) -> Texture2D:
 	return _open("upgrades", upgrade_id)
 
@@ -48,6 +60,10 @@ static func _open(directory: String, id: String) -> Texture2D:
 	if not id.is_valid_identifier():
 		return null
 	var path := ROOT.path_join(directory).path_join(id + ".png")
+	return _open_path(path)
+
+
+static func _open_path(path: String) -> Texture2D:
 	if _textures.has(path):
 		return _textures[path]
 	var texture: Texture2D

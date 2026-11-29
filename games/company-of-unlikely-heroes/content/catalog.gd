@@ -660,7 +660,8 @@ class Validator:
 				_error(param_path + "prefer_wounded_civilians", "requires automatic heal targeting")
 		match handler:
 			"move":
-				pass
+				if params.has("steps"):
+					_integer(params.steps, param_path + "steps", 1)
 			"quick_release":
 				if not targeting.has("range"):
 					_error(path + ".targeting.range", "Quick Release requires an adjacent cell")
@@ -1267,6 +1268,12 @@ class Validator:
 			_integer(waves.get("interval"), path + ".reinforcements.interval", 2)
 			if waves.has("start_round"):
 				_integer(waves.start_round, path + ".reinforcements.start_round", 2)
+			if waves.has("end_round"):
+				_integer(waves.end_round, path + ".reinforcements.end_round", 2)
+				var effective_start: Variant = waves.get("start_round", waves.get("interval"))
+				if _is_integer(waves.end_round, 2) and _is_integer(effective_start, 2) \
+						and int(waves.end_round) < int(effective_start):
+					_error(path + ".reinforcements.end_round", "must not precede start_round")
 			var templates := _id_list(waves.get("placements"), path + ".reinforcements.placements")
 			if templates.is_empty():
 				_error(path + ".reinforcements.placements", "expected at least one character placement")
@@ -1419,6 +1426,8 @@ class Validator:
 				_check_pen_capacity(objective, board, path + ".pen")
 			"survive":
 				_check_survival_reserves(objective, encounter, path)
+			"dragon_escort":
+				_check_dragon_escort(objective, board, subject, encounter, path)
 			"sabotaged_bridge":
 				var character: Variant = subject.get("character")
 				if character is not String or not _defs.characters.has(character) \
@@ -1436,6 +1445,63 @@ class Validator:
 							_error(path + ".subjects", "expected enemy character placements")
 				if _ref("void", "tiles", path) and not _blocked("void"):
 					_error(path, "collapse tile 'void' must be impassable")
+
+	func _check_dragon_escort(objective: Dictionary, board: Dictionary, subject: Dictionary,
+			encounter: Dictionary, path: String) -> void:
+		if _ref("void", "tiles", path) and not _blocked("void"):
+			_error(path, "open-channel tile 'void' must be impassable")
+		var route_id: Variant = objective.get("route")
+		var channels_id: Variant = objective.get("channels")
+		var destination_id: Variant = objective.get("destination")
+		var zones := _record(board, "zones")
+		var route: Variant = zones.get(route_id) if route_id is String else null
+		var channels: Variant = zones.get(channels_id) if channels_id is String else null
+		var destination: Variant = _record(board, "locations").get(destination_id) \
+			if destination_id is String else null
+		if route is not Array or route.is_empty():
+			return
+		var trigger: Variant = objective.get("trigger")
+		if _is_integer(trigger, 1) and int(trigger) >= route.size():
+			_error(path + ".trigger", "must identify a waypoint on the route")
+		var start: Variant = subject.get("at")
+		if _is_coordinate(start) and _is_coordinate(route[0]) \
+				and Objectives.position(start) != Objectives.position(route[0]):
+			_error(path + ".route", "must start at the subject's placement")
+		if _is_coordinate(destination) and _is_coordinate(route[-1]) \
+				and Objectives.position(destination) != Objectives.position(route[-1]):
+			_error(path + ".route", "must end at the destination")
+		var cells := {}
+		var previous: Variant = null
+		for raw in route:
+			if not _is_coordinate(raw):
+				previous = null
+				continue
+			var cell := Objectives.position(raw)
+			cells[cell] = true
+			if previous is Vector2i and absi(cell.x - previous.x) + absi(cell.y - previous.y) != 1:
+				_error(path + ".route", "waypoints must be orthogonally adjacent")
+			previous = cell
+		if channels is Array:
+			for raw in channels:
+				if _is_coordinate(raw) and cells.has(Objectives.position(raw)):
+					_error(path + ".channels", "must not overlap the route")
+		var placements: Variant = encounter.get("placements")
+		if placements is not Array:
+			return
+		for placement in placements:
+			if placement is not Dictionary or not placement.get("object") is String \
+					or not _is_coordinate(placement.get("at")):
+				continue
+			var object := _record(_record(_defs, "objects"), placement.object)
+			var capabilities: Variant = object.get("capabilities")
+			var hp: Variant = placement.get("hp", object.get("max_hp"))
+			if capabilities is not Array or not _is_integer(hp, 0) or int(hp) == 0:
+				continue
+			if "damageable" in capabilities \
+					or "pushable" in capabilities or "pullable" in capabilities:
+				continue
+			if cells.has(Objectives.position(placement.at)):
+				_error(path + ".route", "contains an immovable, indestructible object")
 
 	func _check_pressure_gate_cells(objective: Dictionary, board: Dictionary, path: String) -> void:
 		var locations := _record(board, "locations")

@@ -12,8 +12,11 @@ const FIELDS := {
 	"sabotaged_bridge": {"exit": "location", "subject": "subject", "subjects": "subjects", "cells": "zone",
 		"entry": "location", "interval": "positive_integer"},
 	"treasure_noise": {"treasure": "location", "threshold": "nonnegative_integer"},
+	"warning_bell": {"treasure": "location", "threshold": "nonnegative_integer"},
 	"ritual": {"circles": "zone", "required_turns": "positive_integer"},
 	"wagon": {"subject": "subject", "destination": "location"},
+	"protect_shelter": {"subject": "subject", "turns": "positive_integer"},
+	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 
 
@@ -53,10 +56,14 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 		"sabotaged_bridge":
 			result["hits"] = {}
 			result["next_attacker"] = 1
-		"treasure_noise":
+		"treasure_noise", "warning_bell":
 			result["noise"] = 0
 		"ritual":
 			result["held_turns"] = 0
+		"dragon_escort":
+			result["route_index"] = 0
+			result["pending_channels"] = []
+			result["channels_triggered"] = false
 	return result
 
 

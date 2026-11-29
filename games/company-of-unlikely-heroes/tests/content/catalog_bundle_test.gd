@@ -95,8 +95,16 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	]
 	for mission in retained_missions:
 		_check(defs.missions.has(mission), "retained mission is assembled: " + mission)
+	# These prototypes are standalone until story progression is implemented.
+	var standalone_prototypes := [
+		"unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight",
+	]
+	for mission in standalone_prototypes:
+		_check(defs.missions.has(mission), "standalone prototype is assembled: " + mission)
+		_check(not defs.mission_reports.has(mission), "standalone prototype has no commission report: " + mission)
 	for mission in defs.missions:
-		_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
+		if mission not in standalone_prototypes:
+			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true

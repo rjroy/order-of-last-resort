@@ -38,7 +38,7 @@ use the current paths below.
 | `presentation/help/` | In-game help and instruction presentation. |
 | `presentation/settings/` | User-facing options and settings presentation. |
 | `content/heroes/` | Hero and character definitions, including their kits and orders. |
-| `content/missions/` | Road and destination mission families, with documented recipe path exceptions. |
+| `content/missions/` | Road and destination mission families; story destinations use `story/<story_stub>/<mission_stub>.json`. Documented recipe path exceptions remain in place. |
 | `content/shared/` | Shared profiles, statuses, abilities, enemies and encounter content. |
 | `content/guild/` | Guild progression and training catalog data. |
 | `content/expedition/` | Commission and expedition reward catalog data. |

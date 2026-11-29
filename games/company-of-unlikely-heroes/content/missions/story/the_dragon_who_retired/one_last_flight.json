@@ -1,0 +1,41 @@
+{
+  "missions": {
+    "one_last_flight": {
+      "title": "One Last Flight",
+      "encounter": "dragon_last_flight",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "ritual", "circles": "plates", "required_turns": 2,
+        "text": "Hold the vent plates at C2, D3 and C4 for two consecutive rounds to open a landing window. Any living character, including an enemy or summon, supplies weight. A vacant plate resets the streak. Two creatures begin east; two more attempt to enter every other round from round 3, alternating between A1/A5 and G1/G5. Blocked entries are skipped. The company must survive.",
+        "victory_text": "The dragon dives and clears the vents. The mountain breathes again, and he returns to his valley.",
+        "defeat_text": "The landing window closed before the vents could be cleared.",
+        "victory_event": "The vent plates hold. The dragon descends to clear the mountain."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}],
+      "tier": 6
+    }
+  },
+  "encounters": {
+    "dragon_last_flight": {
+      "board": "dragon_last_flight_board",
+      "party_slots": [[0, 1], [0, 2], [0, 3]],
+      "placements": [
+        {"id": "flight_north", "character": "goblin", "at": [5, 1]},
+        {"id": "flight_south", "character": "goblin", "at": [5, 3]}
+      ],
+      "reinforcements": {
+        "interval": 2, "start_round": 3, "placements": ["flight_north", "flight_south"],
+        "entry_cycle": [
+          {"flight_north": [0, 0], "flight_south": [0, 4]},
+          {"flight_north": [6, 0], "flight_south": [6, 4]}
+        ]
+      }
+    }
+  },
+  "boards": {
+    "dragon_last_flight_board": {
+      "width": 7, "height": 5, "default_tile": "stone", "tiles": [], "locations": {},
+      "zones": {"plates": [[2, 1], [3, 2], [2, 3]]}
+    }
+  }
+}

@@ -240,9 +240,9 @@ static func _legal_choices(state: Dictionary, actor: Dictionary, ability: Dictio
 					or Movement.voluntary_blocked(state, actor)):
 				return result
 			if ability.handler == "move" and int(targeting.get("range", 1)) > 0:
-				var extra := Frontier.ally_death_bonus(state, actor, "movement")
-				if extra > 0:
-					return _move_routes(state, actor, 1 + extra)
+				var steps := move_steps(state, actor, ability)
+				if steps > 1:
+					return _move_routes(state, actor, steps)
 			for direction in Board.DIRECTIONS:
 				var position: Vector2i = actor.position + direction
 				if _in_reach(actor, position, targeting) and Board.can_enter(state, position):
@@ -276,21 +276,30 @@ static func _legal_choices(state: Dictionary, actor: Dictionary, ability: Dictio
 
 # Each destination has a deterministic shortest route; execution walks all
 # intermediate cells instead of jumping over obstacles or occupants.
+static func move_steps(state: Dictionary, actor: Dictionary, ability: Dictionary) -> int:
+	return int(ability.get("params", {}).get("steps", 1)) + Frontier.ally_death_bonus(state, actor, "movement")
+
+
 static func _move_routes(state: Dictionary, actor: Dictionary, steps: int) -> Array:
 	var origin: Vector2i = actor.position
 	var queue: Array[Vector2i] = [origin]
 	var routes := {origin: []}
 	var choices: Array = []
 	var index := 0
+	var projected := state.duplicate()
+	var walker := actor.duplicate()
+	projected.units = state.units.duplicate()
+	projected.units[state.units.find(actor)] = walker
 	while index < queue.size():
 		var position := queue[index]
 		var prefix: Array = routes[position]
 		index += 1
 		if prefix.size() >= steps:
 			continue
+		walker.position = position
 		for direction in Board.DIRECTIONS:
 			var next: Vector2i = position + direction
-			if routes.has(next) or not Board.can_enter(state, next):
+			if routes.has(next) or not Board.can_enter(projected, next):
 				continue
 			var route := prefix + [next]
 			routes[next] = route
@@ -848,6 +857,8 @@ static func _move(state: Dictionary, actor: Dictionary, action: Dictionary, rout
 	if Movement.blocks_voluntary(state, actor, events):
 		return
 	for position: Vector2i in route:
+		if not Board.can_enter(state, position):
+			break
 		_move_step(state, actor, action, position, events)
 	if action.has("retreat_second"):
 		var second: Vector2i = action.retreat_second

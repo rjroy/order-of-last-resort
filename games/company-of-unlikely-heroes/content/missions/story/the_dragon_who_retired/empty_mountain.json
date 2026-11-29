@@ -1,0 +1,34 @@
+{
+  "missions": {
+    "empty_mountain": {
+      "title": "The Empty Mountain",
+      "encounter": "dragon_empty_mountain",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "warning_bell",
+        "treasure": "bell",
+        "threshold": 2,
+        "text": "Carry the warning to the bell at F3. A living hero must finish the round there with rumble at 2 or less. Hero abilities add 2 rumble, performances 3; movement, Hold and Reflecting Aura are silent. A round without a noisy hero ability reduces rumble by 1, even if enemies attack. A creature attempts to emerge at G1 every third round from round 3; a blocked entry is skipped. Rumble above the limit can be reduced; it does not end the mission.",
+        "victory_text": "The warning rings out. The village knows what is coming up from below.",
+        "defeat_text": "The warning never reached the village.",
+        "victory_event": "The bell sounds above the quieted mountain."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}],
+      "tier": 3
+    }
+  },
+  "encounters": {
+    "dragon_empty_mountain": {
+      "board": "dragon_empty_mountain_board",
+      "party_slots": [[1, 2], [0, 1], [0, 3]],
+      "placements": [{"id": "vent_guard", "character": "goblin", "at": [3, 2]}],
+      "reinforcements": {"interval": 3, "start_round": 3, "placements": ["vent_guard"], "entries": {"vent_guard": [6, 0]}}
+    }
+  },
+  "boards": {
+    "dragon_empty_mountain_board": {
+      "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
+      "locations": {"bell": [5, 2]}
+    }
+  }
+}

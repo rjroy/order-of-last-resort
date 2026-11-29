@@ -582,7 +582,7 @@ static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal
 		var position := Board.step_toward(state, actor, goal, reach)
 		if position == actor.position:
 			return {"wait": "cannot_advance"}
-		var extra := Frontier.ally_death_bonus(state, actor, "movement")
+		var extra := Actions.move_steps(state, actor, Actions.owned_ability(state, actor, ability_id)) - 1
 		if extra > 0:
 			position = _continue_move(state, actor, position, goal, reach, extra)
 		var target_id := Board.cell_id(position)

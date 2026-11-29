@@ -21,6 +21,11 @@ static func blocks_voluntary(state: Dictionary, unit: Dictionary, events: Array,
 
 
 static func blocks_forced(state: Dictionary, unit: Dictionary, events: Array) -> bool:
+	if state.objective.get("handler") in ["dragon_escort", "protect_shelter"] \
+			and unit.get("id") == state.objective.subject:
+		var subject := "The dragon" if state.objective.handler == "dragon_escort" else "The shelter"
+		Board.event(events, "wait", "%s cannot be displaced." % subject, {"unit_id": unit.id})
+		return true
 	return Statuses.consume_alchemy(state, unit, "cork_soles", "resists the forced move", events)
 
 

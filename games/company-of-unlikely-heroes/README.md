@@ -143,6 +143,21 @@ Before replacing a profile, the game saves and verifies its previous committed b
 
 All 20 built-in missions remain available for standalone play. The earlier fixed practice routes have been retired; commissions are the multi-mission mode.
 
+Four provisional dragon destinations are also available as standalone proofs of
+concept, with the starting Knight, Healer and Caster:
+
+```sh
+godot --path games/company-of-unlikely-heroes -- --mission=unreasonable_eviction
+godot --path games/company-of-unlikely-heroes -- --mission=modest_retirement
+godot --path games/company-of-unlikely-heroes -- --mission=empty_mountain
+godot --path games/company-of-unlikely-heroes -- --mission=one_last_flight
+```
+
+These use placeholder figures and the existing board. Read the mission brief,
+objective line and Forecast for the door, dragon, channels, bell and vent
+plates. They are not yet offered on commissions or connected by story
+progression; no dragon cinematic or special artwork is included.
+
 In **Unwelcome Guest**, get the troll outside the marked village square alive. If it dies or your party falls, you lose. There is no deadline. The troll follows the nearest living party hero one tile each time it acts, stopping when adjacent. Your heroes' damaging standing orders remain active, so check and change them as needed. In particular, a carried Bad Bard **Healing Sonnet** can damage or kill the troll even after it crosses the square's edge if the song happens later that round. Read the forecast before committing to see the troll's intended step and any pulls or follow-up actions.
 
 The groupings below identify missions by their former practice outings; they are not playable routes.

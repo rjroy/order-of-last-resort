@@ -580,14 +580,22 @@ func _test_noise() -> void:
 	if not floor_result.is_empty():
 		_check(floor_result.objective.get("noise") == 0, "Quiet rounds cannot lower noise below zero")
 	var noisy := _fixture(obj, _heroes())
-	noisy = rules.choose_manual(noisy, "knight", "knight_aura", "")
+	_entity(noisy, "healer").hp = 5
+	noisy = rules.choose_manual(noisy, "healer", "healer_heal", "")
+	var ability_plan: Dictionary = rules.preview_round(noisy)
+	_check(ability_plan.get("events", []).any(func(event: Dictionary) -> bool:
+		return event.get("type") == "heal" \
+			and event.get("resolved_action", {}).get("unit_id") == "healer" \
+			and event.get("resolved_action", {}).get("ability_id") == "healer_heal"),
+		"Noise fixture actually executes the Healer's heal")
 	var ability := _round(noisy, "Hero ability noise")
 	if not ability.is_empty():
 		_check(ability.objective.get("noise") == 5,
 			"An executed non-movement hero ability costs two and prevents quiet reduction")
 	var boundary := _fixture(obj, _heroes())
 	boundary.objective.noise = 4
-	boundary = rules.choose_manual(boundary, "knight", "knight_aura", "")
+	_entity(boundary, "healer").hp = 5
+	boundary = rules.choose_manual(boundary, "healer", "healer_heal", "")
 	var equal := _round(boundary, "Noise at threshold")
 	if not equal.is_empty():
 		_check(equal.objective.get("noise") == 6 and equal.outcome == "ongoing",
@@ -626,7 +634,9 @@ func _test_noise_enemies(obj: Dictionary) -> void:
 	if not attacked.is_empty():
 		_check(attacked.objective.get("noise") == 3,
 			"Hostile ability adds one even when quiet heroes reduce noise by one")
-	var noisy := rules.choose_manual(state, "knight", "knight_aura", "")
+	var noisy := state.duplicate(true)
+	_entity(noisy, "healer").hp = 5
+	noisy = rules.choose_manual(noisy, "healer", "healer_heal", "")
 	var combined := _round(noisy, "Hero and enemy abilities")
 	if not combined.is_empty():
 		_check(combined.objective.get("noise") == 6,

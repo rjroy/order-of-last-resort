@@ -13,6 +13,7 @@ const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const CastPlayback := preload("res://presentation/cast/cast_playback.gd")
 const FittedCastBindings := preload("res://presentation/cast/fitted_cast_bindings.gd")
 const BoardPainting := preload("res://presentation/battle/board_painting.gd")
+const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
@@ -65,6 +66,7 @@ const TILE_FACE := [
 var _cells: Dictionary = {}
 var _units: Array = []
 var _overlay: Dictionary = {}
+var _story_art: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
 var _painting: BoardPainting.Plate
@@ -234,10 +236,11 @@ func set_pressure_gate_prop_installed(installed: bool) -> void:
 ## optional cells including position), forecast_obstacle_cells (array of Vector2i),
 ## pen_zone/cracked_bridge_cells (arrays of Vector2i), pressure_gate ({cell: Vector2i, open: bool}),
 ## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool).
-func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}) -> void:
+func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}, story_art: Dictionary = {}) -> void:
 	_cells = cells.duplicate()
 	_units = units.duplicate(true)
 	_overlay = overlay.duplicate(true)
+	_story_art = story_art.duplicate(true)
 	var previous_units := _units_by_id.duplicate()
 	_units_by_id.clear()
 	_targets_by_id.clear()
@@ -246,6 +249,9 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {})
 		_targets_by_id[unit.id] = unit.cell
 	for obstacle: Dictionary in _overlay.get("obstacles", []):
 		_targets_by_id[obstacle.id] = obstacle.position
+	var door: Dictionary = _story_art.get("door", {})
+	if not door.is_empty():
+		_targets_by_id[door.id] = door.cell
 	for id in previous_units:
 		var previous: Dictionary = previous_units[id]
 		var current: Dictionary = _units_by_id.get(id, {})
@@ -295,14 +301,40 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {})
 	_layout()
 
 
+## These are the installed rows consumed by the tactical draw pass.
+func story_tactical_snapshot() -> Dictionary:
+	return {"props": _story_props().duplicate(true), "entries": _story_art.get("entries", []).duplicate(true),
+		"badges": _story_art.get("badges", []).duplicate(true),
+		"suppressed_markers": _story_art.get("suppressed_markers", []).duplicate()}
+
+
+func _story_door_hp() -> int:
+	var door: Dictionary = _story_art.get("door", {})
+	return _committed_hp.get(door.get("id", ""), door.get("hp", -1))
+
+
+func _story_props() -> Array:
+	var props: Array = _story_art.get("props", [])
+	var door: Dictionary = _story_art.get("door", {})
+	if door.is_empty() or _story_door_hp() == door.hp:
+		return props
+	var visible := []
+	for prop: Dictionary in props:
+		var projected := DragonTacticalArt.door_at_hp(prop, _story_door_hp()) if prop.kind == "door" else prop
+		visible.append(prop if projected.is_empty() else projected)
+	return visible
+
+
 ## Capture just the rows whose committed effects need to outlive the old snapshot.
 ## Call on the opening board, before installing the already resolved board.
 func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> void:
+	var door: Dictionary = _story_art.get("door", {})
 	for cue: Dictionary in cues:
 		var use: Dictionary = cue.get("performance", {})
 		for effect: Dictionary in use.get("effects", []):
 			var id: String = effect.target_id
-			var unit: Dictionary = _units_by_id.get(id, {})
+			var physical_door: bool = id == door.get("id")
+			var unit: Dictionary = door if physical_door else _units_by_id.get(id, {})
 			match effect.kind:
 				"shield_wall_placed":
 					# Zero HP masks the resolved row until the placement beat. Retain
@@ -323,11 +355,13 @@ func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> vo
 						and use.get("source_ability_id") == "knight_push" \
 						and use.get("source_handler") == "push"
 					if not _hp_tracking.has(id) and (use.branch in ["converted", "boundary", "reaction"] \
-							or use.has("dose") or opening.get("cells", []).size() > 1 or knight_push_damage):
+							or use.has("dose") or physical_door or opening.get("cells", []).size() > 1 \
+							or knight_push_damage):
 						_hp_tracking[id] = true
 						if not opening.is_empty():
 							_committed_hp[id] = opening.hp
-							_tracked_opening_rows[id] = opening
+							if not physical_door:
+								_tracked_opening_rows[id] = opening
 				"status", "primary_improvement", "status_expired":
 					if effect.get("status_id") in TACTICAL_STATUSES and not _committed_statuses.has(id):
 						_committed_statuses[id] = unit.get("tactical_statuses", {}).duplicate()
@@ -396,6 +430,7 @@ func play_committed_actions(cues: Array) -> void:
 
 func clear_action_playback() -> void:
 	var obstacle_visuals := _obstacle_visuals()
+	var door_hp := _story_door_hp()
 	_playback.clear()
 	_clear_committed_projection()
 	_undead_transitions.clear()
@@ -408,7 +443,7 @@ func clear_action_playback() -> void:
 	_defeat_facing.clear()
 	_set_processing()
 	_figures.queue_redraw()
-	if obstacle_visuals != _obstacle_visuals():
+	if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp():
 		_queue_tactical_redraw()
 
 
@@ -516,6 +551,7 @@ func _process(delta: float) -> void:
 	var redraw := _playback.pending() or not _recipient_marks.is_empty()
 	if _playback.pending():
 		var obstacle_visuals := _obstacle_visuals()
+		var door_hp := _story_door_hp()
 		var beats: Array = _playback.advance(delta_ms)
 		var presentation := _playback.presentation_beats()
 		for beat: Dictionary in presentation:
@@ -531,7 +567,7 @@ func _process(delta: float) -> void:
 			for id in _play_dead_corpses.keys():
 				if _units_by_id.get(id, {}).get("label") != "Corpse":
 					_play_dead_corpses.erase(id)
-		if obstacle_visuals != _obstacle_visuals():
+		if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp():
 			_queue_tactical_redraw()
 		_sync_playback_geometry()
 		for entry in _playback.active():
@@ -868,10 +904,13 @@ func _draw_tactical() -> void:
 	var shore: Dictionary = _overlay.get("safe", {})
 	var gate: Dictionary = _overlay.get("pressure_gate", {})
 	var bridge_cracks: Array = _overlay.get("cracked_bridge_cells", [])
+	var channels: Dictionary = _story_art.get("channels", {})
 	for cell: Vector2i in cells:
 		_at(_tile_origin(cell))
 		if painted:
-			_draw_painted_tile(cell)
+			# The registered breach replaces the generic drop wash and corners.
+			if not channels.has(cell):
+				_draw_painted_tile(cell)
 		else:
 			_draw_tile(cell)
 		if cell in bridge_cracks:
@@ -886,6 +925,7 @@ func _draw_tactical() -> void:
 			_draw_exit()
 		if gate.get("cell") == cell and not _pressure_gate_prop_installed:
 			_draw_pressure_gate(gate.open)
+	_draw_story_props()
 	if painted and _grid_visible:
 		for cell: Vector2i in cells:
 			_at(_tile_origin(cell))
@@ -920,6 +960,35 @@ func _draw_tactical() -> void:
 	if not _cells.is_empty() and _grid_labels_visible:
 		_at(Vector2.ZERO)
 		_draw_coordinates()
+	_draw_story_badges()
+
+
+func _draw_story_props() -> void:
+	if _story_art.is_empty():
+		return
+	_at(Vector2.ZERO)
+	for entry: Dictionary in _story_art.entries:
+		var origin := _tile_origin(entry.cell)
+		_ink_canvas.draw_texture_rect(entry.texture, Rect2(origin, TILE), false)
+	for prop: Dictionary in _story_props():
+		var first := _tile_origin(prop.cells.front())
+		var last := _tile_origin(prop.cells.back())
+		# Textures fill one tile, or both roost tiles as one registered rect.
+		var area := Rect2(first.min(last), (last - first).abs() + TILE)
+		_ink_canvas.draw_texture_rect(prop.texture, area, false)
+		if prop.kind == "vent_plate" and prop.state == "pressed":
+			DragonTacticalArt.draw_pressed_rim(_ink_canvas, area.get_center())
+
+
+func _draw_story_badges() -> void:
+	for badge: Dictionary in _story_art.get("badges", []):
+		var cell: Vector2i = badge.cell
+		# Leave the tile, cast, focus brackets and labels clear: the tabs
+		# occupy the existing top/bottom gutters near their entry corners.
+		var x := 4.0 if badge.direction.x > 0 else TILE.x - 4.0
+		var y := -22.0 if cell.y == _bounds.position.y else TILE.y + 22.0
+		_at(_tile_origin(cell))
+		DragonTacticalArt.draw_wave_badge(_ink_canvas, badge, Vector2(x, y))
 
 
 func _draw_painted_tile(cell: Vector2i) -> void:
@@ -1250,6 +1319,9 @@ func _draw_figures() -> void:
 	# Paint every nameplate before any figure so neighboring models can cover the text.
 	for unit in marked_units:
 		_draw_unit_nameplate(unit)
+	var door: Dictionary = _story_art.get("door", {})
+	if not door.is_empty():
+		_draw_unit_nameplate(door)
 	for unit in occupants:
 		if _cells.has(unit.cell):
 			_draw_unit(unit, actions.get(unit.id))
@@ -1268,6 +1340,11 @@ func _draw_figures() -> void:
 			_draw_health(unit, down and (action == null or (not _is_dose_gesture(action) \
 				and not _ordinary_hit_gesture(unit, action))))
 		_draw_unit_marker(unit)
+	if not door.is_empty():
+		_at(_tile_origin(door.cell))
+		var projected := _project_committed_row(door)
+		_draw_health(projected, false)
+		_draw_unit_marker(projected)
 	# Loose equipment is a tile marker, even when a unit occupies that tile.
 	for cell in _overlay.get("forecast_shields", []):
 		if _cells.has(cell):

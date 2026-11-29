@@ -316,7 +316,7 @@ static func markers(state: Dictionary) -> Dictionary:
 				result[cell] = _marker("collapse", "Open channel" if not Board.passable(state, cell) else (
 					"Pending channel" if cell in objective.pending_channels else "Irrigation channel"))
 	if state.get("mission_id") in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
-		var wave := _next_dragon_wave(state)
+		var wave := next_dragon_wave(state)
 		for cell in wave.get("cells", []):
 			if not result.has(cell):
 				result[cell] = _marker("exit", "Enemy entry, round %d if clear" % wave.round)
@@ -330,7 +330,8 @@ static func _next_wave_round(waves: Dictionary, current_round: int) -> int:
 	return due if due <= int(waves.get("end_round", 2147483647)) else 0
 
 
-static func _next_dragon_wave(state: Dictionary) -> Dictionary:
+## Read-only schedule for the dragon mission objective line, inspection and board tabs.
+static func next_dragon_wave(state: Dictionary) -> Dictionary:
 	var encounter: Dictionary = state.catalog.defs.encounters[state.encounter_id]
 	var waves: Dictionary = encounter.get("reinforcements", {})
 	if waves.is_empty() or state.outcome != "ongoing":
@@ -350,7 +351,7 @@ static func _next_dragon_wave(state: Dictionary) -> Dictionary:
 
 
 static func _dragon_wave_label(state: Dictionary) -> String:
-	var wave := _next_dragon_wave(state)
+	var wave := next_dragon_wave(state)
 	if wave.is_empty():
 		return ""
 	var cells := PackedStringArray()

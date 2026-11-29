@@ -19,6 +19,7 @@ const INK := Color("#223632")
 var _board: BridgeArt
 var _markers: Dictionary = {}
 var _use_native_exit := false
+var _suppressed: Array = []
 
 
 func attach_to(board: BridgeArt) -> void:
@@ -36,9 +37,10 @@ func _set_foreground_layer(enabled: bool) -> void:
 	z_index = BridgeArt.FOREGROUND_Z_INDEX if enabled else 0
 
 
-func update_markers(markers: Dictionary, use_native_exit: bool) -> void:
+func update_markers(markers: Dictionary, use_native_exit: bool, suppressed: Array = []) -> void:
 	_markers = markers
 	_use_native_exit = use_native_exit
+	_suppressed = suppressed
 	set_meta("markers", _markers)
 	queue_redraw()
 
@@ -53,7 +55,7 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	for at: Vector2i in _markers:
 		var kind: String = _markers[at].kind
-		if kind == "zone" or (kind == "exit" and _use_native_exit):
+		if at in _suppressed or kind == "zone" or (kind == "exit" and _use_native_exit):
 			continue
 		var mark: Array = MARKS.get(kind, ["•", "Objective", Color("#e3b970")])
 		var center: Vector2 = _board.cell_center(at) + step * Vector2(-0.29, -0.28)

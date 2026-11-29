@@ -2,6 +2,7 @@ extends Control
 
 const Rules = preload("res://rules/rules.gd")
 const Board = preload("res://rules/board.gd")
+const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
 const BattleCues = preload("res://presentation/battle/battle_cues.gd")
 const BattleDisplayPreferences = preload("res://presentation/settings/battle_display_preferences.gd")
@@ -2282,6 +2283,8 @@ func _corpse_figure(id: String, cell: Vector2i) -> Dictionary:
 
 func _refresh_board() -> void:
 	_painted_cells = _terrain()
+	var story_art := DragonTacticalArt.build(_state, _plan) if _uses_builtin_catalog else {}
+	var physical_door: Dictionary = story_art.get("door", {})
 	var units: Array = []
 	var playback_cues: Array = _board.action_playback_snapshot()
 	_corpse_markers = _rules.corpse_markers(_state)
@@ -2289,6 +2292,9 @@ func _refresh_board() -> void:
 		units.append(_corpse_figure(corpse.id, corpse.position))
 	var shared_art := _shared_enemy_art()
 	for unit in _state.units:
+		if unit.id == physical_door.get("id"):
+			# The prop replaces the figure, not the living objective or its target id.
+			continue
 		var is_objective: bool = unit.id == _state.objective.get("subject") \
 			or unit.id in _state.objective.get("subjects", [])
 		var visual_defeat: bool = unit.hp <= 0 and not is_objective \
@@ -2432,9 +2438,9 @@ func _refresh_board() -> void:
 		paths.append_array(_ordered_displacement_paths(displaced))
 		overlay["impact"] = hits
 		overlay["paths"] = paths
-	_board.set_render_state(_painted_cells, units, overlay)
+	_board.set_render_state(_painted_cells, units, overlay, story_art)
 	if _board_cues != null:
-		_board_cues.update_markers(_objective_markers, native_exit)
+		_board_cues.update_markers(_objective_markers, native_exit, story_art.get("suppressed_markers", []))
 	var ink := {}
 	if _board.has_focus() and _storybook_focus_cell is Vector2i:
 		ink["focus_cell"] = _storybook_focus_cell
@@ -2638,6 +2644,10 @@ func _sync_inspection() -> void:
 	var marker: Dictionary = _objective_markers.get(cell, {})
 	var place := BridgeArt.coordinate(cell) if marker.is_empty() else \
 		"%s  ·  %s" % [BridgeArt.coordinate(cell), marker.label]
+	if _uses_builtin_catalog and _state.mission_id == "unreasonable_eviction":
+		var door := _find(_state.objective.subject)
+		if cell == door.get("position") and not Board.alive(door):
+			place += "  ·  Cave door — broken (0/%d HP)" % door.max_hp
 	var shield_note := _shield_tile_note(cell)
 	var target_note := ""
 	if _board_targets().any(func(target: Dictionary) -> bool: return cell in _targetable_cells(target)):

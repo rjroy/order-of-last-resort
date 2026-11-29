@@ -346,8 +346,8 @@
         "Lead the ferryman to the far bank. He follows hero cover; clearing the Harpooners alone won't get him to the ferry."
       ],
       "destination_descriptors": [
-        "The last ferryman is stranded on the wrong bank. Lead him to his ferry.",
-        "The ferryman can't get past a crate and a Harpooner on his own. Bring him across alive."
+        "Harpooners stranded the last ferryman on this bank. His neighbors across the river rely on him to get their goods to market.",
+        "The far bank has a ferry, a queue of farmers, and no ferryman. The Harpooners who stranded him haven't offered to fill in."
       ]
     },
     "unwelcome_guest": {
@@ -357,8 +357,8 @@
         "A shove will do if the troll ends the round outside the square. It has to survive the round."
       ],
       "destination_descriptors": [
-        "A troll has taken over the village square. The villagers want the square back and the troll in one piece.",
-        "The village has asked for someone to show a stubborn guest the way out. Lead or shove the troll out alive."
+        "A troll has settled in the village square, and the stalls are shut. The traders want their market back, not a dead troll.",
+        "The market's been closed since a troll made itself at home in the square. The village asked the Order for an eviction, not a funeral."
       ]
     },
     "wrong_side_of_the_door": {
@@ -368,8 +368,8 @@
         "Two Goblins wait beyond the gate. More come from behind on odd rounds starting in round three. The plate works under a Goblin too."
       ],
       "destination_descriptors": [
-        "There's no key for this gate, and Goblins are closing in behind you. Hold the plate long enough to get a hero through.",
-        "Two Goblins watch the way out. More will arrive behind you, so get someone across before you're surrounded."
+        "Goblins stole the village payroll. The watch sent for the Order when it realized nobody leaves a trail that good by accident.",
+        "The watch tracked the stolen pay chest to a goblin hideout before lunch. It was a little too easy. That's why they sent for the Order."
       ]
     },
     "hold_the_line": {
@@ -379,8 +379,8 @@
         "Bruisers arrive in round three, more Archers and a War Drummer in round five, and two War Drummers in round seven. Blocked entries wait."
       ],
       "destination_descriptors": [
-        "Relief is eight rounds away and the line is under attack from both sides. Keep someone standing until help arrives.",
-        "The attackers have Bruisers, Archers and War Drummers in reserve. Hold long enough for your own relief to arrive."
+        "The small village of Rai'ded Of Ten is under siege. Heroes are on their way. Until then, they need you.",
+        "A messenger from Rai'ded Of Ten heard war drums as she left. She found a relief company on the road, but the village needs help now."
       ]
     },
     "great_sheep_escape": {
@@ -390,8 +390,8 @@
         "A sheep that can't get farther from whoever startled it may step toward the pen instead. Once penned, it settles."
       ],
       "destination_descriptors": [
-        "Three sheep have bolted. Get the whole flock back into the east pen without losing one.",
-        "The shepherd is scattering the flock too. Put your heroes where the sheep will run toward the pen, not away from it."
+        "Three sheep bolted at the fair. Their owner was counting on the wool to pay for winter, and a rival shepherd has laid claim to them.",
+        "Three sheep went missing at the fair. Their owner calls them his winter income. A rival shepherd calls them a prize he won without entering."
       ]
     },
     "bridge_is_out": {
@@ -401,8 +401,8 @@
         "Get a living hero to the far bank at G3. There's no fixed deadline, but you'll need to slow the saboteurs long enough to cross."
       ],
       "destination_descriptors": [
-        "Get a hero to the far bank. Saboteurs keep coming, and each bridge tile they target falls after two hits.",
-        "There is no fixed deadline, but the raiders won't stop breaking the bridge. Slow them down and get someone across."
+        "Raiders are tearing up the bridge to cut off the far bank. The families there have called for help while there's still a crossing.",
+        "The farms across the river sent for the Order when the raiders reached their bank. Now the raiders are cutting the only crossing."
       ]
     },
     "dont_wake_the_giant": {
@@ -412,8 +412,8 @@
         "A round without hero noise reduces noise by one, to a minimum of zero. An enemy enters G1 every third round if clear. Finish the whole round at six noise or less, even if a hero reaches the treasure early."
       ],
       "destination_descriptors": [
-        "Reach the treasure at G3 and finish the round at six noise or less. Movement and holding are silent; hero abilities add two, performances three, and enemy abilities one.",
-        "If heroes make no noise in a round, noise falls by one, to zero at least. A goblin enters at G1 every third round if clear; finish the whole round within the limit."
+        "The flood washed the miller's strongbox into the ravine. It holds the money to repair the mill, and a giant is sleeping beside it.",
+        "The miller's repair money is at the bottom of a ravine with a sleeping giant. He'd put it aside for a rainy day, but not that rainy."
       ]
     },
     "unfortunate_ritual": {
@@ -423,8 +423,8 @@
         "Two goblins start east. From round three, two more attempt to enter every other round, alternating west and east; blocked entries are skipped. One empty circle at round's end resets the count."
       ],
       "destination_descriptors": [
-        "Three ritual circles need living occupants. Keep all three filled at the close of two rounds running. Two goblins start east; more arrive every other round from round three, alternating west and east if the entries are clear.",
-        "The circles make no distinction between friend and foe. Two goblins start east, and two more attempt to enter every other round from round three, alternating west and east. Blocked entries are skipped."
+        "The village tried an old rite on the moor to bring rain. It brought a fog that won't lift, and nobody dares go back to end the rite.",
+        "The village asked the old stones for rain and got fog thick enough to lose a house in. They're asking the Order to make it stop."
       ]
     },
     "last_wagon": {
@@ -434,8 +434,8 @@
         "Keep the route clear and the wagon can take one step at round's end. It has to reach the village intact."
       ],
       "destination_descriptors": [
-        "Escort the village's last supply wagon. Another raider arrives every fourth round if the north entry is clear.",
-        "Raiders are after the supplies and more will come. Keep them away from the wagon so it can reach the village under its own power."
+        "The village has flour for one more bake. The last supply wagon carries the rest, and raiders have found it first.",
+        "The village baker promised bread tomorrow. The flour is on the last supply wagon, and the raiders don't care how many orders she's taken."
       ]
     }
   }

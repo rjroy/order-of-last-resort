@@ -92,11 +92,11 @@ or an old scorecard as the rules reference.
 ## Write the listing and brief, then review the board
 
 - **Commission listing (`olr-9yv`):** Write each `destination_descriptors`
-  variant as a small story. What happened, who needs the company, and what
-  might be lost? Flag constraints that matter to recruitment or preparation
-  without spelling out the solution. For example: “The village is waiting
-  for its last wagon of supplies. Raiders are closing in; get it home before
-  they wreck it.” Read every variant on the actual commission board.
+  variant as a short telling of the same story. What happened, who needs the
+  Order, and why does it matter? Keep mechanics and recruitment advice out of
+  the listing. For example: “The small village of Rai'ded Of Ten is under siege.
+  Heroes are on their way. Until then, they need you.” Read every variant on
+  the actual commission board.
 - **Battle brief:** Give the exact win and loss conditions, timing or wave
   triggers, and any unusual targeting or movement rule. Keep the brief,
   progress readout, tile inspection, and Forecast consistent with runtime.

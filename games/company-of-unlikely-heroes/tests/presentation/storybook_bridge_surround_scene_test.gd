@@ -27,7 +27,9 @@ func _run() -> void:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	scene = load("res://main.tscn").instantiate()
-	scene.configure_launch(PackedStringArray(["--mission=bridge_is_out"]))
+	# Preserve the saboteur's route to the bridge for the crack-stamp check.
+	scene.configure_launch(PackedStringArray([
+		"--mission=bridge_is_out", "--loadout=wizard:order=order_cautious"]))
 	viewport.add_child(scene)
 	await process_frame
 	await process_frame
@@ -58,7 +60,7 @@ func _run() -> void:
 				"Bridge board selects its own surround, not " + path)
 		await _check_wings_and_channel(page, board, scenery, state)
 		await _check_forecast_wing(page, board, scenery, state)
-	await _check_collapse_stamps(board, markers, state)
+	await _check_crack_stamp(board, markers)
 	_finish()
 
 
@@ -177,14 +179,27 @@ func _click(point: Vector2) -> void:
 		await process_frame
 
 
-func _check_collapse_stamps(board: Control, markers: Control, state: Dictionary) -> void:
+func _check_crack_stamp(board: Control, markers: Control) -> void:
 	if markers == null:
 		_check(false, "Bridge has an objective marker layer")
 		return
-	var expected: Dictionary = Rules.new().objective_markers(state)
-	var scheduled: Array = state.objective.get("collapses", [])
-	_check(scheduled.size() == 2, "Bridge has both scheduled span collapses")
-	if scheduled.size() != 2:
+	var cell: Variant = null
+	for attempt in range(6):
+		var commit := scene.find_child("Commit", true, false) as BaseButton
+		if commit == null or commit.disabled or not commit.is_visible_in_tree():
+			break
+		commit.pressed.emit()
+		await process_frame
+		var state: Dictionary = scene.battle_snapshot()
+		var expected: Dictionary = Rules.new().objective_markers(state)
+		for candidate in expected:
+			if expected[candidate].get("kind") == "collapse":
+				cell = candidate
+				break
+		if cell != null or state.get("outcome") != "ongoing":
+			break
+	_check(cell is Vector2i, "A committed bridge hit creates a cracked-cell marker")
+	if not cell is Vector2i:
 		return
 	var previous_mode := board.process_mode
 	# Keep the mounted layout and figures intact: only the stamp layer changes.
@@ -201,18 +216,11 @@ func _check_collapse_stamps(board: Control, markers: Control, state: Dictionary)
 	var transform := board.get_global_transform_with_canvas()
 	var step: Vector2 = transform * board.cell_center(Vector2i.ONE) \
 		- transform * board.cell_center(Vector2i.ZERO)
-	var count := 0
-	for collapse: Dictionary in scheduled:
-		for cell: Vector2i in collapse.get("cells", []):
-			count += 1
-			var mark: Dictionary = expected.get(cell, {})
-			_check(mark.get("kind") == "collapse", "Scheduled %s has a collapse marker" % cell)
-			# Use a whole cell, not fixed stamp colors or a screenshot reference.
-			var center: Vector2 = transform * board.cell_center(cell)
-			var region := Rect2i(Rect2(center - step * 0.45, step * 0.9))
-			_check(_changed(shown, hidden, region, 1) > 4,
-				"Collapse stamp visibly contributes over the deck at %s" % cell)
-	_check(count == 6, "Both collapse spans contain six scheduled stamp cells")
+	# Use a whole cell, not fixed stamp colors or a screenshot reference.
+	var center: Vector2 = transform * board.cell_center(cell)
+	var region := Rect2i(Rect2(center - step * 0.45, step * 0.9))
+	_check(_changed(shown, hidden, region, 1) > 4,
+		"Crack marker visibly contributes over the deck at %s" % cell)
 
 
 func _changed(first: Image, second: Image, region: Rect2i, stride: int) -> int:
@@ -242,5 +250,5 @@ func _finish() -> void:
 	for failure in failures:
 		printerr("FAIL: ", failure)
 	if failures.is_empty():
-		print("PASS: Bridge Is Out surround and collapse stamps")
+		print("PASS: Bridge Is Out surround and crack marker")
 	quit(0 if failures.is_empty() else 1)

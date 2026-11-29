@@ -1,4 +1,4 @@
-# Road balance rules probe
+# Road and destination balance rules probe
 
 ## Deterministic baseline
 
@@ -10,6 +10,15 @@ python3 games/company-of-unlikely-heroes/tools/road_balance/baseline.py --suite 
 
 The output directory must not exist, and its parent must already exist. Use a
 new path for every run. `--suite pilot` selects the smaller pilot instead.
+Use `--suite destination` to screen the named destinations, for example:
+
+```sh
+python3 games/company-of-unlikely-heroes/tools/road_balance/baseline.py --suite destination --round-limit 1 --out .lore/local/reports/road-balance/destination-smoke
+```
+
+The optional positive `--round-limit` overrides the cap. The destination suite
+defaults to 20 rounds; the pilot and catalog road suites still default to 12.
+A one-round run is a smoke check, not a balance assessment.
 The command launches one headless Godot process with isolated XDG directories.
 It writes `cases.html`, one-row-per-case `cases.tsv`, `raw.json`, `run.log`,
 and `provenance.json`. Open the HTML locally to sort and search cases; agents
@@ -18,8 +27,9 @@ wholesale.
 The setup column records opening units, positions, orders and effective settings.
 The Tier column shows the authored mission `tier`; a blank means unassigned or
 not recorded in an older report. It is not inferred from results.
-Victory ending wounds use projected carryover; non-win wounds use terminal HP,
-identified by `ending_kind`. Round limits are indeterminate.
+Road victory ending wounds use projected carryover; road non-win wounds and all
+destination ending wounds use actual terminal HP, identified by `ending_kind`.
+Round limits are indeterminate.
 `damage_dealt` is HP lost by enemies and `damage_received` is HP lost by heroes:
 both are classified by recipient side, include friendly fire, and exclude objects
 and civilians.
@@ -47,6 +57,7 @@ python3 games/company-of-unlikely-heroes/tools/road_balance/brief.py result.json
 
 The baseline is optional. Comparisons require identical case identities; carryover
 changes compare only cases won in both runs. Full details remain in the raw JSON.
+The carryover brief rejects destination reports; use their scorecard instead.
 
 From the repository root, with Godot 4.7.2:
 
@@ -67,14 +78,18 @@ roots, and every authored mission whose `base_mission_id` names one of those
 roots. It deduplicates and sorts mission IDs, includes linked commission
 variants and Crossfire, and excludes unrelated missions and destinations. It
 does not change catalog tuning.
-Each uses Knight, Healer and Wizard, or Knight, Alchemist and Bard; each starts
+The destination suite selects mission reports with `destination_descriptors`,
+sorted by ID. All suites use Knight, Healer and Wizard, or Knight, Alchemist and Bard; each starts
 fresh or with two HP removed from each hero (minimum one). These use legacy
-standalone character defaults, not guild recruitment loadouts: Knight starts on
+standalone character defaults in the road suites, not guild recruitment loadouts: Knight starts on
 Guard, Healer on Support, Alchemist on Follow closest ally, and Wizard and Bard
-on Hold (`order_cautious` and `order_hold` respectively). The no-Wizard cases run only forecast_first:
-wizard_first has no Wizard and otherwise uses the same fallback policy.
+on Hold (`order_cautious` and `order_hold` respectively). Destination cases use
+stock fresh guild kits and starting orders, as in a plain stock standalone launch.
+The no-Wizard cases omit wizard_first, which would otherwise use the same
+fallback policy. Destination cases additionally run objective_first for both
+rosters and wound states (90 cases total with the current nine destinations).
 
-The two policies enumerate legal direct commands on the actual before-action
+The policies enumerate legal direct commands on the actual before-action
 board and forecast full rounds. forecast_first ranks health, defeats, victory
 and a small proximity tie-break. wizard_first prefers a feasible hostile
 Blast, then uses the same forecast ranking. These deliberately simple
@@ -82,20 +97,37 @@ heuristics are not a human player and the decision scores are only internal
 ranking aids, not a pressure, fun, tier or balance score. They can miss plans,
 including beneficial sacrifices or delayed tactical setup. Ties follow authored
 iteration order. A round cap is indeterminate, not proof of unwinnability.
+The two combat-focused policies do not plan for mission objectives. The
+destination-only objective_first ranks forecast victory above ongoing above
+defeat, then uses a one-round objective heuristic, and finally the existing
+combat score and stable iteration order. It considers gate holding and a
+separate runner, ritual occupancy and distinct circle assignments, reachable
+bridge terrain, treasure distance and noise, sheep progress, escort and wagon
+progress, and leaving the zone. Survival falls back to combat safety. It is
+not a multi-round planner: terrain distances ignore movable occupants, and
+influence estimates cannot guarantee the subject's next move. Standing orders
+remain fixed, including potentially noisy orders in the Giant mission, because
+the trace records direct commands, not order changes. This limits coordination.
+A destination loss or cap alone does not establish that it is unwinnable or
+measure its pressure; examine objective events and human play separately.
 
 Every round retains the chosen draft and raw events plus the standing-order
 forecast events and both decision scores. `standing_events` is a one-round
 counterfactual from that round's actual starting state; it is not a separate
-standing-orders-only run. Compare these forecasts when examining
+standing-orders-only run. For objective_first, the recorded decision scores
+remain combat scores, not the full lexicographic rank. Compare forecasts when examining
 marked tiles, dodges, bait, suppression and cleanup; activity can be movement or
 a harmless mark rather than damage. `enemy_actions_by_round` counts distinct
 enemy actors with a resolved action or windup mark/strike, excluding holds,
 recovery and skipped turns. Check raw damage and marks separately. `ending_hp`
 records final HP, including zero for fallen heroes, for every outcome.
-Only a victory includes `carryover_hp`, a projection using one for fallen heroes,
-not an applied commission transition. Fallen IDs remain separately recorded. Opening
+Raw victory results also include `carryover_hp`, a projection using one for fallen
+heroes, not an applied commission transition. Destination scorecards do not use
+that projection, including on victory. Fallen IDs remain separately recorded. Opening
 positions, HP and orders are recorded per case. Positions are Godot's zero-based
 coordinates rendered as strings in JSON.
+Objective-related events emitted by the rules are also retained in each round's
+raw `events`; their availability and meaning depend on the mission.
 
 These are isolated rules-level runs. They do not simulate a real succession of
 commission legs, rewards, user interface decisions or human enjoyment.

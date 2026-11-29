@@ -60,7 +60,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Road playtest cases</title>
+<title>Road and destination playtest cases</title>
 <style>
 :root { color-scheme: light; font-family: system-ui, sans-serif; color: #202a32; background: #f5f6f5; }
 body { margin: 0; padding: 1.5rem; }
@@ -91,10 +91,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 </head>
 <body>
 <main>
-<h1>Road playtest cases</h1>
+<h1>Road and destination playtest cases</h1>
 <p>Search for one or more terms, or select a column heading to sort. Open a row's details for setup and per-hero HP.</p>
 <p class="hint">Enemy and hero HP lost are counted by recipient, including friendly fire, excluding objects and civilians.
-Ending wounds use projected carryover on victory and terminal HP otherwise. Round limits are inconclusive.
+Ending wounds use projected carryover on road victory and terminal HP otherwise, including all destination outcomes.
+Check Ending HP meaning in each row's details. Round limits are inconclusive.
 Tier is configured, not inferred; blank means unassigned or unavailable in an older report.</p>
 <div class="controls">
 <label for="search">Search cases <input id="search" type="search" placeholder="Mission, roster, policy, outcome…" autocomplete="off"></label>

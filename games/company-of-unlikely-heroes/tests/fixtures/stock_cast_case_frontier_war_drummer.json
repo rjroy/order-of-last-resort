@@ -1,7 +1,7 @@
 {
   "actor": "frontier_war_drummer",
   "case": {
-    "automatic_rounds": 6,
+    "automatic_rounds": 5,
     "cast_key": "frontier_war_drummer",
     "minimum_opening": 0,
     "triggers": [

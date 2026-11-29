@@ -184,6 +184,7 @@ func _test_requested_healer_caster_contract() -> void:
 	custom.abilities.healer_field_dressing.targeting.kind = "entity"
 	custom.abilities.healer_field_dressing.targeting.erase("direct")
 	custom.abilities.healer_field_dressing.params.erase("prefer_wounded_self")
+	custom.abilities.healer_field_dressing.params.erase("prefer_wounded_civilians")
 	custom.abilities.healer_field_dressing.fitted_form = "unpick_the_stitch"
 	custom.guild_progression.petitions["healer_field_dressing"] = {
 		"label": "Field Dressing", "description": "Custom utility", "cost": 4,
@@ -256,6 +257,7 @@ func _test_entity_heal_variant_support_compatibility() -> void:
 	entity_heal.targeting.kind = "entity"
 	entity_heal.targeting.erase("direct")
 	entity_heal.params.erase("prefer_wounded_self")
+	entity_heal.params.erase("prefer_wounded_civilians")
 	entity_heal.erase("fitted_form")
 	custom.abilities["test_entity_heal"] = entity_heal
 	var petition: Dictionary = custom.guild_progression.petitions.healer_apply_padding.duplicate(true)

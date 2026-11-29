@@ -2,9 +2,10 @@
 
 This is the `olr-8xe` design for which missions can appear at each commission
 slot. Use [Designing balanced road missions](designing-road-missions.md) to
-design the individual choices and [Designing balanced commission
-finales](designing-commission-finales.md) for the named destination. Tier
-assignment sets the intended pressure for a slot; it does not prove balance.
+design the individual choices and
+[Designing destination missions](designing-destination-missions.md) for the
+named job. Tier assignment sets the intended pressure for a slot; it does not
+prove balance.
 
 ## Slot schedule
 
@@ -20,10 +21,11 @@ five-mission offers and one ten-mission offer with three distinct destinations.
 | 8–9 | T5 | — | Road |
 | 10 | T6 | — | Finale |
 
-The current destinations share one provisional pool eligible for both finale
-slots, with no encounter retuning. T3 roads and T3 finales are separate pools.
-Plan and balance the future T3 and T6 finale populations separately; this
-design does not set a target count for distinct finales.
+On a tiered board, the two five-mission offers draw distinct destinations
+from the T3 destination pool. The ten-mission offer draws from the T6
+destination pool. Neither pool fills vacancies in the other. T3 roads and
+T3 destinations are also separate pools. Plan and balance each population
+for its own arrival state; the coverage minimum is not a balance target.
 
 ## Forks, clues, and coverage
 
@@ -38,10 +40,11 @@ design does not set a target count for distinct finales.
   exhausted, prefer a base other than the one just played when possible.
   Never break a clue or draw out of tier to avoid a repeat.
 
-The minimum coverage gate is **at least two represented road kinds at each of
-T1, T2, T3, T4, and T5**. This keeps every fork and promise possible without
-requiring a repeat-free run. Stock has 32 road reports across T1–T5, plus nine
-finales. It meets the minimum gate but does not guarantee a repeat-free run. The
+Tiered catalogs require **at least two represented road kinds at each of
+T1, T2, T3, T4, and T5** and **at least two T3 destinations and one T6
+destination**. This keeps every fork and promise possible and fills the three
+commission offers without requiring a repeat-free run. Stock has 32 road
+reports across T1–T5, plus nine destinations. The
 historical
 [road audit](../.lore/work/games/company-of-unlikely-heroes/notes/commission-tier-road-audit.md)
 records a proposed pool, not proof that pressure rises at the intended pace.
@@ -56,13 +59,13 @@ finale target.
 Set `commission_settings.tiered` to `true` to opt the entire commission
 catalog into the schedule. Stock opts in. Each reported road mission in a tiered
 catalog must have a whole-number `missions.<id>.tier` from 1 through 5; this
-field controls its route eligibility. To migrate a custom tiered catalog,
-remove the retired `road_tier` from every report, assign each road mission its
-intended tier, and ensure at least two road kinds are represented in every tier.
-Reports still determine pool membership, and destination tiers do not filter
-the destination pool. A custom
-commission catalog with `tiered` absent or `false` keeps the same validation
-requirements and seeded route selection as before, with no slot-tier filter.
+field controls its route eligibility. A report with `destination_descriptors`
+belongs to a destination pool, and its mission must have a whole-number
+`tier` of 3 or 6. To migrate a custom tiered catalog, remove the retired
+`road_tier` from every report, assign each mission its intended tier, and
+meet both coverage requirements above. A custom commission catalog with
+`tiered` absent or `false` keeps its legacy validation and seeded selection:
+the board draws three distinct destinations from one unfiltered pool.
 Legacy selection is not a fallback for a tiered catalog.
 
 Give a variant its own mission ID and report. Its authored `encounter` ID says

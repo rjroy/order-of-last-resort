@@ -5,7 +5,7 @@ const Board = preload("res://rules/board.gd")
 
 
 func run_case(rules, initial_state: Dictionary, policy: String, round_limit: int) -> Dictionary:
-	if policy not in ["wizard_first", "forecast_first"]:
+	if policy not in ["wizard_first", "forecast_first", "objective_first"]:
 		return {"error": "Unknown policy: " + policy}
 	if round_limit < 1:
 		return {"error": "round_limit must be positive"}
@@ -29,6 +29,8 @@ func run_case(rules, initial_state: Dictionary, policy: String, round_limit: int
 		if not standing.valid:
 			return {"error": "Invalid standing forecast at round %d" % (turn + 1)}
 		var best := {"draft": {}, "plan": standing, "score": _score(state, standing.result, heroes)}
+		if policy == "objective_first":
+			best["rank"] = _objective_rank(standing.result, heroes, best.score)
 		var wizard_best := {}
 		for hero in heroes:
 			var before: Dictionary = rules.state_before_action(state, hero)
@@ -53,7 +55,10 @@ func run_case(rules, initial_state: Dictionary, policy: String, round_limit: int
 						continue
 					var candidate := {"draft": {"unit_id": hero, "ability_id": option.id, "target_id": target},
 						"plan": plan, "score": _score(state, plan.result, heroes)}
-					if candidate.score > best.score:
+					if policy == "objective_first":
+						candidate["rank"] = _objective_rank(plan.result, heroes, candidate.score)
+					if (policy == "objective_first" and _rank_better(candidate.rank, best.rank)) \
+							or (policy != "objective_first" and candidate.score > best.score):
 						best = candidate
 					if option.id == "wizard_blast" and _enemy_target(before, target):
 						if wizard_best.is_empty() or candidate.score > wizard_best.score:
@@ -148,3 +153,148 @@ func _score(before: Dictionary, after: Dictionary, heroes: Array) -> float:
 	elif after.outcome == "defeat":
 		value -= 100.0
 	return value
+
+
+# Compare terminal outcome, objective position, then the existing combat score.
+# Keep decision_score in the trace as the existing combat score, not a new metric.
+func _rank_better(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if a[i] != b[i]:
+			return a[i] > b[i]
+	return false
+
+
+func _objective_rank(state: Dictionary, heroes: Array, combat: float) -> Array:
+	var terminal := 1
+	if state.outcome == "victory":
+		terminal = 2
+	elif state.outcome == "defeat":
+		terminal = 0
+	return [terminal, _objective_value(state, heroes), combat]
+
+
+func _living_heroes(state: Dictionary, ids: Array) -> Array:
+	var result := []
+	for id in ids:
+		var unit := Board.entity(state, id)
+		if Board.alive(unit):
+			result.append(unit)
+	return result
+
+
+func _nearest_distance(units: Array, target: Vector2i) -> int:
+	var distance := 1000
+	for unit in units:
+		distance = mini(distance, Board.distance(unit.position, target))
+	return distance
+
+
+# Minimum total distance to different unoccupied circles, not the same circle
+# repeatedly. Living enemies and summons already on circles count as occupants.
+func _circle_distance(units: Array, circles: Array, index := 0) -> int:
+	if index >= circles.size():
+		return 0
+	if units.is_empty():
+		return 100 * (circles.size() - index)
+	# A circle can remain unassigned. Charge each such circle independently,
+	# while allowing the available heroes to cover any subset of the circles.
+	var best := 100 + _circle_distance(units, circles, index + 1)
+	for i in units.size():
+		var remaining := units.duplicate()
+		var unit: Dictionary = remaining.pop_at(i)
+		best = mini(best, Board.distance(unit.position, circles[index]) \
+			+ _circle_distance(remaining, circles, index + 1))
+	return best
+
+
+# Terrain-only shortest path: occupants can move, collapsed bridge cells cannot.
+func _path_distance(state: Dictionary, units: Array, target: Vector2i) -> int:
+	var distances := {target: 0}
+	var queue: Array = [target]
+	var i := 0
+	while i < queue.size():
+		var cell: Vector2i = queue[i]
+		i += 1
+		for step in Board.DIRECTIONS:
+			var next: Vector2i = cell + step
+			if not distances.has(next) and Board.passable(state, next):
+				distances[next] = distances[cell] + 1
+				queue.append(next)
+	var best := 1000
+	for unit in units:
+		var distance := int(distances.get(unit.position, 1000))
+		# A gate can close underneath a runner. Movement out of that cell is
+		# still legal; only the destination terrain needs to be passable.
+		if distance == 1000 and state.objective.get("handler") == "pressure_gate" \
+				and unit.position == state.objective.gate:
+			for step in Board.DIRECTIONS:
+				var next: Vector2i = unit.position + step
+				if distances.has(next):
+					distance = mini(distance, int(distances[next]) + 1)
+		best = mini(best, distance)
+	return best
+
+
+func _objective_value(state: Dictionary, hero_ids: Array) -> float:
+	var objective: Dictionary = state.objective
+	var heroes := _living_heroes(state, hero_ids)
+	match objective.handler:
+		"pressure_gate":
+			var runners := heroes.filter(func(unit): return unit.position != objective.plate)
+			var distance := _path_distance(state, runners, objective.exit)
+			if distance < 1000:
+				return -float(distance)
+			return -1000.0 - _nearest_distance(heroes, objective.plate)
+		"ritual":
+			var empty := []
+			for circle in objective.circles:
+				if not Board.living_character_at(state, circle):
+					empty.append(circle)
+			var available := heroes.filter(func(unit): return unit.position not in objective.circles)
+			return float(objective.held_turns * 10000 + (objective.circles.size() - empty.size()) * 1000 \
+				- _circle_distance(available, empty))
+		"collapsing_bridge", "sabotaged_bridge":
+			return -float(_path_distance(state, heroes, objective.exit))
+		"treasure_noise":
+			return -float(_nearest_distance(heroes, objective.treasure) * 10 + objective.noise)
+		"herd_sheep":
+			var penned := 0
+			var distance := 0
+			for id in objective.subjects:
+				var sheep := Board.entity(state, id)
+				if not Board.alive(sheep):
+					continue
+				if sheep.position in objective.pen:
+					penned += 1
+				else:
+					var nearest := 1000
+					for cell in objective.pen:
+						nearest = mini(nearest, Board.distance(sheep.position, cell))
+					distance += nearest
+			return float(penned * 1000 - distance)
+		"wagon", "escort":
+			var subject := Board.entity(state, objective.subject)
+			if not Board.alive(subject):
+				return -10000.0
+			var distance := Board.distance(subject.position, objective.destination)
+			var influence := _nearest_distance(heroes, subject.position)
+			if objective.handler == "wagon":
+				influence = 0
+				for unit in state.units:
+					if Board.alive(unit) and Board.team(state, unit) == "enemies" \
+							and Board.distance(unit.position, subject.position) == 1:
+						influence += 1
+			return float(-distance * 1000 + subject.hp * 10 - influence)
+		"leave_zone":
+			var subject := Board.entity(state, objective.subject)
+			if not Board.alive(subject):
+				return -10000.0
+			var nearest := 1000
+			for x in state.width:
+				for y in state.height:
+					var cell := Vector2i(x, y)
+					if Board.passable(state, cell) and not Board.in_zone(state, objective.zone, cell):
+						nearest = mini(nearest, Board.distance(subject.position, cell))
+			return float(-nearest * 1000 + subject.hp * 10 - _nearest_distance(heroes, subject.position))
+	# Survival and unfamiliar handlers fall back to real combat safety.
+	return 0.0

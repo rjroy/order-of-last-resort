@@ -150,34 +150,34 @@ The groupings below identify missions by their former practice outings; they are
 | Former grouping | Mission | What to watch for |
 |---|---|---|
 | **The company's first outing** | Trouble on the Road (`bridge_patrol`) | The patrol has no round limit. |
-| | The Last Ferryman (`company_rescue`) | Get the ferryman to the landing before the bridge fails. |
+| | The Last Ferryman (`company_rescue`) | Lead the ferryman to the landing; Harpooners return at the near corners every sixth round when clear. |
 | **Village Troubles** | The Goblin Mob (`goblin_mob`) | Watch for the skeleton's friendly fire. |
 | | The Harpoon Squad (`harpoon_squad`) | Prevent Hookhand from setting up a Bruiser's strike. |
 | | The Unwelcome Guest (`unwelcome_guest`) | Get the troll outside the village square alive. |
 | **Border Watch** (`border_watch`) | The Shield Wall (`shield_wall`) | Separate the Archer from the Shieldbearers or take out the guards first. |
-| | The Wrong Side of the Door (`wrong_side_of_the_door`) | Get one hero to the exit while another living character, even an enemy, holds the gate open on the plate. |
+| | The Wrong Side of the Door (`wrong_side_of_the_door`) | Get one hero to the exit while a living character holds the plate. Two Goblins start beyond the gate; more enter behind the heroes at A1 and A5 on odd rounds starting in round 3. |
 | | The Cowardly Captain (`cowardly_captain`) | Grunts hit harder next to the Captain. Split them up or cut off the Captain's retreat. |
 | **Powder Run** (`powder_run`) | The Explosive Situation (`explosive_situation`) | A dying Bomber hurts anyone adjacent. Set off a chain reaction without catching your own company in it. |
-| | The Bridge Is Out (`bridge_is_out`) | Get one hero to the far bank. The spans collapse at the ends of rounds 4 and 6, defeating anyone still on them. |
-| | The Last Wagon (`last_wagon`) | Raiders target the wagon. Clear adjacent enemies to keep it moving, or intercept the next attacker. |
+| | The Bridge Is Out (`bridge_is_out`) | Get one hero to the far bank. Raiders keep coming to destroy the crossing; each section takes two hits to fall. Delay them long enough to get across. |
+| | The Last Wagon (`last_wagon`) | Raiders target the wagon. Clear adjacent enemies to keep it moving. Another raider enters at F1 every fourth round if the entry is clear. |
 | **Fairground Fracas** (`fairground_fracas`) | The Duelists (`duelists`) | A surviving Duelist retaliates if the attacker is still adjacent after the hit. Use range or end the attack out of reach. |
 | | The Great Sheep Escape (`great_sheep_escape`) | Get all three living sheep into the east pen at once. Unpenned sheep flee nearby characters, including the opposing shepherd. |
 | | The Odd Couple (`odd_couple`) | The Trickster can swap with the hard-hitting Ogre once. Watch where that leaves exposed heroes. |
 | **Night Duty** (`night_duty`) | The Unfortunate Healer (`unfortunate_healer`) | The enemy Healer can repeatedly restore 3 HP to a wounded ally within 2 tiles. Separate the Bruisers from their support or finish one before it can be healed. |
-| | Don't Wake the Giant (`dont_wake_the_giant`) | Reach the treasure without exceeding 12 noise. Holding is silent; moves, other abilities, and songs cost 1, 2, and 3 respectively. |
-| | Hold the Line (`hold_the_line`) | Keep one hero standing through round 6. Enemies close in from both sides, but you do not have to defeat them. |
+| | Don't Wake the Giant (`dont_wake_the_giant`) | Reach G3 and finish the round at 6 noise or less. Moves and holds are silent; hero abilities add 2, performances 3, and enemy abilities 1. A round without hero noise reduces noise by 1 to a minimum of 0. A goblin enters G1 every third round if clear. |
+| | Hold the Line (`hold_the_line`) | Keep one hero standing through round 8. Goblins and Archers attack from both sides; Bruisers arrive in round 3, Archers and a War Drummer in round 5, and War Drummers in round 7. Blocked entries wait. You do not have to defeat the attackers. |
 | **Rival Claims** (`rival_claims`) | The Last One Standing (`last_one_standing`) | Kill order matters: surviving Bandits gain damage, movement, or damage reduction, depending on which Bandit remains. |
-| | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap at round's end resets progress. |
+| | The Unfortunate Ritual (`unfortunate_ritual`) | Occupy all three circles at the end of two consecutive rounds. Foes and summons count; any gap resets progress. Two goblins start east; two more attempt to enter every other round from round 3, alternating west and east. Blocked entries are skipped. |
 | | The Mirror Company (`mirror_company`) | Watch the rival Knight's pushes and the Wizard's nearest-target blast. Decide when to go after their Healer. |
 
 #### Launch a standalone mission
 
-A `--mission` launch opens an isolated battle with a restart button. It uses the authored starting party unless you supply `--party`, and does not read or change a guild profile, award guild rewards, or carry anything into another mission. Practice and mission-authored standalone parties can retain authored orders rather than the guild roster's learned-order progression. In standalone, for example, the Smith's legacy Pursue uses the equipped offense rather than only Hammer Time. Missions without an authored party, including the company's first outing, require `--party`. Supply exactly one distinct commandable hero per encounter slot, in deployment order.
+A `--mission` launch opens an isolated battle with a restart button. It uses the authored starting party unless you supply `--party`, and does not read or change a guild profile, award guild rewards, or carry anything into another mission. In stock missions, each deployed hero starts as a newly recruited hero, with no purchases or saved preferences. Practice and external custom content retain their authored character definitions unless a custom hero has an explicit `--loadout`. Missions without an authored party, including the company's first outing, require `--party`. Supply exactly one distinct commandable hero per encounter slot, in deployment order.
 
-Add repeatable `--loadout=hero:field=id,...` options to change selected heroes' `offense`, `utility`, and/or starting `order`. Omitted fields retain their catalog defaults. Choices include the catalog's available ability and order unlocks, without buying them in a guild; the selected order must be compatible with the equipped abilities. Other passive techniques, such as Song Weaving, are not granted. Invalid heroes, choices, duplicate fields or duplicate hero loadouts stop the launch with an error. Both options require an explicit `--mission`. Custom content uses its own authored party slots and guild kit choices.
+Add repeatable `--loadout=hero:field=id,...` options to change selected heroes' `offense`, `utility`, and/or starting `order`. Omitted fields retain their fresh guild defaults; other heroes retain their normal standalone kits. Choices include the catalog's available ability and order unlocks, without buying them in a guild; the selected order must be compatible with the equipped abilities. Other passive techniques, such as Song Weaving, are not granted. Invalid heroes, choices, duplicate fields or duplicate hero loadouts stop the launch with an error. Both options require an explicit `--mission`. Custom content uses its own authored party slots and guild kit choices.
 
 ```sh
-# The authored default party and kits
+# The authored default party with fresh guild kits
 godot --path games/company-of-unlikely-heroes -- --mission=wrong_side_of_the_door
 # An ordered party for a mission without a default party
 godot --path games/company-of-unlikely-heroes -- --mission=bridge_patrol --party=bard,healer,knight
@@ -235,7 +235,7 @@ These examples use the standalone missions' authored parties and fresh opening p
 
 ### Company and combat
 
-Your deployment order stays fixed for the commission. In Trouble on the Road, the patrol has no round limit. In The Last Ferryman, get the ferryman to the marked landing before the bridge fails. Clearing the bridge of enemies does not by itself win the rescue.
+Your deployment order stays fixed for the commission. In Trouble on the Road, the patrol has no round limit. In The Last Ferryman, lead the ferryman to the marked landing. He can move as far east as the leading living deployed hero's column, even on a different row, but not past it. Occupied tiles still block him: a hero on D3 must step off the bridge before he can cross. Clearing the bridge of enemies does not by itself win the rescue.
 
 Give each hero a standing order. Each round you may replace **one** hero's order with a direct command. Select a hero to see their named equipped abilities, including unavailable abilities and their reasons. For a quick Move, click a legal destination without choosing an ability. To use a targeted ability, choose its button, then click a marked legal target; if several valid occupants share a cell, choose the intended occupant. Abilities that do not need a chosen target stage immediately.
 
@@ -251,12 +251,12 @@ After a victory with another mission ahead, inspect the debrief before continuin
 | Unimpressed Healer | A staff bonk damages an adjacent enemy or obstacle and draws an enemy’s attention. | Heal restores 2 HP within 2 tiles. Direct Heal chooses self or an eligible ally. Support chooses self when wounded, otherwise the nearest eligible companion, even at full health. |
 | Enthusiastic Caster | Blast deals 3 damage within 4 tiles. Direct Blast targets a legal character or obstacle, including an eligible ally. Standing Blast seeks the nearest target. | Choose someone to pull. They land where the caster stood; the caster takes 1 damage and knockdown from recoil. |
 | Mixologist | **Acid:** Deal 1 damage to a chosen hostile character up to three tiles away, plus a forecast reaction. | **Healing Potion:** Heal yourself or a chosen adjacent friendly character for 1 HP, including civilians and summons, plus a forecast reaction. |
-| Daft Dodger | Wasn't Me marks an enemy beside another living character; its next attack is redirected to an adjacent character, including an ally. | Direct Confusing Dodge swaps with a chosen eligible character, friend or foe. The guild standing Dodge favors a long swap away from danger; legacy standalone Dodge chooses the furthest other living character. |
-| Friendly Crypter | Summon Skeleton puts a 1 HP skeleton on an open neighboring tile. | Raise Dead consumes an unoccupied enemy corpse and puts a zombie there with half the enemy's maximum HP, rounded up. The guild starter Make a Friend summons once on a legal adjacent tile closest to an enemy; the legacy standalone Crypter starts on Hold. |
-| Bad Bard | Healing Sonnet makes a living opponent scream for 1 damage. Direct Sonnet chooses the opponent; standing Sonnet chooses one at random. It does not heal. | Inspiring Melody makes an eligible opponent laugh away their next turn. Direct Melody chooses the opponent; standing Melody chooses one at random. The guild Bard starts on Melody; the legacy standalone Bard starts on Hold and can take either song as a standing order. |
+| Daft Dodger | Wasn't Me marks an enemy beside another living character; its next attack is redirected to an adjacent character, including an ally. | Direct Confusing Dodge swaps with a chosen eligible character, friend or foe. Standing Dodge favors a long swap away from danger. |
+| Friendly Crypter | Summon Skeleton puts a 1 HP skeleton on an open neighboring tile. | Raise Dead consumes an unoccupied enemy corpse and puts a zombie there with half the enemy's maximum HP, rounded up. The starter Make a Friend summons once on a legal adjacent tile closest to an enemy. |
+| Bad Bard | Healing Sonnet makes a living opponent scream for 1 damage. Direct Sonnet chooses the opponent; standing Sonnet chooses one at random. It does not heal. | Inspiring Melody makes an eligible opponent laugh away their next turn. Direct Melody chooses the opponent; standing Melody chooses one at random. The Bard starts on Melody; the Sonnet order is a separate unlock. |
 | Hobby Smith | **Hammer Time** deals 2 damage to an adjacent opponent or damageable obstacle without shoving or taunting. | **Try This** fits another hero so they can use an alternate form of an ability once. |
 
-Legacy standalone Dodger distance ties and redirect victim ties use the lowest character instance ID. When the marked enemy attacks, Wasn't Me looks for an adjacent living character other than the attacker and its original target. If nobody else is there, the original target takes the attack. Either way, the mark is spent. Movement before the attack can change who takes the blame, and a reflecting aura can still redirect the resulting attack.
+When the marked enemy attacks, Wasn't Me looks for an adjacent living character other than the attacker and its original target, breaking victim ties by lowest character instance ID. If nobody else is there, the original target takes the attack. Either way, the mark is spent. Movement before the attack can change who takes the blame, and a reflecting aura can still redirect the resulting attack.
 
 When equipped, direct **Tripwire** lets you choose an eligible opponent within two tiles to block its next voluntary move; its standing order picks the nearest eligible opponent. Direct **Grave Bell** lets you choose another living character, friend or foe, to repel one tile if clear; its standing order picks the nearest other character.
 
@@ -272,7 +272,7 @@ The Bad Bard can Move or perform either song as a direct command. It interrupts 
 
 The **Take the Stage** outing reward adds an action and standing order. Direct Take the Stage lets you choose an eligible opponent; the standing order chooses one automatically. The chosen opponent and every opponent adjacent to it take the current Sonnet damage.
 
-To try it in the standalone patrol, launch `godot --path games/company-of-unlikely-heroes -- --mission=bridge_patrol --party=bard,healer,knight`. Set the Bad Bard's standing order to **Inspiring Melody**, leave the other two on their default orders, and commit three rounds, comparing the listeners. Switch to **Healing Sonnet** for round four to see damage against the raider who just laughed. Before committing, preview a Move for another hero to leave the song in place, then replace the command with a Bad Bard Move to see the song drop out of the forecast.
+To try it in the standalone patrol, launch `godot --path games/company-of-unlikely-heroes -- --mission=bridge_patrol --party=bard,healer,knight --loadout=bard:order=order_healing_sonnet`. This grants the Sonnet order for the test alongside the starting **Inspiring Melody**. Switch to Melody, leave the other two on their default orders, and commit three rounds, comparing the listeners. Switch to **Healing Sonnet** for round four to see damage against the raider who just laughed. Before committing, preview a Move for another hero to leave the song in place, then replace the command with a Bad Bard Move to see the song drop out of the forecast.
 
 #### Try the Hobby Smith
 
@@ -286,7 +286,7 @@ From the repository root, try this stock opening without a guild purchase:
 godot --path games/company-of-unlikely-heroes -- --mission=hold_the_line --party=blacksmith,knight,healer
 ```
 
-Leave the default orders alone. Select the Anxious Knight, choose the visible **Push → Pull** ability, and target the Bruiser at **G3**. The forecast shows the Smith fitting the Knight first, then the Knight pulling the Bruiser one tile closer to **F3**. Before committing, clear the command and compare: the Knight's standing **Guard** now becomes **Clear the Floor**, which shoves nearby allies as well as enemies instead of shielding them.
+Leave the default orders alone. Select the Anxious Knight, choose the visible **Push → Pull** ability, and target the Archer at **G3**. The forecast shows the Smith fitting the Knight first, then the Knight pulling the Archer one tile closer to **F3**. Before committing, clear the command and compare: the Knight's standing **Guard** now becomes **Clear the Floor**, which shoves nearby allies as well as enemies instead of shielding them.
 
 The game collects no playtest telemetry. The question to take away: **Did you enjoy trusting two of these people while you took charge of the third?**
 
@@ -294,7 +294,7 @@ The game collects no playtest telemetry. The question to take away: **Did you en
 
 Stock battles use Blender-rendered sprites for the heroes, the undead summons, and the field cast. The Hobby Smith and the Supply Wagon have their own sprite sheets. A flock shares one Sheep model; the three bandit siblings and the three rival heroes each have their own. The [cast inventory](../../.lore/work/games/company-of-unlikely-heroes/art/non-hero-cast.md) links models to missions. The [runtime manifest](assets/cast/manifest.json) maps performances to packaged sprite sheets; playing them needs neither Blender nor historical renders. The packaged audio assets need the first-launch import described above.
 
-From the repository root, try `godot --path games/company-of-unlikely-heroes -- --mission=hold_the_line` and commit through round four to see the reserve Archer and War Drummer. Other showcases are `mirror_company` for the rival trio, `great_sheep_escape` for the flock and shepherd, and `last_wagon` for the loaded wagon advancing, stalling, and breaking down. For the Ferryman, launch `--mission=company_rescue --party=knight,healer,wizard`.
+From the repository root, try `godot --path games/company-of-unlikely-heroes -- --mission=hold_the_line` and play until round five to see reserve Archers and a War Drummer enter if their tiles are clear. Other showcases are `mirror_company` for the rival trio, `great_sheep_escape` for the flock and shepherd, and `last_wagon` for the loaded wagon advancing, stalling, and breaking down. For the Ferryman, launch `--mission=company_rescue --party=knight,healer,wizard`.
 
 The [stock scene verification guide](tools/cast/verify_stock_scenes.md) describes how to run checks for stock openings and supported committed-action cases. The earlier heroes and summons retain their prior battle artwork; the original [static summon sources](assets/summons/README.md) are also preserved.
 

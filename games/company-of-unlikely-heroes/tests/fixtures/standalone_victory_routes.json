@@ -312,43 +312,65 @@
     "rounds": [
       {
         "command": {
-          "ability": "move",
-          "actor": "bard",
-          "target": "3,4"
-        }
-      },
-      {
-        "command": {
-          "ability": "healing_sonnet",
-          "actor": "bard"
-        }
-      },
-      {
-        "command": {
-          "ability": "healer_bonk",
-          "actor": "healer",
-          "target": "east_one"
-        }
-      },
-      {
-        "command": {
-          "ability": "inspiring_melody",
-          "actor": "bard"
-        }
-      },
-      {
-        "command": {
-          "ability": "move",
+          "ability": "wizard_blast",
           "actor": "wizard",
-          "target": "2,2"
+          "target": "west_archer"
         }
       },
-      {}
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "east_archer"
+        }
+      },
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "west_archer"
+        }
+      },
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "east_two"
+        }
+      },
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "west_bruiser"
+        }
+      },
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "west_bruiser"
+        }
+      },
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "east_drummer"
+        }
+      },
+      {
+        "command": {
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "east_drummer"
+        }
+      }
     ],
     "party": [
+      "knight",
       "healer",
-      "wizard",
-      "bard"
+      "wizard"
     ]
   },
   "great_sheep_escape": {
@@ -395,16 +417,16 @@
       },
       {
         "command": {
-          "ability": "move",
-          "actor": "healer",
-          "target": "2,2"
+          "ability": "wizard_blast",
+          "actor": "wizard",
+          "target": "bridge_raider"
         }
       },
       {
         "command": {
           "actor": "healer",
-          "ability": "healer_bonk",
-          "target": "bridge_raider"
+          "ability": "move",
+          "target": "2,2"
         }
       },
       {
@@ -439,12 +461,17 @@
     "party": [
       "knight",
       "healer",
-      "bard"
+      "wizard"
     ]
   },
   "dont_wake_the_giant": {
     "rounds": [
       {
+        "orders": {
+          "healer": "order_hold",
+          "wizard": "order_cautious",
+          "bard": "order_hold"
+        },
         "command": {
           "ability": "move",
           "actor": "healer",
@@ -471,6 +498,27 @@
           "actor": "healer",
           "target": "4,2"
         }
+      },
+      {
+        "command": {
+          "ability": "move",
+          "actor": "healer",
+          "target": "5,2"
+        }
+      },
+      {
+        "command": {
+          "ability": "healer_bonk",
+          "actor": "healer",
+          "target": "treasure_guard_wave_3"
+        }
+      },
+      {
+        "command": {
+          "ability": "move",
+          "actor": "healer",
+          "target": "6,2"
+        }
       }
     ],
     "party": [
@@ -491,7 +539,8 @@
       {
         "command": {
           "ability": "healer_heal",
-          "actor": "healer"
+          "actor": "healer",
+          "target": "knight"
         }
       },
       {
@@ -499,6 +548,13 @@
           "ability": "move",
           "actor": "knight",
           "target": "2,2"
+        }
+      },
+      {
+        "command": {
+          "ability": "move",
+          "actor": "knight",
+          "target": "3,2"
         }
       },
       {
@@ -515,7 +571,6 @@
           "target": "2,3"
         }
       },
-      {},
       {
         "command": {
           "actor": "healer",

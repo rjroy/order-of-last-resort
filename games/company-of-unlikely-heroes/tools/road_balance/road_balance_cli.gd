@@ -3,6 +3,7 @@ extends SceneTree
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
 const Runner = preload("res://tools/road_balance/road_playtester.gd")
+const Progression = preload("res://guild/guild_progression.gd")
 const STANDALONE = ["no_room_to_swing", "last_crate_on_the_road", "longbows_blind_spot",
 	"friars_last_favor", "wrong_twin", "hired_hammer", "borrowed_armor",
 	"empty_helmets", "very_long_spear", "big_windup"]
@@ -11,17 +12,26 @@ const STANDALONE = ["no_room_to_swing", "last_crate_on_the_road", "longbows_blin
 func _initialize() -> void:
 	var suite := "pilot"
 	var path := ""
+	var round_limit := 0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--suite="):
 			suite = arg.trim_prefix("--suite=")
 		elif arg.begins_with("--report="):
 			path = arg.trim_prefix("--report=")
+		elif arg.begins_with("--round-limit="):
+			var value := arg.trim_prefix("--round-limit=")
+			if not value.is_valid_int() or int(value) < 1:
+				_fail("Round limit must be a positive integer")
+				return
+			round_limit = int(value)
 		else:
 			_fail("Unknown option: " + arg)
 			return
-	if suite not in ["pilot", "catalog"] or path.is_empty():
-		_fail("Supply --suite=pilot|catalog and --report=<JSON path>")
+	if suite not in ["pilot", "catalog", "destination"] or path.is_empty():
+		_fail("Supply --suite=pilot|catalog|destination and --report=<JSON path>")
 		return
+	if round_limit == 0:
+		round_limit = 20 if suite == "destination" else 12
 	if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
 		_fail("Report destination already exists: " + path)
 		return
@@ -32,10 +42,19 @@ func _initialize() -> void:
 	var cases: Array = []
 	if suite == "pilot":
 		for mission in ["big_windup", "big_windup_t3", "big_windup_t4", "big_windup_t5"]:
-			if not _cases(cases, defs, mission, "catalog"):
+			if not _cases(cases, defs, mission, "catalog", round_limit):
 				return
 		for mission in ["bridge_patrol", "explosive_situation"]:
-			if not _cases(cases, defs, mission, "reference"):
+			if not _cases(cases, defs, mission, "reference", round_limit):
+				return
+	elif suite == "destination":
+		var ids: Array = []
+		for id in defs.mission_reports:
+			if defs.mission_reports[id].has("destination_descriptors"):
+				ids.append(id)
+		ids.sort()
+		for id in ids:
+			if not _cases(cases, defs, id, "catalog", round_limit, true):
 				return
 	else:
 		var selected := {}
@@ -53,7 +72,7 @@ func _initialize() -> void:
 		var ids: Array = selected.keys()
 		ids.sort()
 		for id in ids:
-			if not _cases(cases, defs, id, "catalog"):
+			if not _cases(cases, defs, id, "catalog", round_limit):
 				return
 	if FileAccess.file_exists(path) or DirAccess.dir_exists_absolute(path):
 		_fail("Report destination appeared during simulation: " + path)
@@ -62,7 +81,7 @@ func _initialize() -> void:
 	if file == null:
 		_fail("Cannot write report: " + path)
 		return
-	file.store_string(JSON.stringify({"suite": suite, "round_limit": 12, "cases": cases}, "\t"))
+	file.store_string(JSON.stringify({"suite": suite, "round_limit": round_limit, "cases": cases}, "\t"))
 	if file.get_error() != OK:
 		_fail("Failed writing report: " + path)
 		return
@@ -71,7 +90,8 @@ func _initialize() -> void:
 	quit(0)
 
 
-func _cases(cases: Array, defs: Dictionary, mission: String, variant: String) -> bool:
+func _cases(cases: Array, defs: Dictionary, mission: String, variant: String,
+		round_limit: int, fresh_kits := false) -> bool:
 	var rules := Rules.new()
 	var runner := Runner.new()
 	for roster in [["knight", "healer", "wizard"], ["knight", "alchemist", "bard"]]:
@@ -80,6 +100,16 @@ func _cases(cases: Array, defs: Dictionary, mission: String, variant: String) ->
 			if state.is_empty():
 				_fail("Cannot open %s with %s" % [mission, str(roster)])
 				return false
+			if fresh_kits:
+				var kits := {}
+				for id in roster:
+					var kit := Progression.fresh_kit(defs, id)
+					if kit.is_empty():
+						_fail("Hero '%s' has no valid starting guild kit" % id)
+						return false
+					kits[id] = kit
+					state.orders[id] = kit.default_order
+				state["_guild"] = Catalog.FrozenCatalog.new({"kits": kits})
 			if wounded:
 				for unit in state.units:
 					if unit.id in roster:
@@ -88,11 +118,14 @@ func _cases(cases: Array, defs: Dictionary, mission: String, variant: String) ->
 			for unit in state.units:
 				opening.append({"id": unit.id, "character_id": unit.character_id,
 					"position": unit.position, "hp": unit.hp, "max_hp": unit.max_hp})
-			for policy in ["wizard_first", "forecast_first"]:
+			var policies := ["wizard_first", "forecast_first"]
+			if fresh_kits:
+				policies.append("objective_first")
+			for policy in policies:
 				# Without a Wizard, wizard_first falls back to forecast_first.
 				if policy == "wizard_first" and "wizard" not in roster:
 					continue
-				var result: Dictionary = runner.run_case(rules, state, policy, 12)
+				var result: Dictionary = runner.run_case(rules, state, policy, round_limit)
 				if result.has("error"):
 					_fail("%s: %s" % [mission, result.error])
 					return false

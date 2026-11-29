@@ -4,6 +4,7 @@ extends SceneTree
 # Controlled boards test rules, not the coordinates or balance of authored encounters.
 const Fixture = preload("res://tests/fixtures/rules_catalog.gd")
 const Catalog = preload("res://content/catalog.gd")
+const Board = preload("res://rules/board.gd")
 const IDS := ["wrong_side_of_the_door", "hold_the_line", "great_sheep_escape",
 	"bridge_is_out", "dont_wake_the_giant", "unfortunate_ritual", "last_wagon"]
 var rules = preload("res://rules/rules.gd").new()
@@ -13,14 +14,23 @@ var failures: Array[String] = []
 func _initialize() -> void:
 	_test_authored_openings()
 	_test_gate()
+	_test_authored_gate_reinforcements()
 	_test_survival()
 	_test_sheep()
 	_test_bridge()
-	_test_authored_bridge_deadline()
+	_test_authored_bridge_pressure()
+	_test_bridge_sabotage()
+	_test_bridge_stranded_company()
+	_test_saboteur_stop_move()
+	_test_stranded_spent_swap()
 	_test_combat_untimed()
 	_test_noise()
 	_test_ritual()
+	_test_authored_ritual_reinforcements()
+	_test_ritual_blocked_reinforcement()
+	_test_ritual_future_occupants()
 	_test_wagon()
+	_test_wagon_reinforcements()
 	_test_objective_knockdown()
 	_test_mixed_objective_skips()
 	_test_guard_objective_knockdown()
@@ -57,6 +67,9 @@ func _fixture(objective: Dictionary, units: Array, behavior_fixture := "", knock
 		defs.behaviors.threat.params.ability = "enemy_attack"
 		defs.behaviors.threat.params.fallback_teams = ["civilian"]
 		defs.abilities.enemy_attack.targeting.teams = ["civilian"]
+	elif behavior_fixture == "noise_enemy":
+		defs.classes.enemy.behavior = "threat"
+		defs.behaviors.threat.params.ability = "enemy_attack"
 	elif behavior_fixture in ["mixed_skips", "mixed_hold", "objective_guard"]:
 		if behavior_fixture != "mixed_hold":
 			defs.classes.civilian.abilities.append("knight_aura")
@@ -205,6 +218,42 @@ func _test_gate() -> void:
 		_check(dead.outcome != "victory", "Dead hero at exit does not win")
 
 
+func _test_authored_gate_reinforcements() -> void:
+	var defs := Catalog.read_default()
+	defs.characters.goblin.behavior = "hold"
+	var state: Dictionary = rules.open_mission(defs, "wrong_side_of_the_door",
+		["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock gate opens for reinforcement checks")
+	if state.is_empty():
+		return
+	state.orders = {}
+	var seen := {}
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			seen[unit.id] = true
+			_check(unit.character_id == "goblin" and unit.position.x > state.objective.gate.x,
+				"Each opening gate enemy is a Goblin beyond the gate")
+	_check(seen.size() == 2, "Gate opens with exactly two Goblins")
+	for next_round in range(2, 8):
+		state = _round(state, "Gate prepares round %d" % next_round)
+		if state.is_empty():
+			return
+		var entries: Array[Vector2i] = []
+		for unit in state.units:
+			if Board.team(state, unit) != "enemies" or seen.has(unit.id):
+				continue
+			seen[unit.id] = true
+			entries.append(unit.position)
+			_check(unit.character_id == "goblin", "Gate reinforcement is a Goblin")
+			unit.hp = 0
+		var wave := next_round % 2 == 1
+		_check(entries.size() == (2 if wave else 0),
+			"Gate adds two enemies only on odd rounds from round 3 (round %d)" % next_round)
+		if wave:
+			_check(Vector2i(0, 0) in entries and Vector2i(0, 4) in entries,
+				"Gate reinforcements arrive behind the heroes at A1 and A5")
+
+
 func _test_survival() -> void:
 	var obj := _objective("survive", {"turns": 6})
 	var state := _fixture(obj, _heroes())
@@ -315,41 +364,190 @@ func _test_bridge() -> void:
 		_check(won.outcome == "victory", "Living hero reaching far side wins")
 
 
-func _test_authored_bridge_deadline() -> void:
+func _bridge_opening() -> Dictionary:
 	var defs: Dictionary = Catalog.read_default()
 	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["necromancer", "rogue", "bard"])
-	_check(not state.is_empty(), "Authored bridge opens for the waiting company")
+	_check(not state.is_empty(), "Authored bridge opens for the test company")
+	if not state.is_empty():
+		for id in state.party:
+			_entity(state, id).hp = 1000
+			_entity(state, id).max_hp = 1000
+	return state
+
+
+func _remove_bridge_enemies(state: Dictionary) -> void:
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			unit.hp = 0
+
+
+func _bridge_hits(events: Array) -> Array:
+	return events.filter(func(event: Dictionary) -> bool:
+		return event.get("type") == "bridge_hit")
+
+
+func _test_saboteur_stop_move() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock bridge opens for stopped saboteur test")
 	if state.is_empty():
 		return
-	var deadline: int = rules.deadline(state)
-	_check(deadline >= 6 and deadline <= 30, "Bridge has a bounded authored crossing deadline after both collapses")
-	if deadline > 0:
-		_check(str(rules.mission_definition(state).objective.text).to_lower().contains("round %d" % deadline),
-			"Bridge objective explains the crossing deadline")
-	# Still exercise the actual softlock when no deadline has been authored yet.
-	var final_round := deadline if deadline >= 6 and deadline <= 30 else 6
-	for turn in range(1, final_round + 1):
-		if turn == final_round:
-			var crossing := state.duplicate(true)
-			_entity(crossing, "necromancer").position = crossing.objective.exit
-			var won := _round(crossing, "Bridge exit on deadline")
-			if not won.is_empty():
-				_check(won.outcome == "victory", "A living hero at the exit on the deadline wins")
-		state = _round(state, "Authored bridge waiting round %d" % turn)
+	var start: Vector2i = _entity(state, "bridge_raider").position
+	var free := _round(state.duplicate(true), "Unrestrained saboteur approaches")
+	if free.is_empty():
+		return
+	_check(_entity(free, "bridge_raider").position != start,
+		"Unrestrained saboteur would move toward the crossing")
+	var stopped := state.duplicate(true)
+	_entity(stopped, "bridge_raider").statuses["held_in_place"] = {"source_id": "knight"}
+	var result := _round(stopped, "Saboteur held in place")
+	if not result.is_empty():
+		_check(_entity(result, "bridge_raider").position == start,
+			"Ordinary stop_move prevents the saboteur's voluntary approach")
+
+
+func _test_stranded_spent_swap() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	# Give only the Knight a one-use swap, already spent. No deployed hero has
+	# another nonlocal movement ability.
+	defs.classes.knight.abilities.append("ogre_swap")
+	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock bridge opens with the controlled one-use swap")
+	if state.is_empty():
+		return
+	_entity(state, "knight")["ability_uses"] = {"ogre_swap": 1}
+	for cell in [Vector2i(2, 1), Vector2i(2, 2), Vector2i(2, 3)]:
+		Board.set_tile(state, cell, "void")
+	_check(not rules.tile_definition(state, Vector2i(2, 2)).get("passable", true),
+		"Controlled stranded company has a severed center lane")
+	var result := _round(state, "Severed bridge with only a spent swap")
+	if not result.is_empty():
+		_check(result.outcome == "defeat",
+			"A spent one-use swap cannot keep a stranded company in an ongoing mission")
+
+
+func _test_bridge_stranded_company() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	var state: Dictionary = rules.open_mission(defs, "bridge_is_out", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock company opens for the stranded-crossing test")
+	if state.is_empty():
+		return
+	var spans := [Vector2i(2, 1), Vector2i(2, 2), Vector2i(2, 3)]
+	var severed := false
+	for turn in range(1, 31):
+		var before := state.duplicate(true)
+		state = _round(state, "Stock company waits for bridge sabotage round %d" % turn)
 		if state.is_empty():
 			return
-		for id in state.party:
-			var hero := _entity(state, id)
-			_check(hero.get("hp", 0) > 0 and hero.get("position", Vector2i(99, 99)).x < 2,
-				"Waiting company remains alive on the west side in round %d" % turn)
-		for span in state.objective.collapses:
-			for cell in span.cells:
-				_check(rules.tile_definition(state, cell).get("passable", false) == (turn < span.round),
-					"Authored span changes passability on its scheduled round")
-		_check(state.outcome == ("defeat" if turn == final_round else "ongoing"),
-			"Unaided bridge waiting resolves as defeat at the crossing deadline, not earlier")
+		var closed := true
+		for cell in spans:
+			closed = closed and not rules.tile_definition(state, cell).get("passable", true)
+		if closed:
+			severed = true
+			for id in state.party:
+				var hero := _entity(state, id)
+				_check(hero.get("hp", 0) > 0 and hero.position.x < 2,
+					"Stranded stock company remains living on the west side")
+			_check(state.outcome == "defeat",
+				"A living company with no crossing or gap bypass loses when all lanes are severed")
+			# The same final sabotage must not defeat a living hero already beyond the gap.
+			_entity(before, "knight").position = Vector2i(6, 3)
+			var far_bank := _round(before, "Final bridge cut with a hero on the far bank")
+			if not far_bank.is_empty():
+				_check(far_bank.outcome != "defeat",
+					"A hero on the far bank retains a viable route to the exit")
+			break
 		if state.outcome != "ongoing":
 			break
+	_check(severed, "Uninterrupted saboteurs sever all three stock crossing lanes")
+
+
+func _test_authored_bridge_pressure() -> void:
+	var state := _bridge_opening()
+	if state.is_empty():
+		return
+	_check(rules.deadline(state) <= 0, "Authored bridge has no fixed round deadline")
+	var late := state.duplicate(true)
+	_remove_bridge_enemies(late)
+	late.round = 100
+	var late_result := _round(late, "Bridge with enemies cleared at a late round")
+	if not late_result.is_empty():
+		_check(late_result.outcome == "ongoing",
+			"Neither the late round nor clearing enemies ends the crossing")
+	var crossing := late.duplicate(true)
+	_entity(crossing, "necromancer").position = crossing.objective.exit
+	var won := _round(crossing, "Bridge exit at a late round")
+	if not won.is_empty():
+		_check(won.outcome == "victory", "A living hero reaching the far bank wins")
+
+	# Clear attackers between rounds to observe new arrivals independently of combat.
+	var seen: Dictionary = {}
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			seen[unit.id] = true
+	var arrivals := 0
+	for turn in range(1, 21):
+		_remove_bridge_enemies(state)
+		state = _round(state, "Bridge reinforcement round %d" % turn)
+		if state.is_empty():
+			return
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies" and unit.get("hp", 0) > 0 and not seen.has(unit.id):
+				seen[unit.id] = true
+				arrivals += 1
+		if state.outcome != "ongoing":
+			break
+	_check(arrivals >= 2, "Cleared bridge attackers are replaced repeatedly")
+
+
+func _test_bridge_sabotage() -> void:
+	var state := _bridge_opening()
+	if state.is_empty():
+		return
+	var hit_counts: Dictionary = {}
+	var saw_crack := false
+	var saw_drop := false
+	var checked_interruption := false
+	for turn in range(1, 31):
+		var forecast: Dictionary = rules.preview_round(state)
+		_check(forecast.get("valid", false), "Bridge sabotage forecast is valid")
+		if not forecast.get("valid", false):
+			return
+		var hits := _bridge_hits(forecast.get("events", []))
+		if not hits.is_empty() and not checked_interruption:
+			var interrupted := state.duplicate(true)
+			_remove_bridge_enemies(interrupted)
+			var interrupted_plan: Dictionary = rules.preview_round(interrupted)
+			_check(interrupted_plan.get("valid", false), "Clearing attackers still forecasts")
+			if interrupted_plan.get("valid", false):
+				_check(_bridge_hits(interrupted_plan.get("events", [])).is_empty(),
+					"Removing attackers prevents their forecast sabotage")
+			checked_interruption = true
+		var result := _round(state, "Bridge sabotage round %d" % turn)
+		if result.is_empty():
+			return
+		for hit in hits:
+			var cell: Variant = hit.get("position")
+			_check(cell is Vector2i, "Each observable bridge hit identifies its cell")
+			if not cell is Vector2i:
+				continue
+			hit_counts[cell] = hit_counts.get(cell, 0) + 1
+			if hit_counts[cell] == 1:
+				_check(rules.tile_definition(state, cell).get("passable", false),
+					"First hit targets a still-passable bridge cell")
+				_check(rules.tile_definition(result, cell).get("passable", false),
+					"First observable hit cracks rather than drops its bridge cell")
+				saw_crack = true
+			elif hit_counts[cell] == 2:
+				_check(not rules.tile_definition(result, cell).get("passable", true),
+					"Second hit on the same bridge cell drops it")
+				saw_drop = true
+		state = result
+		if saw_drop or state.outcome != "ongoing":
+			break
+	_check(saw_crack, "An attacker produces an observable bridge hit")
+	_check(saw_drop, "Repeated sabotage can drop a previously hit bridge cell")
+	_check(checked_interruption, "A forecast sabotage attempt can be interrupted")
 
 
 func _test_combat_untimed() -> void:
@@ -366,23 +564,40 @@ func _test_combat_untimed() -> void:
 
 func _test_noise() -> void:
 	var obj := _objective("treasure_noise", {"treasure": Vector2i(4, 4),
-		"noise": 0, "threshold": 2})
+		"noise": 3, "threshold": 6})
 	var state := _fixture(obj, _heroes())
 	if state.is_empty():
 		return
-	# A regular move produces one noise; the counter persists between rounds.
-	for turn in range(2):
-		var target := "1,0" if turn == 0 else "0,0"
-		state = rules.choose_manual(state, "knight", "move", target)
-		state = _round(state, "Noise move %d" % turn)
-		if state.is_empty():
-			return
-		_check(state.objective.get("noise", -1) == turn + 1 and state.outcome == "ongoing",
-			"Move noise accumulates; equality with threshold is safe")
 	state = rules.choose_manual(state, "knight", "move", "1,0")
-	var loud := _round(state, "Noise exceeds threshold")
+	var moved := _round(state, "Silent hero move")
+	if not moved.is_empty():
+		_check(_entity(moved, "knight").position == Vector2i(1, 0)
+			and moved.objective.get("noise") == 2,
+			"An executed move is silent and a quiet hero round reduces noise by one")
+	var floor_state := _fixture(obj, _heroes())
+	floor_state.objective.noise = 0
+	var floor_result := _round(floor_state, "Quiet noise floor")
+	if not floor_result.is_empty():
+		_check(floor_result.objective.get("noise") == 0, "Quiet rounds cannot lower noise below zero")
+	var noisy := _fixture(obj, _heroes())
+	noisy = rules.choose_manual(noisy, "knight", "knight_aura", "")
+	var ability := _round(noisy, "Hero ability noise")
+	if not ability.is_empty():
+		_check(ability.objective.get("noise") == 5,
+			"An executed non-movement hero ability costs two and prevents quiet reduction")
+	var boundary := _fixture(obj, _heroes())
+	boundary.objective.noise = 4
+	boundary = rules.choose_manual(boundary, "knight", "knight_aura", "")
+	var equal := _round(boundary, "Noise at threshold")
+	if not equal.is_empty():
+		_check(equal.objective.get("noise") == 6 and equal.outcome == "ongoing",
+			"Equality with threshold is safe")
+	boundary.objective.noise = 5
+	_entity(boundary, "healer").position = obj.treasure
+	var loud := _round(boundary, "Treasure reached before a noisy ability")
 	if not loud.is_empty():
-		_check(loud.outcome == "defeat", "Exceeding the noise threshold wakes giant and fails")
+		_check(loud.objective.get("noise") == 7 and loud.outcome == "defeat",
+			"The whole round resolves and exceeding the threshold beats treasure")
 	var quiet := _fixture(obj, _heroes())
 	if quiet.is_empty():
 		return
@@ -390,10 +605,158 @@ func _test_noise() -> void:
 	var won := _round(quiet, "Quiet treasure")
 	if not won.is_empty():
 		_check(won.outcome == "victory", "Reaching treasure within budget wins")
-	quiet.objective.noise = 3
-	var too_loud := _round(quiet, "Treasure after waking")
-	if not too_loud.is_empty():
-		_check(too_loud.outcome == "defeat", "Waking takes priority over simultaneous treasure")
+	_test_noise_enemies(obj)
+	_test_noise_song()
+	_test_noise_fitted_actions()
+	_test_authored_giant()
+
+
+func _test_noise_enemies(obj: Dictionary) -> void:
+	var units := _heroes()
+	units.append(_unit("enemy", "harpooner", Vector2i(1, 0)))
+	var state := _fixture(obj, units, "noise_enemy")
+	if state.is_empty():
+		return
+	var plan: Dictionary = rules.preview_round(state)
+	_check(plan.get("events", []).any(func(event: Dictionary) -> bool:
+		return event.get("resolved_action", {}).get("unit_id") == "enemy" \
+			and event.get("resolved_action", {}).get("ability_id") == "enemy_attack"),
+		"Noise enemy fixture actually executes its attack")
+	var attacked := _round(state, "Enemy attack in quiet hero round")
+	if not attacked.is_empty():
+		_check(attacked.objective.get("noise") == 3,
+			"Hostile ability adds one even when quiet heroes reduce noise by one")
+	var noisy := rules.choose_manual(state, "knight", "knight_aura", "")
+	var combined := _round(noisy, "Hero and enemy abilities")
+	if not combined.is_empty():
+		_check(combined.objective.get("noise") == 6,
+			"Hostile ability adds one alongside a noisy hero ability, without quiet reduction")
+	var skipped := state.duplicate(true)
+	_entity(skipped, "enemy").statuses["knockdown"] = {"source_id": "knight"}
+	var blocked := _round(skipped, "Skipped enemy ability")
+	if not blocked.is_empty():
+		_check(blocked.objective.get("noise") == 2,
+			"A skipped hostile action makes no noise; quiet heroes reduce noise")
+	var holding := state.duplicate(true)
+	_entity(holding, "enemy").position = Vector2i(11, 11)
+	var held := _round(holding, "Holding enemy")
+	if not held.is_empty():
+		_check(held.objective.get("noise") == 2,
+			"A hostile with no executed ability makes no noise")
+	var approaching := state.duplicate(true)
+	_entity(approaching, "enemy").position = Vector2i(4, 0)
+	var move_plan: Dictionary = rules.preview_round(approaching)
+	_check(move_plan.get("events", []).any(func(event: Dictionary) -> bool:
+		return event.get("resolved_action", {}).get("unit_id") == "enemy" \
+			and event.get("resolved_action", {}).get("ability_id") == "move"),
+		"Noise enemy fixture actually approaches")
+	var moved := _round(approaching, "Enemy movement")
+	if not moved.is_empty():
+		_check(moved.objective.get("noise") == 2,
+			"Enemy movement is silent and does not prevent quiet hero reduction")
+
+
+func _test_noise_song() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	defs.characters.goblin.erase("behavior")
+	defs.classes.enemy.erase("behavior")
+	var state: Dictionary = rules.open_mission(defs, "dont_wake_the_giant", ["bard", "knight", "healer"])
+	_check(not state.is_empty(), "Song noise stock fixture opens")
+	if state.is_empty():
+		return
+	state.orders = {}
+	state.objective.noise = 0
+	state = rules.choose_manual(state, "bard", "healing_sonnet", "treasure_guard")
+	var plan: Dictionary = rules.preview_round(state)
+	_check(plan.get("events", []).any(func(event: Dictionary) -> bool:
+		return event.get("resolved_action", {}).get("unit_id") == "bard" \
+			and event.get("resolved_action", {}).get("ability_id") == "healing_sonnet"),
+		"Song noise fixture executes the performance")
+	var result := _round(state, "Song noise")
+	if not result.is_empty():
+		_check(result.objective.get("noise") == 3, "An executed hero song still costs three noise")
+
+
+func _test_noise_fitted_actions() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	defs.characters.goblin.erase("behavior")
+	defs.classes.enemy.erase("behavior")
+	for hero in ["knight", "bard"]:
+		var party := ["blacksmith", hero, "healer"]
+		var state: Dictionary = rules.open_mission(defs, "dont_wake_the_giant", party)
+		_check(not state.is_empty(), "Fitted noise fixture opens for " + hero)
+		if state.is_empty():
+			continue
+		state.orders = {}
+		state.objective.noise = 0
+		_entity(state, hero).fitted_by = "blacksmith"
+		var ability := "knight_push" if hero == "knight" else "healing_sonnet"
+		var target := "treasure_guard" if hero == "knight" else "healer"
+		var alternate := "fitted_pull" if hero == "knight" else "healing_sonnet_in_tune"
+		if hero == "knight":
+			_entity(state, "treasure_guard").position = Vector2i(3, 1)
+		else:
+			_entity(state, "healer").hp = 1
+		state = rules.choose_manual(state, hero, ability, target)
+		_check(state.overrides.has(hero), "Fitted noise fixture stages " + ability)
+		var plan: Dictionary = rules.preview_round(state)
+		_check(plan.get("events", []).any(func(event: Dictionary) -> bool:
+			return event.get("resolved_action", {}).get("unit_id") == hero \
+				and event.get("resolved_action", {}).get("ability_id") == alternate),
+			"Fitted noise fixture executes " + alternate)
+		var result := _round(state, "Fitted noise " + ability)
+		if result.is_empty():
+			continue
+		_check(not _entity(result, hero).has("fitted_by"),
+			"Fitted noise action consumes the fitting")
+		if hero == "knight":
+			_check(_entity(result, "treasure_guard").position == Vector2i(2, 1),
+				"Fitted Pull actually moves the target")
+		else:
+			_check(_entity(result, "healer").hp > 1, "Fitted Sonnet actually heals the target")
+		_check(result.objective.get("noise") == (2 if hero == "knight" else 3),
+			"Fitted %s uses its source action's noise cost" % ability)
+
+
+func _test_authored_giant() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	var state: Dictionary = rules.open_mission(defs, "dont_wake_the_giant", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock giant mission opens for destination checks")
+	if state.is_empty():
+		return
+	_check(state.objective.get("threshold") == 6, "Stock giant threshold is six")
+	var treasure: Vector2i = state.objective.treasure
+	_check(treasure.x == state.width - 1, "Stock treasure is at the far end of the board")
+	state.orders = {}
+	for hero in state.party:
+		_entity(state, hero).hp = 1000
+		_entity(state, hero).max_hp = 1000
+	var seen := {}
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			seen[unit.id] = true
+	var arrival_turns := []
+	for turn in range(1, 7):
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies":
+				unit.hp = 0
+		state = _round(state, "Giant reinforcement round %d" % turn)
+		if state.is_empty() or state.outcome != "ongoing":
+			_check(false, "Giant reinforcement fixture stays ongoing through round %d" % turn)
+			return
+		var arrivals := []
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies" and unit.hp > 0 and not seen.has(unit.id):
+				seen[unit.id] = true
+				arrivals.append(unit)
+		_check(arrivals.size() <= 1, "At most one giant reinforcement arrives at a time")
+		for arrival in arrivals:
+			arrival_turns.append(turn)
+			_check(arrival.position.x == state.width - 1,
+				"Giant reinforcement enters at the far edge")
+	# The arrival may prepare round three or follow its completion.
+	_check(arrival_turns == [2, 5] or arrival_turns == [3, 6],
+		"Giant admits one foe on a recurring three-round cadence")
 
 
 func _test_ritual() -> void:
@@ -436,6 +799,134 @@ func _test_ritual() -> void:
 		_check(corpse.outcome != "victory", "Dead enemy does not occupy a circle")
 
 
+func _test_authored_ritual_reinforcements() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	# Hold all enemies and heroes still so combat cannot obscure the stock waves.
+	defs.characters.goblin.behavior = "hold"
+	defs.characters.hookhand.behavior = "hold"
+	var state: Dictionary = rules.open_mission(defs, "unfortunate_ritual", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock ritual opens for reinforcement checks")
+	if state.is_empty():
+		return
+	var opening := []
+	var seen := {}
+	for unit in state.units:
+		seen[unit.id] = true
+		if Board.team(state, unit) == "enemies" and unit.hp > 0:
+			opening.append(unit)
+	_check(opening.size() == 2, "Ritual opens with exactly two enemies")
+	for unit in opening:
+		_check(unit.character_id == "goblin" and unit.position.x > (state.width - 1) / 2,
+			"Each opening ritual enemy is a Goblin on the east side")
+
+	state.orders = {}
+	for index in range(state.party.size()):
+		_entity(state, state.party[index]).position = [Vector2i(3, 0), Vector2i(3, 1), Vector2i(3, 3)][index]
+	for next_round in range(2, 10):
+		# Clear previous foes without touching the encounter schedule or entry cells.
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies":
+				unit.hp = 0
+		state = _round(state, "Ritual prepares round %d" % next_round)
+		if state.is_empty():
+			return
+		_check(state.outcome == "ongoing" and state.round == next_round,
+			"Ritual remains ongoing and prepares round %d" % next_round)
+		var arrivals := []
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies" and unit.hp > 0 and not seen.has(unit.id):
+				seen[unit.id] = true
+				arrivals.append(unit)
+		var wave := next_round >= 3 and next_round % 2 == 1
+		_check(arrivals.size() == (2 if wave else 0),
+			"Ritual prepares exactly two Goblins on rounds 3, 5, 7 and 9, none on other rounds (round %d)" % next_round)
+		for unit in arrivals:
+			var west := (next_round - 3) % 4 == 0
+			_check(unit.character_id == "goblin" and (
+				unit.position.x < (state.width - 1) / 2 if west
+				else unit.position.x > (state.width - 1) / 2),
+				"Ritual round %d arrival is a Goblin on the %s side" % [
+					next_round, "west" if west else "east"])
+
+
+func _test_ritual_blocked_reinforcement() -> void:
+	var defs: Dictionary = Catalog.read_default()
+	defs.characters.goblin.behavior = "hold"
+	defs.characters.hookhand.behavior = "hold"
+	var state: Dictionary = rules.open_mission(defs, "unfortunate_ritual", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock ritual opens for blocked-entry check")
+	if state.is_empty():
+		return
+	state.orders = {}
+	_entity(state, "knight").position = Vector2i(0, 0)
+	_entity(state, "healer").position = Vector2i(3, 0)
+	_entity(state, "wizard").position = Vector2i(3, 3)
+	var seen := {}
+	for unit in state.units:
+		seen[unit.id] = true
+	for next_round in range(2, 7):
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies":
+				unit.hp = 0
+		state = _round(state, "Ritual blocked entry prepares round %d" % next_round)
+		if state.is_empty():
+			return
+		_check(state.outcome == "ongoing" and state.round == next_round,
+			"Blocked-entry ritual remains ongoing through round %d" % next_round)
+		var arrivals := []
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies" and unit.hp > 0 and not seen.has(unit.id):
+				seen[unit.id] = true
+				arrivals.append(unit)
+		var expected := 1 if next_round == 3 else (2 if next_round == 5 else 0)
+		_check(arrivals.size() == expected,
+			"Blocked west entry is skipped, not queued (round %d)" % next_round)
+		for unit in arrivals:
+			var correct_side: bool = unit.position == Vector2i(0, 4) if next_round == 3 \
+				else unit.position.x > (state.width - 1) / 2
+			_check(unit.character_id == "goblin" and correct_side,
+				"Unblocked round 3 entry is A5 and round 5 still enters from the east")
+		# Vacate A1 after its attempted wave: it must not spawn late.
+		if next_round == 3:
+			_entity(state, "knight").position = Vector2i(3, 1)
+
+
+func _test_ritual_future_occupants() -> void:
+	for has_wave in [true, false]:
+		var defs: Dictionary = Catalog.read_default()
+		if not has_wave:
+			defs.encounters.frontier_ritual.erase("reinforcements")
+		var state: Dictionary = rules.open_mission(defs, "unfortunate_ritual", ["knight", "healer", "wizard"])
+		_check(not state.is_empty(), "Ritual capacity fixture opens")
+		if state.is_empty():
+			continue
+		state.orders = {}
+		state.round = 2
+		_entity(state, "wizard").hp = 0
+		for unit in state.units:
+			if Board.team(state, unit) == "enemies":
+				unit.hp = 0
+		var result := _round(state, "Ritual capacity at end of round 2, wave=%s" % has_wave)
+		if result.is_empty():
+			continue
+		if not has_wave:
+			_check(result.outcome == "defeat",
+				"Two non-summoning heroes and no future wave cannot fill three circles")
+			continue
+		var goblins := []
+		for unit in result.units:
+			if Board.team(result, unit) == "enemies" and unit.hp > 0 and unit.character_id == "goblin":
+				goblins.append(unit)
+		_check(result.outcome == "ongoing" and result.round == 3 and not goblins.is_empty(),
+			"Future enemies prevent premature ritual defeat and actually enter for round 3")
+		var wiped := state.duplicate(true)
+		_entity(wiped, "knight").hp = 0
+		_entity(wiped, "healer").hp = 0
+		var lost := _round(wiped, "Ritual party wipe before scheduled wave")
+		if not lost.is_empty():
+			_check(lost.outcome == "defeat", "A future ritual wave does not prevent party-wipe defeat")
+
+
 func _test_wagon() -> void:
 	var obj := _objective("wagon", {"subject": "wagon", "destination": Vector2i(5, 4)})
 	var units := _heroes()
@@ -475,6 +966,35 @@ func _test_wagon() -> void:
 	if not lost.is_empty():
 		_check(lost.outcome == "defeat", "Destroying wagon fails mission")
 	_test_wagon_targeting(obj)
+
+
+func _test_wagon_reinforcements() -> void:
+	var defs := Catalog.read_default()
+	# Isolate arrival timing from whether the opening raiders can stall the wagon.
+	defs.characters.frontier_wagon_raider.behavior = "hold"
+	var state: Dictionary = rules.open_mission(defs, "last_wagon", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Wagon reinforcement encounter opens")
+	if state.is_empty():
+		return
+	var seen := {}
+	for unit in state.units:
+		seen[unit.id] = true
+	for turn in [1, 3, 7]:
+		state.round = turn
+		state = _round(state, "Prepare wagon round %d" % (turn + 1))
+		if state.is_empty():
+			return
+		var arrivals := []
+		for unit in state.units:
+			if not seen.has(unit.id):
+				seen[unit.id] = true
+				arrivals.append(unit)
+		_check(arrivals.size() == (0 if turn == 1 else 1),
+			"Wagon admits exactly one new raider on rounds 4 and 8, not round 2")
+		for unit in arrivals:
+			_check(unit.character_id == "frontier_wagon_raider" and unit.position == Vector2i(5, 0),
+				"Wagon reinforcements enter on the north road edge as wagon raiders")
+			unit.hp = 0
 
 
 func _test_wagon_targeting(obj: Dictionary) -> void:

@@ -108,6 +108,7 @@ func _test_executable_authoring() -> void:
 		_check("abilities.test_heal.params.prefer_wounded_self: requires automatic heal targeting" in errors,
 			"Explicit heal rejects self-preference %s" % str(value))
 	heal_fixture.abilities.test_heal.params.erase("prefer_wounded_self")
+	heal_fixture.abilities.test_heal.params.erase("prefer_wounded_civilians")
 	heal_fixture.abilities.test_heal.targeting.direct = {"help": "Choose a patient."}
 	_check("abilities.test_heal.targeting.direct: requires automatic targeting and a handler that supports a Direct entity choice"
 		in catalog.validate(heal_fixture), "An already explicit heal does not accept a Direct targeting overlay")
@@ -117,6 +118,24 @@ func _test_executable_authoring() -> void:
 	other_handler.abilities.knight_push.params["prefer_wounded_self"] = true
 	_check("abilities.knight_push.params.prefer_wounded_self: requires automatic heal targeting" in catalog.validate(other_handler),
 		"Non-heal abilities reject self-preference")
+	var civilian_policy := defs.duplicate(true)
+	civilian_policy.abilities["test_heal"] = defs.abilities.healer_heal.duplicate(true)
+	for value in [true, false]:
+		civilian_policy.abilities.test_heal.params.prefer_wounded_civilians = value
+		_check(catalog.validate(civilian_policy).is_empty(),
+			"Automatic heal accepts boolean civilian-preference %s" % str(value))
+	for value in ["true", 1, null]:
+		civilian_policy.abilities.test_heal.params.prefer_wounded_civilians = value
+		_check("abilities.test_heal.params.prefer_wounded_civilians: expected a boolean" in catalog.validate(civilian_policy),
+			"Civilian-preference rejects non-boolean %s" % str(value))
+	civilian_policy.abilities.test_heal.params.prefer_wounded_civilians = true
+	civilian_policy.abilities.test_heal.targeting.kind = "entity"
+	_check("abilities.test_heal.params.prefer_wounded_civilians: requires automatic heal targeting" in catalog.validate(civilian_policy),
+		"Explicit heal rejects civilian-preference")
+	other_handler.abilities.knight_push.params.erase("prefer_wounded_self")
+	other_handler.abilities.knight_push.params["prefer_wounded_civilians"] = true
+	_check("abilities.knight_push.params.prefer_wounded_civilians: requires automatic heal targeting" in catalog.validate(other_handler),
+		"Non-heal abilities reject civilian-preference")
 
 
 func _test_hook_range() -> void:

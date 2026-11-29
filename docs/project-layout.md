@@ -107,8 +107,9 @@ plate, gate, and exit locations; none of those records come from
 `content/shared/encounters.json`. Put definitions in `content/shared/` only
 when they are genuinely shared by multiple content entries. Asset recipes read
 `boards.bridge` from `content/shared/common.json`, `company_crossing` from
-`content/missions/company_rescue.json`, and wagon content from
-`content/missions/last_wagon.json`; keep those records at those paths. The separate
+`content/missions/destinations/company_rescue.json`, and wagon content from
+`content/missions/destinations/last_wagon.json`. Update recipe references
+alongside manifest entries when moving content files. The separate
 `content/practice/catalog.json` is a deliberately narrower, curated catalog,
 not a minimal list: it assembles 14 missions (including its own practice
 encounter) and selected shared and hero definitions. Update it only when the

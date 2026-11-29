@@ -246,7 +246,12 @@ static func build(defs: Dictionary, mission_id: String, chosen_ids: Array = [], 
 	var encounter: Dictionary = defs.encounters[mission.encounter]
 	var board: Dictionary = defs.boards[encounter.board]
 	var objective := Objectives.build(mission.objective, board)
-	var reserve_ids: Array = mission.objective.get("reserve_placements", []) if objective.handler == "survive" else []
+	var reserve_rounds := {}
+	if objective.handler == "survive":
+		for wave in objective.reserve_waves:
+			for id in wave.placements:
+				reserve_rounds[id] = int(wave.round)
+		objective.erase("reserve_waves")
 	var reserves: Array = []
 	var units: Array = []
 	var obstacles: Array = []
@@ -282,7 +287,8 @@ static func build(defs: Dictionary, mission_id: String, chosen_ids: Array = [], 
 			var maximum := int(mission.get("enemy_max_hp", {}).get(placement.id, unit_profile.max_hp))
 			instance.merge({"character_id": placement.character,
 				"hp": int(placement.get("hp", maximum)), "max_hp": maximum})
-			if placement.id in reserve_ids:
+			if reserve_rounds.has(placement.id):
+				instance["reserve_round"] = reserve_rounds[placement.id]
 				reserves.append(instance)
 				continue
 			units.append(instance)
@@ -648,6 +654,10 @@ class Validator:
 			_boolean(params.prefer_wounded_self, param_path + "prefer_wounded_self")
 			if handler not in ["heal", "padding"] or kind != "automatic":
 				_error(param_path + "prefer_wounded_self", "requires automatic heal targeting")
+		if params.has("prefer_wounded_civilians"):
+			_boolean(params.prefer_wounded_civilians, param_path + "prefer_wounded_civilians")
+			if handler != "heal" or kind != "automatic":
+				_error(param_path + "prefer_wounded_civilians", "requires automatic heal targeting")
 		match handler:
 			"move":
 				pass
@@ -790,7 +800,7 @@ class Validator:
 	func _check_behavior(behavior: Dictionary, path: String) -> void:
 		var handler: Variant = behavior.get("handler")
 		var params := _dictionary(behavior.get("params"), path + ".params")
-		if not _choice(handler, ["use_ability", "pursue", "hold", "rescue", "threat", "escort",
+		if not _choice(handler, ["use_ability", "pursue", "hold", "rescue", "threat", "escort", "covered_escort",
 				"retreat", "greet", "hook_and_seek", "follow_party", "retreat_attack",
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
@@ -827,7 +837,7 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
-		if handler in ["pursue", "threat", "escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["pursue", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):
@@ -1252,6 +1262,55 @@ class Validator:
 				if _blocked(terrain.get(at, board.get("default_tile"))):
 					_error(slot_path, "slot is on impassable terrain")
 				occupied[at] = "party slot"
+		if encounter.has("reinforcements"):
+			var waves := _dictionary(encounter.reinforcements, path + ".reinforcements")
+			_integer(waves.get("interval"), path + ".reinforcements.interval", 2)
+			if waves.has("start_round"):
+				_integer(waves.start_round, path + ".reinforcements.start_round", 2)
+			var templates := _id_list(waves.get("placements"), path + ".reinforcements.placements")
+			if templates.is_empty():
+				_error(path + ".reinforcements.placements", "expected at least one character placement")
+			for template_id in templates:
+				var found := false
+				for placement in placements:
+					if placement is Dictionary and placement.get("id") == template_id and placement.has("character"):
+						found = true
+				if not found:
+					_error(path + ".reinforcements.placements", "unknown character placement '%s'" % template_id)
+			if waves.has("entries"):
+				if waves.has("entry_cycle"):
+					_error(path + ".reinforcements", "entries and entry_cycle cannot both be specified")
+				var entries := _dictionary(waves.entries, path + ".reinforcements.entries")
+				for template_id in entries:
+					var entry_path := path + ".reinforcements.entries." + str(template_id)
+					if template_id not in templates:
+						_error(entry_path, "entry must refer to a reinforcement placement")
+					var at: Variant = _board_position(entries[template_id], board, entry_path)
+					if at != null and _blocked(terrain.get(at, board.get("default_tile"))):
+						_error(entry_path, "entry is on impassable terrain")
+			if waves.has("entry_cycle"):
+				var cycle_path := path + ".reinforcements.entry_cycle"
+				var cycle := _array(waves.entry_cycle, cycle_path)
+				if cycle.is_empty():
+					_error(cycle_path, "expected at least one entry map")
+				for i in cycle.size():
+					var map_path := "%s[%d]" % [cycle_path, i]
+					var entries := _dictionary(cycle[i], map_path)
+					var seen: Dictionary = {}
+					for template_id in templates:
+						if not entries.has(template_id):
+							_error(map_path, "missing entry for reinforcement placement '%s'" % template_id)
+					for template_id in entries:
+						var entry_path := map_path + "." + str(template_id)
+						if template_id not in templates:
+							_error(entry_path, "entry must refer to a reinforcement placement")
+						var at: Variant = _board_position(entries[template_id], board, entry_path)
+						if at != null:
+							if _blocked(terrain.get(at, board.get("default_tile"))):
+								_error(entry_path, "entry is on impassable terrain")
+							if seen.has(at):
+								_error(entry_path, "entry overlaps another reinforcement entry")
+							seen[at] = true
 
 	func _check_starting_hp(hp: Variant, maximum: Variant, path: String) -> void:
 		if _is_integer(maximum, 1) and hp > maximum:
@@ -1360,6 +1419,23 @@ class Validator:
 				_check_pen_capacity(objective, board, path + ".pen")
 			"survive":
 				_check_survival_reserves(objective, encounter, path)
+			"sabotaged_bridge":
+				var character: Variant = subject.get("character")
+				if character is not String or not _defs.characters.has(character) \
+						or _effective_profile(_defs.characters[character]).get("team") != "enemies":
+					_error(path + ".subject", "expected an enemy character placement")
+				var subjects: Variant = objective.get("subjects", [])
+				if subjects is Array:
+					if objective.get("subject") not in subjects:
+						_error(path + ".subjects", "must include the spawning template")
+					for id in subjects:
+						var placement := _check_objective_subject(id, encounter, path + ".subjects")
+						var member: Variant = placement.get("character")
+						if member is not String or not _defs.characters.has(member) \
+								or _effective_profile(_defs.characters[member]).get("team") != "enemies":
+							_error(path + ".subjects", "expected enemy character placements")
+				if _ref("void", "tiles", path) and not _blocked("void"):
+					_error(path, "collapse tile 'void' must be impassable")
 
 	func _check_pressure_gate_cells(objective: Dictionary, board: Dictionary, path: String) -> void:
 		var locations := _record(board, "locations")
@@ -1384,22 +1460,39 @@ class Validator:
 	func _check_survival_reserves(objective: Dictionary, encounter: Dictionary, path: String) -> void:
 		var has_round := objective.has("reserve_round")
 		var has_placements := objective.has("reserve_placements")
+		if objective.has("reserve_waves"):
+			if has_round or has_placements:
+				_error(path + ".reserve_waves", "cannot combine reserve_waves with legacy reserve fields")
+			var waves := _array(objective.reserve_waves, path + ".reserve_waves")
+			if waves.is_empty():
+				_error(path + ".reserve_waves", "requires at least one wave")
+			var seen := {}
+			for i in waves.size():
+				var wave_path := "%s.reserve_waves[%d]" % [path, i]
+				var wave := _dictionary(waves[i], wave_path)
+				_check_reserve_wave(wave.get("round"), wave.get("placements"), objective, encounter,
+					wave_path + ".round", wave_path + ".placements", seen, true)
+			return
 		if not has_round and not has_placements:
 			return
 		var round_path := path + ".reserve_round"
 		var placements_path := path + ".reserve_placements"
 		if not has_round:
 			_error(round_path, "required with reserve_placements")
-		else:
-			var reserve_round: Variant = objective.reserve_round
-			var turns: Variant = objective.get("turns")
-			_integer(reserve_round, round_path, 2)
-			if _is_integer(reserve_round, 2) and _is_integer(turns, 1) and reserve_round > turns:
-				_error(round_path, "cannot exceed the survival turn count")
 		if not has_placements:
 			_error(placements_path, "required with reserve_round")
 			return
-		var ids := _id_list(objective.reserve_placements, placements_path)
+		_check_reserve_wave(objective.get("reserve_round"), objective.reserve_placements,
+			objective, encounter, round_path, placements_path, {})
+
+	func _check_reserve_wave(reserve_round: Variant, placements: Variant, objective: Dictionary,
+			encounter: Dictionary, round_path: String, placements_path: String, seen: Dictionary,
+			require_living := false) -> void:
+		var turns: Variant = objective.get("turns")
+		_integer(reserve_round, round_path, 2)
+		if _is_integer(reserve_round, 2) and _is_integer(turns, 1) and reserve_round > turns:
+			_error(round_path, "cannot exceed the survival turn count")
+		var ids := _id_list(placements, placements_path)
 		if ids.is_empty():
 			_error(placements_path, "requires at least one enemy placement ID")
 		for i in ids.size():
@@ -1407,12 +1500,17 @@ class Validator:
 			if id is not String or id.strip_edges().is_empty():
 				continue
 			var id_path := "%s[%d]" % [placements_path, i]
+			if seen.has(id):
+				_error(id_path, "reserve '%s' is already scheduled" % id)
+			seen[id] = true
 			var placement := _check_objective_subject(id, encounter, id_path)
 			var character: Variant = placement.get("character")
 			if character is String and _defs.characters.has(character):
 				var reserve_profile := _effective_profile(_defs.characters[character])
 				if not is_same(reserve_profile.get("team"), "enemies"):
 					_error(id_path, "reserve '%s' must be an enemy character placement" % id)
+				elif require_living and _is_integer(placement.get("hp"), 0) and placement.hp == 0:
+					_error(id_path, "reserve '%s' must start alive" % id)
 
 	func _check_collapse_schedule(value: Variant, board: Dictionary, path: String) -> void:
 		if _ref("void", "tiles", path) and not _blocked("void"):
@@ -1563,6 +1661,7 @@ class Validator:
 		var tiered: bool = is_same(settings.get("tiered"), true)
 		var tier_kinds := {1: {}, 2: {}, 3: {}, 4: {}, 5: {}}
 		var destination_count := 0
+		var destination_tiers := {3: 0, 6: 0}
 		for id in reports:
 			var path := "mission_reports." + str(id)
 			var known_mission := _ref(id, "missions", path)
@@ -1584,6 +1683,12 @@ class Validator:
 			if report.has("destination_descriptors"):
 				_check_descriptors(report.destination_descriptors, path + ".destination_descriptors")
 				destination_count += 1
+				if tiered and known_mission:
+					var mission_tier: Variant = _defs.missions[id].get("tier")
+					if not _is_integer(mission_tier, 1) or int(mission_tier) not in [3, 6]:
+						_error("missions.%s.tier" % id, "expected tier 3 or 6 as a whole number for a tiered destination")
+					else:
+						destination_tiers[int(mission_tier)] += 1
 			elif kind is String:
 				transit_kinds[kind] = true
 			if known_mission and party_size > 0:
@@ -1599,6 +1704,10 @@ class Validator:
 		if transit_kinds.size() < 2:
 			_error("mission_reports", "requires transit missions from at least two different kinds")
 		if tiered:
+			if destination_tiers[3] < 2:
+				_error("mission_reports", "destination tier 3 requires at least two distinct destinations")
+			if destination_tiers[6] < 1:
+				_error("mission_reports", "destination tier 6 requires at least one destination")
 			for tier in range(1, 6):
 				if tier_kinds[tier].size() < 2:
 					_error("mission_reports", "road tier %d requires at least two different kinds" % tier)

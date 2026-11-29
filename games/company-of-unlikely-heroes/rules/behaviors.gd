@@ -141,6 +141,9 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 		"escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _move(state, actor, params.move_ability, state.objective.destination, 0)
+		"covered_escort":
+			if state.objective.handler == "escort" and actor.id == state.objective.subject:
+				return _covered_escort(state, actor, params.move_ability)
 		"retreat":
 			return _retreat(state, actor, params)
 		"retreat_attack":
@@ -155,6 +158,23 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 		"swap_ally":
 			return _swap_or_attack(state, actor, params)
 	return {}
+
+
+static func _covered_escort(state: Dictionary, actor: Dictionary, ability_id: String) -> Dictionary:
+	var destination: Vector2i = state.objective.destination
+	var action := _move(state, actor, ability_id, destination, 0)
+	if not action.has("ability_id"):
+		return action
+	var selection := Actions.selection(state, actor, ability_id, action.target_id)
+	if selection.is_empty():
+		return {"wait": "cannot_advance"}
+	var next: Vector2i = selection.position
+	for hero in state.units:
+		if Board.alive(hero) and Board.team(state, hero) == "heroes" \
+				and Board.capable(state, hero, "commandable"):
+			if next.x <= hero.position.x:
+				return action
+	return {"wait": "hold"}
 
 
 static func _retreat_attack(state: Dictionary, actor: Dictionary, params: Dictionary) -> Dictionary:

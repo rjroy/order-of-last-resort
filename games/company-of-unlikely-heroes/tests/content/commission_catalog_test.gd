@@ -182,6 +182,8 @@ func _tiered_fixture() -> Dictionary:
 		defs.mission_reports[id] = {
 			"kind": "test_kind_%d" % kind_index, "descriptors": ["Road"]
 		}
+	for index in range(8):
+		defs.missions["destination_%d" % index].tier = 3 if index < 4 else 6
 	return defs
 
 
@@ -199,6 +201,23 @@ func _test_tiered_catalog() -> void:
 	var missing := defs.duplicate(true)
 	missing.missions.transit_0_0.erase("tier")
 	_invalid_at(missing, ["missions.transit_0_0.tier"], "tiered road missing mission tier")
+	for value in [0, 1, 2, 4, 5, 7, -1, 3.5, "3", true, null]:
+		var bad := defs.duplicate(true)
+		bad.missions.destination_0.tier = value
+		_invalid_at(bad, ["missions.destination_0.tier"], "invalid destination tier " + str(value))
+	var missing_destination := defs.duplicate(true)
+	missing_destination.missions.destination_0.erase("tier")
+	_invalid_at(missing_destination, ["missions.destination_0.tier"], "tiered destination missing mission tier")
+	var too_few_short := defs.duplicate(true)
+	for index in range(1, 4):
+		too_few_short.mission_reports["destination_%d" % index].erase("destination_descriptors")
+		too_few_short.missions["destination_%d" % index].tier = 3
+	_invalid(too_few_short, "tiered pool with fewer than two T3 destinations")
+	var no_long := defs.duplicate(true)
+	for index in range(4, 8):
+		no_long.mission_reports["destination_%d" % index].erase("destination_descriptors")
+		no_long.missions["destination_%d" % index].tier = 3
+	_invalid(no_long, "tiered pool without a T6 destination")
 	for tier in range(1, 6):
 		var one_kind := defs.duplicate(true)
 		for id in one_kind.mission_reports:

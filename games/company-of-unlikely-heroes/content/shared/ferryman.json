@@ -3,6 +3,17 @@
     "ferryman": {
       "class": "civilian",
       "label": "Ferryman",
+      "capabilities": [
+        "blocks_movement",
+        "mobile",
+        "pushable",
+        "pullable",
+        "damageable",
+        "healable",
+        "protectable",
+        "recoverable"
+      ],
+      "behavior": "covered_escort",
       "cast_key": "ferryman",
       "cast_art_key": "ferryman",
       "cast_team": "civilian"
@@ -11,6 +22,12 @@
   "behaviors": {
     "escort": {
       "handler": "escort",
+      "params": {
+        "move_ability": "move"
+      }
+    },
+    "covered_escort": {
+      "handler": "covered_escort",
       "params": {
         "move_ability": "move"
       }

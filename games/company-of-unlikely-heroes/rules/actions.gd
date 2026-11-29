@@ -133,7 +133,9 @@ static func _entity_allowed(state: Dictionary, actor: Dictionary, candidate: Dic
 			return Board.capable(state, candidate, "damageable")
 		"heal", "padding":
 			return Board.capable(state, candidate, "healable") \
-				and (ability.targeting.kind != "entity" or Board.allied(state, actor, candidate))
+				and (ability.targeting.kind != "entity" \
+					and not ability.params.get("prefer_wounded_civilians", false) \
+					or Board.allied(state, actor, candidate))
 		"enemy_heal":
 			return candidate.has("character_id") and candidate.hp < candidate.max_hp \
 				and Board.team(state, candidate) == Board.team(state, actor)
@@ -211,13 +213,17 @@ static func _uses(actor: Dictionary, ability_id: String) -> int:
 	return actor.get("ability_uses", {}).get(ability_id, 0)
 
 
+static func has_uses_remaining(actor: Dictionary, ability: Dictionary, ability_id: String) -> bool:
+	var limit := _use_limit(ability)
+	return limit < 0 or _uses(actor, ability_id) < limit
+
+
 # The picker, behaviors and action execution all use these exact choices.
 static func _legal_choices(state: Dictionary, actor: Dictionary, ability: Dictionary, ability_id: String) -> Array:
 	var result: Array = []
 	if ability.is_empty() or not can_act(state, actor):
 		return result
-	var limit := _use_limit(ability)
-	if limit >= 0 and _uses(actor, ability_id) >= limit:
+	if not has_uses_remaining(actor, ability, ability_id):
 		return result
 	if ability.handler == "summon":
 		return _summon_choices(state, actor, ability)
@@ -503,6 +509,14 @@ static func _base_selection(state: Dictionary, actor: Dictionary, ability: Dicti
 		for choice in choices:
 			if choice.id == actor.id:
 				return choice
+		if ability.params.get("prefer_wounded_civilians", false):
+			var wounded_civilians := choices.filter(func(choice: Dictionary) -> bool:
+				var patient := Board.entity(state, choice.id)
+				return Board.team(state, patient) == "civilian" and patient.hp < patient.max_hp)
+			if not wounded_civilians.is_empty():
+				return Board.nearest(actor, wounded_civilians)
+			choices = choices.filter(func(choice: Dictionary) -> bool:
+				return Board.team(state, Board.entity(state, choice.id)) != "civilian")
 		if ability.handler == "swap_furthest":
 			choices.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 				var da := Board.distance(actor.position, a.position)

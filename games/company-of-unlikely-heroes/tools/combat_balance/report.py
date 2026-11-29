@@ -85,7 +85,12 @@ def hp_tables(defs, profiles):
     for mission_id, mission in sorted(defs.get("missions", {}).items()):
         encounter = defs.get("encounters", {}).get(mission.get("encounter"), {})
         objective = mission.get("objective", {})
-        reserve_ids = objective.get("reserve_placements", []) if objective.get("handler") == "survive" else []
+        reserve_rounds = {}
+        if objective.get("handler") == "survive":
+            for wave in objective.get("reserve_waves", []):
+                reserve_rounds.update({actor_id: wave["round"] for actor_id in wave["placements"]})
+            reserve_rounds.update({actor_id: objective.get("reserve_round", "unknown")
+                                   for actor_id in objective.get("reserve_placements", [])})
         for placement in encounter.get("placements", []):
             actor = placement.get("character")
             if actor not in profiles or profiles[actor].get("team") not in tables:
@@ -96,7 +101,7 @@ def hp_tables(defs, profiles):
             explicit_start = "hp" in placement
             maximum = overrides.get(placement["id"], profile["max_hp"])
             starting = placement.get("hp", maximum)
-            reserve = placement["id"] in reserve_ids
+            reserve = placement["id"] in reserve_rounds
             if not explicit_max and not explicit_start and not reserve:
                 continue
             notes = []
@@ -106,7 +111,7 @@ def hp_tables(defs, profiles):
                 notes.append("Explicit placement starting HP.")
             if reserve:
                 notes.append("Reserve: enters later, when the placement is clear; configured round "
-                             + str(objective.get("reserve_round", "unknown")))
+                             + str(reserve_rounds[placement["id"]]))
             if starting == 0:
                 notes.append("Starts at zero HP (corpse).")
             tables[profile["team"]].append(hp_row(actor, profile, "placement", mission_id,

@@ -230,7 +230,7 @@ func set_pressure_gate_prop_installed(installed: bool) -> void:
 ## paths (each an array of Vector2i), exit (Vector2i), safe (a set of Vector2i),
 ## objective_zone (array of [x, y] pairs or Vector2i), obstacles (id, art_key, position, hp, max_hp,
 ## optional cells including position), forecast_obstacle_cells (array of Vector2i),
-## pen_zone (array of Vector2i), pressure_gate ({cell: Vector2i, open: bool}),
+## pen_zone/cracked_bridge_cells (arrays of Vector2i), pressure_gate ({cell: Vector2i, open: bool}),
 ## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool).
 func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}) -> void:
 	_cells = cells.duplicate()
@@ -865,12 +865,15 @@ func _draw_tactical() -> void:
 	cells.sort_custom(_reading_order)
 	var shore: Dictionary = _overlay.get("safe", {})
 	var gate: Dictionary = _overlay.get("pressure_gate", {})
+	var bridge_cracks: Array = _overlay.get("cracked_bridge_cells", [])
 	for cell: Vector2i in cells:
 		_at(_tile_origin(cell))
 		if painted:
 			_draw_painted_tile(cell)
 		else:
 			_draw_tile(cell)
+		if cell in bridge_cracks:
+			_draw_bridge_crack(cell)
 		if shore.has(cell):
 			_piece(TILE_FACE, SHORE_WASH)
 		if _objective_zone.has(cell):
@@ -971,6 +974,23 @@ func _draw_deck(cell: Vector2i) -> void:
 		_line([Vector2(x0, top + 1.0), Vector2(x1, top + 1.0)], Color("#e1c696", 0.76), 1.25)
 	if bottom < TILE.y:
 		_line([Vector2(x0, bottom - 1.0), Vector2(x1, bottom - 1.0)], Color("#644933"), 2.7)
+
+
+func _draw_bridge_crack(cell: Vector2i) -> void:
+	# Break across the grain, leaving the outside edges and grid intact.
+	var mirror := (cell.x + cell.y) % 2 != 0
+	if mirror:
+		_at(_tile_origin(cell) + Vector2(TILE.x, 0), 0.0, Vector2(-1, 1))
+	var rim := [Vector2(10, 34), Vector2(26, 37), Vector2(35, 31), Vector2(48, 38),
+		Vector2(60, 30), Vector2(77, 35), Vector2(87, 29)]
+	var split := Color("#39291f")
+	_line(rim, Color("#edc896"), 2.5)
+	_piece(rim + [Vector2(77, 39), Vector2(61, 36), Vector2(50, 47),
+		Vector2(35, 37), Vector2(26, 40)], split)
+	_line([Vector2(60, 32), Vector2(65, 22), Vector2(74, 17)], split, 1.9)
+	_line([Vector2(50, 45), Vector2(43, 53), Vector2(33, 57)], split, 2.15)
+	if mirror:
+		_at(_tile_origin(cell))
 
 
 func _draw_deck_sill(edge: float, inward: float) -> void:

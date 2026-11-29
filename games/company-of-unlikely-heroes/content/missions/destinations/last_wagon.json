@@ -12,7 +12,7 @@
         "handler": "wagon",
         "subject": "wagon",
         "destination": "village",
-        "text": "Protect the supply wagon until it reaches the village at G3. It advances one tile each round when no living enemy is adjacent; an adjacent enemy stalls it. Raiders target the wagon. If it is destroyed or the company falls, the mission is lost.",
+        "text": "Protect the supply wagon until it reaches the village at G3. It advances one tile each round when no living enemy is adjacent; an adjacent enemy stalls it. A new raider enters at F1 every fourth round if the entry is clear. Raiders target the wagon. If it is destroyed or the company falls, the mission is lost.",
         "victory_text": "The wagon and its supplies reach the village.",
         "defeat_text": "The village's last wagon was lost.",
         "victory_event": "The supply wagon reaches the village."
@@ -23,12 +23,17 @@
           "event": "The company has fallen."
         }
       ],
-      "tier": 2
+      "tier": 3
     }
   },
   "encounters": {
     "frontier_wagon_road": {
       "board": "frontier_wagon_board",
+      "reinforcements": {
+        "interval": 5,
+        "placements": ["wagon_raider_north"],
+        "entries": {"wagon_raider_north": [5, 0]}
+      },
       "party_slots": [
         [
           1,

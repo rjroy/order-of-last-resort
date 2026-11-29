@@ -12,7 +12,7 @@
         "handler": "ritual",
         "circles": "circles",
         "required_turns": 2,
-        "text": "Occupy all three circles at C2, D3, and C4 at the end of two consecutive rounds. Any living character counts, including an enemy or summon. If any circle is empty at a round's end, progress resets.",
+        "text": "Occupy all three circles at C2, D3, and C4 at the end of two consecutive rounds. Any living character counts, including an enemy or summon. If any circle is empty at a round's end, progress resets. Two goblins start east; from round 3, two more attempt to enter every other round, alternating west and east. Blocked entries are skipped.",
         "victory_text": "The circles hold, and the unfortunate ritual ends.",
         "defeat_text": "The company could not hold the circles.",
         "victory_event": "All three circles have remained occupied for two consecutive rounds."
@@ -23,7 +23,7 @@
           "event": "The company has fallen."
         }
       ],
-      "tier": 2
+      "tier": 6
     }
   },
   "encounters": {
@@ -45,8 +45,8 @@
       ],
       "placements": [
         {
-          "id": "ritual_hookhand",
-          "character": "hookhand",
+          "id": "ritual_goblin",
+          "character": "goblin",
           "at": [
             5,
             1
@@ -60,7 +60,16 @@
             3
           ]
         }
-      ]
+      ],
+      "reinforcements": {
+        "interval": 4,
+        "start_round": 3,
+        "placements": ["ritual_goblin", "ritual_raider"],
+        "entry_cycle": [
+          {"ritual_goblin": [0, 0], "ritual_raider": [0, 4]},
+          {"ritual_goblin": [6, 0], "ritual_raider": [6, 4]}
+        ]
+      }
     }
   },
   "boards": {

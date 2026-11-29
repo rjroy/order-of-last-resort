@@ -11,11 +11,11 @@
       "objective": {
         "handler": "treasure_noise",
         "treasure": "treasure",
-        "threshold": 12,
-        "text": "Get any living hero to the treasure at E3 without waking the giant. Noise starts at zero: each executed hero move adds 1, another hero ability adds 2, and a performance adds 3. Holding is silent. Finish the whole round at 12 noise or less, even if a hero reaches the treasure earlier in the round.",
-        "victory_text": "The treasure is yours. The giant sleeps on.",
-        "defeat_text": "The giant woke before the treasure was safely taken.",
-        "victory_event": "A hero quietly retrieves the treasure."
+        "threshold": 10,
+        "text": "Get a living hero to the treasure at G3. Movement and holding are silent. Each executed hero ability adds 2 noise, or 3 for a performance; each executed enemy ability adds 1. If heroes make no noise during a round, noise falls by 1 at its end, to a minimum of 0. An enemy enters at G1 for every third round if the entry is clear. Finish the whole round at 9 noise or less to win; above 9 wakes the giant, even if a hero reached the treasure.",
+        "victory_text": "The treasure is yours. The round ended at 9 noise or less, and the giant sleeps on.",
+        "defeat_text": "The company fell or the round ended above 9 noise before the treasure was safely taken.",
+        "victory_event": "A hero retrieves the treasure at G3, and the round ends within the noise limit."
       },
       "failures": [
         {
@@ -23,7 +23,7 @@
           "event": "The company has fallen."
         }
       ],
-      "tier": 2
+      "tier": 6
     }
   },
   "encounters": {
@@ -43,6 +43,11 @@
           3
         ]
       ],
+      "reinforcements": {
+        "interval": 5,
+        "placements": ["treasure_guard"],
+        "entries": {"treasure_guard": [6, 0]}
+      },
       "placements": [
         {
           "id": "treasure_guard",
@@ -63,7 +68,7 @@
       "tiles": [],
       "locations": {
         "treasure": [
-          4,
+          6,
           2
         ]
       }

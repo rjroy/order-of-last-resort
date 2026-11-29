@@ -4,6 +4,7 @@ extends SceneTree
 # Each launch is a separate process: the real headless error screen exits the tree.
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
+const Progression = preload("res://guild/guild_progression.gd")
 const SCRIPT := "res://tests/presentation/standalone_loadout_scene_test.gd"
 const SENTINEL := "test-owned profile must not change\n"
 var failures: Array[String] = []
@@ -43,6 +44,11 @@ func _run() -> void:
 	OS.set_environment("XDG_DATA_HOME", directory + "/data")
 	var cases := [
 		{"name": "authored defaults", "args": ["--mission=wrong_side_of_the_door"], "mode": "defaults"},
+		{"name": "giant authored party fresh kits", "args": ["--mission=dont_wake_the_giant"], "mode": "giant"},
+		{"name": "recruits fresh kits one", "args": ["--mission=bridge_patrol",
+			"--party=rogue,necromancer,bard"], "mode": "recruits_one"},
+		{"name": "recruits fresh kits two", "args": ["--mission=bridge_patrol",
+			"--party=alchemist,blacksmith,knight"], "mode": "recruits_two"},
 		{"name": "authored party with partial build", "args": ["--mission=wrong_side_of_the_door",
 			"--loadout=knight:offense=knight_rescue_line,order=order_knight_escort"], "mode": "authored"},
 		{"name": "explicit ordered party and repeated loadouts", "args": ["--mission=bridge_patrol",
@@ -50,9 +56,11 @@ func _run() -> void:
 			"--loadout=healer:offense=wizard_blast"], "mode": "party"},
 		{"name": "standalone Smith native Pursue", "args": ["--mission=bridge_patrol",
 			"--party=blacksmith,knight,healer", "--loadout=blacksmith:order=order_pursue"], "mode": "smith_plain"},
-		{"name": "standalone Smith Bonk Pursue", "args": ["--mission=bridge_patrol",
+		{"name": "Smith Hammer Pursue cannot delegate Bonk", "args": ["--mission=bridge_patrol",
 			"--party=blacksmith,knight,healer",
-			"--loadout=blacksmith:offense=healer_bonk,order=order_pursue"], "mode": "smith_bonk"},
+			"--loadout=blacksmith:offense=healer_bonk,order=order_pursue"],
+			"error": ["incompatible", "requires", "missing", "not compatible", "needs"],
+			"required_error": ["order_pursue"]},
 		{"name": "party without mission", "args": ["--party=knight,healer,wizard"],
 			"error": ["mission", "--party"]},
 		{"name": "loadout without mission", "args": ["--loadout=knight:utility=knight_rescue_line"],
@@ -103,6 +111,9 @@ func _run() -> void:
 			"required_error": ["order_advance"]},
 	]
 	for id in ["progression", "kits", "hero_kit"]:
+		cases.append({"name": "custom no-loadout with malformed " + id, "args": [
+			"--content=" + fixture_paths[id], "--mission=wrong_side_of_the_door"],
+			"mode": "custom_malformed"})
 		cases.append({"name": "malformed custom " + id, "args": [
 			"--content=" + fixture_paths[id], "--mission=wrong_side_of_the_door",
 			"--loadout=knight:utility=knight_rescue_line"], "error": ["guild", "progression", "kit", "loadout"]})
@@ -184,8 +195,11 @@ func _child() -> void:
 	var defs: Dictionary = Catalog.read_default()
 	var rules := Rules.new()
 	var party: Array = ["wizard", "knight", "healer"] if mode in ["party", "custom"] \
-		else (["blacksmith", "knight", "healer"] if mode in ["smith_plain", "smith_bonk"] else ["knight", "healer", "wizard"])
-	var mission := "bridge_patrol" if mode in ["party", "custom", "smith_plain", "smith_bonk"] else "wrong_side_of_the_door"
+		else (["blacksmith", "knight", "healer"] if mode == "smith_plain" \
+		else (["rogue", "necromancer", "bard"] if mode == "recruits_one" \
+		else (["alchemist", "blacksmith", "knight"] if mode == "recruits_two" else ["knight", "healer", "wizard"])))
+	var mission := "bridge_patrol" if mode in ["party", "custom", "smith_plain", "recruits_one", "recruits_two"] \
+		else ("dont_wake_the_giant" if mode == "giant" else "wrong_side_of_the_door")
 	var slots: Array = defs.encounters[defs.missions[mission].encounter].party_slots
 	_check(state.get("party", []) == party, "Party order is preserved")
 	for index in party.size():
@@ -196,14 +210,27 @@ func _child() -> void:
 				_check(unit.get("position") == Vector2i(slots[index][0], slots[index][1]),
 					party[index] + " deploys at its ordered party slot")
 		_check(found, party[index] + " is deployed")
-	if mode in ["defaults", "custom", "unconfigured"]:
+	if mode in ["defaults", "unconfigured", "giant", "recruits_one", "recruits_two"]:
+		_check_fresh_guild_kits(defs, state, rules, party)
+		if mode == "giant":
+			var healer: Dictionary = rules.entity_profile(state, "healer")
+			_check(healer.get("habits", {}).has("order_hold"), "Giant Healer can select fresh guild Hold")
+			_check(state.get("orders", {}).get("wizard") == "order_blast", "Giant Caster defaults to Blast")
+	elif mode in ["custom", "custom_malformed"]:
 		var expected := Rules.open_mission(defs, mission, party)
-		_check(state.get("orders") == expected.get("orders"), "No-loadout orders remain authored defaults")
+		_check(state.get("orders") == expected.get("orders"),
+			"Custom no-loadout orders remain authored defaults")
 		for hero in party:
-			_check(rules.entity_profile(state, hero).abilities == rules.entity_profile(expected, hero).abilities,
+			var actual: Dictionary = rules.entity_profile(state, hero)
+			var authored: Dictionary = rules.entity_profile(expected, hero)
+			_check(actual.abilities == authored.abilities,
 				hero + " retains authored abilities without loadout flags")
-	elif mode in ["smith_plain", "smith_bonk"]:
-		_check_smith_pursue(state, rules, "healer_bonk" if mode == "smith_bonk" else "blacksmith_hammer_time")
+			_check(actual.get("habits", {}) == authored.get("habits", {}),
+				hero + " retains authored order behaviors without loadout flags")
+	elif mode == "smith_plain":
+		_check(rules.entity_profile(state, "blacksmith").get("habits", {}).get("order_pursue") == "guild_smith_hammer",
+			"Explicit Smith Pursue uses the guild Hammer order behavior")
+		_check_smith_pursue(state, rules, "blacksmith_hammer_time")
 	elif mode == "custom_hold":
 		var knight: Dictionary = rules.entity_profile(state, "knight")
 		_check(state.get("orders", {}).get("knight") == "order_hold" \
@@ -231,6 +258,8 @@ func _child() -> void:
 			var healer: Dictionary = rules.entity_profile(state, "healer")
 			_check("wizard_blast" in healer.get("abilities", []) and "healer_bonk" not in healer.get("abilities", [])
 				and "healer_heal" in healer.get("abilities", []), "Second partial loadout preserves utility")
+			_check(state.get("orders", {}).get("healer") == "order_support",
+				"Ability-only override retains the fresh Healer default")
 	var opening: Dictionary = scene.battle_snapshot()
 	scene.call("_commit")
 	_check(scene.battle_snapshot() != opening, "A real round mutates the battle")
@@ -245,6 +274,25 @@ func _child() -> void:
 	if failures.is_empty():
 		print("PASS: child")
 	_finish()
+
+
+func _check_fresh_guild_kits(defs: Dictionary, state: Dictionary, rules: Variant, party: Array) -> void:
+	# A newly recruited hero has no purchases or saved preferences, even if
+	# recruiting that hero normally requires a purchase in the guild.
+	var profile := {"recruited_ids": party, "purchased_ids": [], "preferred_loadouts": {}}
+	for hero in party:
+		var loadout: Dictionary = Progression.default_loadout(defs, profile, hero)
+		var kit: Dictionary = Progression.effective_kit(defs, profile, hero, loadout)
+		_check(not kit.is_empty(), hero + " has a fresh guild kit")
+		if kit.is_empty():
+			continue
+		var actual: Dictionary = rules.entity_profile(state, hero)
+		_check(actual.get("abilities", []) == kit.get("abilities", []),
+			hero + " has fresh guild direct abilities")
+		_check(actual.get("habits", {}) == kit.get("habits", {}),
+			hero + " has exactly fresh guild orders and behaviors")
+		_check(state.get("orders", {}).get(hero) == kit.get("default_order"),
+			hero + " starts on the fresh guild default order")
 
 
 func _check_smith_pursue(deployed: Dictionary, rules: Variant, ability: String) -> void:

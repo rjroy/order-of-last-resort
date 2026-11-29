@@ -10,16 +10,16 @@
       ],
       "objective": {
         "handler": "survive",
-        "turns": 6,
-        "reserve_round": 4,
-        "reserve_placements": [
-          "reserve_archer",
-          "reserve_drummer"
+        "turns": 8,
+        "reserve_waves": [
+          {"round": 3, "placements": ["west_bruiser", "east_bruiser"]},
+          {"round": 5, "placements": ["reserve_archer", "reserve_archer_two", "reserve_drummer"]},
+          {"round": 7, "placements": ["west_drummer", "east_drummer"]}
         ],
-        "text": "Keep at least one hero standing through round 6. Starting in round 4, an Archer enters at B1 and a War Drummer at F5 when their tiles are clear. The drum deals 2 damage to a random foe within 5 tiles and cannot be reflected. You do not need to defeat the attackers. Friendly reinforcements arrive after round 6.",
+        "text": "Keep at least one hero standing through round 8. Two goblins and an Archer attack from each side. In round 3, a Bruiser enters from each side. In round 5, two Archers enter from the west and a War Drummer from the east. In round 7, a War Drummer enters from each side. Blocked entries wait for a clear tile. The drum deals 2 damage to a random foe within 5 tiles and cannot be reflected. You do not need to defeat the attackers. Friendly reinforcements arrive after round 8.",
         "victory_text": "The company held until reinforcements arrived.",
         "defeat_text": "The line broke before help arrived.",
-        "victory_event": "Friendly reinforcements arrive. The line held for six rounds."
+        "victory_event": "Friendly reinforcements arrive. The line held for eight rounds."
       },
       "failures": [
         {
@@ -27,7 +27,7 @@
           "event": "The company has fallen before reinforcements arrived."
         }
       ],
-      "tier": 2
+      "tier": 3
     }
   },
   "encounters": {
@@ -81,12 +81,27 @@
           ]
         },
         {
-          "id": "east_bruiser",
-          "character": "bruiser",
+          "id": "west_archer",
+          "character": "archer",
+          "at": [0, 2]
+        },
+        {
+          "id": "east_archer",
+          "character": "archer",
           "at": [
             6,
             2
           ]
+        },
+        {
+          "id": "west_bruiser",
+          "character": "bruiser",
+          "at": [0, 0]
+        },
+        {
+          "id": "east_bruiser",
+          "character": "bruiser",
+          "at": [6, 0]
         },
         {
           "id": "reserve_archer",
@@ -97,7 +112,22 @@
           ]
         },
         {
+          "id": "reserve_archer_two",
+          "character": "archer",
+          "at": [2, 0]
+        },
+        {
           "id": "reserve_drummer",
+          "character": "frontier_war_drummer",
+          "at": [6, 4]
+        },
+        {
+          "id": "west_drummer",
+          "character": "frontier_war_drummer",
+          "at": [0, 4]
+        },
+        {
+          "id": "east_drummer",
           "character": "frontier_war_drummer",
           "at": [
             5,

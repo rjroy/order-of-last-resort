@@ -90,8 +90,8 @@
     "collapsing_bridge": {
       "label": "Collapsing crossing",
       "descriptors": [
-        "The bridge is losing its spans in stages. The scout marked which go first.",
-        "The far bank is still reachable, but the planks won't wait for everyone."
+        "Raiders keep coming to break the bridge. Slow them down long enough to cross.",
+        "The far bank is still reachable, but each section of the near span will fall after two hits."
       ]
     },
     "quiet_retrieval": {
@@ -342,11 +342,11 @@
     "company_rescue": {
       "kind": "ferryman_escort",
       "descriptors": [
-        "A crate sits in the ferryman's path to the narrow bridge. A Harpooner waits across the gap.",
-        "Get the ferryman to the far bank by the end of round ten. Clearing the Harpooner alone won't get him to the ferry."
+        "A crate blocks the narrow bridge. Harpooners wait on both banks and return at the near corners every sixth round when clear.",
+        "Lead the ferryman to the far bank. He follows hero cover; clearing the Harpooners alone won't get him to the ferry."
       ],
       "destination_descriptors": [
-        "The last ferryman is stranded on the wrong bank. Get him to his ferry before the crossing gives way.",
+        "The last ferryman is stranded on the wrong bank. Lead him to his ferry.",
         "The ferryman can't get past a crate and a Harpooner on his own. Bring him across alive."
       ]
     },
@@ -365,22 +365,22 @@
       "kind": "pressure_gate",
       "descriptors": [
         "The plate at C2 opens the gate at D3 while any living character stands on it. Send a hero through to F3.",
-        "A goblin waits beyond the gate. The plate works under a goblin too, and the gate closes as soon as the plate is empty."
+        "Two Goblins wait beyond the gate. More come from behind on odd rounds starting in round three. The plate works under a Goblin too."
       ],
       "destination_descriptors": [
-        "There's no key for this gate. Hold down the pressure plate long enough to get a hero to the far exit.",
-        "A goblin is watching the only way through. Put a living body on the plate and get one of your own out the far side."
+        "There's no key for this gate, and Goblins are closing in behind you. Hold the plate long enough to get a hero through.",
+        "Two Goblins watch the way out. More will arrive behind you, so get someone across before you're surrounded."
       ]
     },
     "hold_the_line": {
       "kind": "holdout",
       "descriptors": [
-        "Goblins close in from both sides with a Bruiser to the east. Keep one hero alive through round six, when help arrives.",
-        "From round four, an Archer and a War Drummer join the attack when their entry tiles are clear. You don't need to defeat them to hold the line."
+        "Goblins and Archers close in from both sides. Keep one hero alive through round eight, when help arrives.",
+        "Bruisers arrive in round three, more Archers and a War Drummer in round five, and two War Drummers in round seven. Blocked entries wait."
       ],
       "destination_descriptors": [
-        "Relief is six rounds away and the line is under attack from both sides. Keep someone standing until help arrives.",
-        "The attackers have an Archer and a War Drummer in reserve. Hold long enough for your own relief to arrive."
+        "Relief is eight rounds away and the line is under attack from both sides. Keep someone standing until help arrives.",
+        "The attackers have Bruisers, Archers and War Drummers in reserve. Hold long enough for your own relief to arrive."
       ]
     },
     "great_sheep_escape": {
@@ -397,45 +397,45 @@
     "bridge_is_out": {
       "kind": "collapsing_bridge",
       "descriptors": [
-        "The C span drops at the end of round four and the E span at the end of round six. Don't be standing on either when it goes.",
-        "Get a living hero to G3 by the end of round eight. You can leave the raider behind; reaching the bank is what matters."
+        "Raiders keep coming to break the C span. Each tile cracks on the first hit and drops on the second, taking anyone on it with it.",
+        "Get a living hero to the far bank at G3. There's no fixed deadline, but you'll need to slow the saboteurs long enough to cross."
       ],
       "destination_descriptors": [
-        "The bridge is coming down in sections. Get a hero to the far bank before the last of it goes.",
-        "A raider is on the failing bridge. You don't have to win that fight; you have to get across."
+        "Get a hero to the far bank. Saboteurs keep coming, and each bridge tile they target falls after two hits.",
+        "There is no fixed deadline, but the raiders won't stop breaking the bridge. Slow them down and get someone across."
       ]
     },
     "dont_wake_the_giant": {
       "kind": "quiet_retrieval",
       "descriptors": [
-        "The treasure is at E3. Each hero move adds one noise, another ability adds two, and a performance adds three.",
-        "Holding is silent. Even if a hero reaches the treasure early, the round has to end at twelve noise or less."
+        "The treasure is at G3. Moves and holds are silent; hero abilities add two noise, performances three, and enemy abilities one.",
+        "A round without hero noise reduces noise by one, to a minimum of zero. An enemy enters G1 every third round if clear. Finish the whole round at six noise or less, even if a hero reaches the treasure early."
       ],
       "destination_descriptors": [
-        "The treasure is within reach of a light-footed hero. Get to it without waking the giant.",
-        "A goblin is near the treasure and a giant is asleep. Take what you came for without making a full fight of it."
+        "Reach the treasure at G3 and finish the round at six noise or less. Movement and holding are silent; hero abilities add two, performances three, and enemy abilities one.",
+        "If heroes make no noise in a round, noise falls by one, to zero at least. A goblin enters at G1 every third round if clear; finish the whole round within the limit."
       ]
     },
     "unfortunate_ritual": {
       "kind": "ritual_circles",
       "descriptors": [
-        "All three circles must have living occupants at the end of two rounds in a row. Enemies and summons count.",
-        "A Hookhand can spoil your placement. One empty circle at round's end resets the count."
+        "All three circles must have living occupants at the end of two rounds in a row. Enemies and summons count. Two goblins start east; more arrive every other round from round three, alternating west and east if the entries are clear.",
+        "Two goblins start east. From round three, two more attempt to enter every other round, alternating west and east; blocked entries are skipped. One empty circle at round's end resets the count."
       ],
       "destination_descriptors": [
-        "Three ritual circles need living occupants. Keep all three filled at the close of two rounds running.",
-        "The circles make no distinction between friend and foe. Use whoever is on hand to finish the ritual."
+        "Three ritual circles need living occupants. Keep all three filled at the close of two rounds running. Two goblins start east; more arrive every other round from round three, alternating west and east if the entries are clear.",
+        "The circles make no distinction between friend and foe. Two goblins start east, and two more attempt to enter every other round from round three, alternating west and east. Blocked entries are skipped."
       ]
     },
     "last_wagon": {
       "kind": "wagon_defense",
       "descriptors": [
-        "Two raiders are coming for the wagon. A living enemy next to it stops it from moving that round.",
+        "Two raiders start on the road. Another comes from the north every fourth round if the entry is clear.",
         "Keep the route clear and the wagon can take one step at round's end. It has to reach the village intact."
       ],
       "destination_descriptors": [
-        "The village is waiting on its last supply wagon. See it safely down the road while raiders close in.",
-        "Raiders are after the supplies. Keep them away from the wagon so it can reach the village under its own power."
+        "Escort the village's last supply wagon. Another raider arrives every fourth round if the north entry is clear.",
+        "Raiders are after the supplies and more will come. Keep them away from the wagon so it can reach the village under its own power."
       ]
     }
   }

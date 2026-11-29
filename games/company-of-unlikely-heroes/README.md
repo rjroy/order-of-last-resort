@@ -155,7 +155,7 @@ The groupings below identify missions by their former practice outings; they are
 | | The Harpoon Squad (`harpoon_squad`) | Prevent Hookhand from setting up a Bruiser's strike. |
 | | The Unwelcome Guest (`unwelcome_guest`) | Get the troll outside the village square alive. |
 | **Border Watch** (`border_watch`) | The Shield Wall (`shield_wall`) | Separate the Archer from the Shieldbearers or take out the guards first. |
-| | The Wrong Side of the Door (`wrong_side_of_the_door`) | Get one hero to the exit while another living character, even an enemy, holds the gate open on the plate. |
+| | The Wrong Side of the Door (`wrong_side_of_the_door`) | Get one hero to the exit while a living character holds the plate. Two Goblins start beyond the gate; more enter behind the heroes at A1 and A5 on odd rounds starting in round 3. |
 | | The Cowardly Captain (`cowardly_captain`) | Grunts hit harder next to the Captain. Split them up or cut off the Captain's retreat. |
 | **Powder Run** (`powder_run`) | The Explosive Situation (`explosive_situation`) | A dying Bomber hurts anyone adjacent. Set off a chain reaction without catching your own company in it. |
 | | The Bridge Is Out (`bridge_is_out`) | Get one hero to the far bank. Raiders keep coming to destroy the crossing; each section takes two hits to fall. Delay them long enough to get across. |

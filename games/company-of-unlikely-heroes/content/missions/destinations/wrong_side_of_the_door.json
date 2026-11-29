@@ -13,7 +13,7 @@
         "plate": "plate",
         "gate": "gate",
         "exit": "exit",
-        "text": "Get any living hero to the exit at F3. The gate at D3 opens only while a living character, friend or foe, occupies the plate at C2. It closes as soon as the plate is empty. A hero can hold the plate while another crosses; a push or swap can put an enemy there instead.",
+        "text": "Get any living hero to the exit at F3. The gate at D3 opens only while a living character, friend or foe, occupies the plate at C2. It closes as soon as the plate is empty. Two Goblins start beyond the gate. More enter behind you at A1 and A5 on odd rounds starting in round 3 if those tiles are clear.",
         "victory_text": "Someone made it through the door.",
         "defeat_text": "Nobody made it through the door.",
         "victory_event": "A hero reaches the far side of the gate."
@@ -30,6 +30,12 @@
   "encounters": {
     "frontier_gate": {
       "board": "frontier_gate_board",
+      "reinforcements": {
+        "interval": 2,
+        "start_round": 3,
+        "placements": ["gate_guard", "gate_guard_north"],
+        "entries": {"gate_guard": [0, 0], "gate_guard_north": [0, 4]}
+      },
       "party_slots": [
         [
           0,
@@ -51,6 +57,14 @@
           "at": [
             4,
             2
+          ]
+        },
+        {
+          "id": "gate_guard_north",
+          "character": "goblin",
+          "at": [
+            4,
+            1
           ]
         }
       ]

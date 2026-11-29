@@ -14,6 +14,7 @@ var failures: Array[String] = []
 func _initialize() -> void:
 	_test_authored_openings()
 	_test_gate()
+	_test_authored_gate_reinforcements()
 	_test_survival()
 	_test_sheep()
 	_test_bridge()
@@ -215,6 +216,42 @@ func _test_gate() -> void:
 	var dead := _round(state, "Dead hero at exit")
 	if not dead.is_empty():
 		_check(dead.outcome != "victory", "Dead hero at exit does not win")
+
+
+func _test_authored_gate_reinforcements() -> void:
+	var defs := Catalog.read_default()
+	defs.characters.goblin.behavior = "hold"
+	var state: Dictionary = rules.open_mission(defs, "wrong_side_of_the_door",
+		["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Stock gate opens for reinforcement checks")
+	if state.is_empty():
+		return
+	state.orders = {}
+	var seen := {}
+	for unit in state.units:
+		if Board.team(state, unit) == "enemies":
+			seen[unit.id] = true
+			_check(unit.character_id == "goblin" and unit.position.x > state.objective.gate.x,
+				"Each opening gate enemy is a Goblin beyond the gate")
+	_check(seen.size() == 2, "Gate opens with exactly two Goblins")
+	for next_round in range(2, 8):
+		state = _round(state, "Gate prepares round %d" % next_round)
+		if state.is_empty():
+			return
+		var entries: Array[Vector2i] = []
+		for unit in state.units:
+			if Board.team(state, unit) != "enemies" or seen.has(unit.id):
+				continue
+			seen[unit.id] = true
+			entries.append(unit.position)
+			_check(unit.character_id == "goblin", "Gate reinforcement is a Goblin")
+			unit.hp = 0
+		var wave := next_round % 2 == 1
+		_check(entries.size() == (2 if wave else 0),
+			"Gate adds two enemies only on odd rounds from round 3 (round %d)" % next_round)
+		if wave:
+			_check(Vector2i(0, 0) in entries and Vector2i(0, 4) in entries,
+				"Gate reinforcements arrive behind the heroes at A1 and A5")
 
 
 func _test_survival() -> void:

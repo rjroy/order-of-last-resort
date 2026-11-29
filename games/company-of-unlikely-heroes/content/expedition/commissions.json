@@ -365,11 +365,11 @@
       "kind": "pressure_gate",
       "descriptors": [
         "The plate at C2 opens the gate at D3 while any living character stands on it. Send a hero through to F3.",
-        "A goblin waits beyond the gate. The plate works under a goblin too, and the gate closes as soon as the plate is empty."
+        "Two Goblins wait beyond the gate. More come from behind on odd rounds starting in round three. The plate works under a Goblin too."
       ],
       "destination_descriptors": [
-        "There's no key for this gate. Hold down the pressure plate long enough to get a hero to the far exit.",
-        "A goblin is watching the only way through. Put a living body on the plate and get one of your own out the far side."
+        "There's no key for this gate, and Goblins are closing in behind you. Hold the plate long enough to get a hero through.",
+        "Two Goblins watch the way out. More will arrive behind you, so get someone across before you're surrounded."
       ]
     },
     "hold_the_line": {

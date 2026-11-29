@@ -1,0 +1,50 @@
+{
+  "mission": "one_last_flight",
+  "title": "One Last Flight",
+  "status": "Candidate, not accepted or integrated",
+  "staged_utc": "2026-11-29T06:14:41.639768+00:00",
+  "route": "Codex native OpenAI image_gen with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_threads": [
+    "01a225ef-cc9f-72a3-8ee2-0969ed9dfb48"
+  ],
+  "codex_final_report": "Generated one artwork and left it in native staging:\n\n`/home/rjroy/.codex/generated_images/01a225ef-cc9f-72a3-8ee2-0969ed9dfb48/exec-f6f01b4d-1fc3-44ea-897e-f7455828d74d.png`\n\nThe image model wasn’t exposed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/one_last_flight.jsonl",
+  "codex_stderr_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/one_last_flight.stderr",
+  "prompt": {
+    "relative_path": "provenance/one_last_flight.prompt.txt",
+    "sha256": "2f741fda478910cf4dcc60b8c3c19a392c3e51187af1b6747f31b73d25fff2c1"
+  },
+  "references": [
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_ritual_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "d2a1bc37659f5c922082eb072b932993e669583cb30a277e305e7898b283fc04"
+    },
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_line_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "8acffdbcd389e8e75b64c81a160bc18de67e176f396cca4c82faafc57cda3807"
+    }
+  ],
+  "authored_story": {
+    "project_relative_path": "games/company-of-unlikely-heroes/content/expedition/stories.json",
+    "sha256": "ed4f03aff25513b1564691dbb696d9931822d1b0c95d33db1532df9c21a1c78f"
+  },
+  "verification_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225ef-cc9f-72a3-8ee2-0969ed9dfb48/exec-f6f01b4d-1fc3-44ea-897e-f7455828d74d.png",
+    "byte_identical_candidate": "native/one_last_flight.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 3158144,
+    "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3"
+  }
+}

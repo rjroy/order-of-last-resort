@@ -159,7 +159,7 @@ godot --path games/company-of-unlikely-heroes -- --mission=empty_mountain
 godot --path games/company-of-unlikely-heroes -- --mission=one_last_flight
 ```
 
-These use placeholder figures and the existing board. Read the mission brief,
+These use placeholder figures and chapter-specific painted boards. Read the mission brief,
 objective line and Forecast for the door, dragon, channels, bell and vent
 plates. Standalone battles do not advance the story. The battle art is still
 provisional; no dragon cinematic is included.

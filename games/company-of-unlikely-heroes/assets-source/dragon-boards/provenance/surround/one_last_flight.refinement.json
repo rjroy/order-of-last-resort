@@ -1,0 +1,71 @@
+{
+  "candidate": {
+    "path_in_package": "candidates/one_last_flight.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": false,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1702172,
+    "sha256": "6665bd61c7724253dde27ed5aed4b88208aa4e4d7ac7197e6bef1255f9692936"
+  },
+  "checks": {
+    "clear_grid_pixels": 491228,
+    "boundary_bilinear_samples_zero": 11620,
+    "all_zero_alpha_pixels": 494130,
+    "feathered_pixels": 88152,
+    "opaque_pixels": 467318,
+    "paired_ground_pixels_unchanged": 491228
+  },
+  "ground": {
+    "path": ".lore/local/dragon-board-concepts/terrain-plates.aVkOmn/native/one_last_flight.png",
+    "sha256": "8309f33ffd23b1be4c74a38d36ac996139e11b87b3411a1dadbe1807dc3007e3"
+  },
+  "proof": {
+    "path_in_package": "proofs/one_last_flight-paired-ground.png",
+    "format": "PNG",
+    "width": 1280,
+    "height": 820,
+    "opaque": true,
+    "colorspace": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1735180,
+    "sha256": "7079a6ff766371485cadf5ab1150de839df727807a94bf7f09980ba03a38f23d"
+  },
+  "method": {
+    "existing_recipe": "games/company-of-unlikely-heroes/assets-source/storybook-field/register.py",
+    "recipe_sha256": "cd86e6413733e9b4d97312cbb64d079d68b172b0116fe7e777f03091e3d82dea",
+    "projection": {
+      "a1_center_px": [
+        272,
+        176
+      ],
+      "column_px": [
+        184,
+        18
+      ],
+      "row_px": [
+        -28,
+        146
+      ]
+    },
+    "left_top_right_bottom": [
+      185.5384615384615,
+      126.98717948717949,
+      1094.4615384615386,
+      668.0128205128204
+    ],
+    "rgb_grade_outside_feather_px": {
+      "left": 54,
+      "top": 68,
+      "right": "112 + 28*sin(pi*phase_y)",
+      "bottom": "94 + 29*sin(pi*phase_x)",
+      "phase": "normalized position along aperture, clamped to [0,1]",
+      "corner_distance": "hypot(horizontally and vertically normalized outward distances)"
+    },
+    "grade": "Blend to exact projected ground RGB via 1 - smoothstep(distance / width), only outside the aperture",
+    "numpy": "2.5.4",
+    "image_processing": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org"
+  }
+}

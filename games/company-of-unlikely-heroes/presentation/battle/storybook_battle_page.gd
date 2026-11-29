@@ -40,6 +40,10 @@ const FIELD_BOARD := "frontier_field"
 const GATE_ART := "res://assets/storybook-gate/"
 const FIELD_ART := "res://assets/storybook-field/frontier-field-surround-rgba.png"
 const BOARD_SURROUNDS := {
+	"dragon_eviction_board": "res://assets/storybook-surrounds/dragon_eviction_board.png",
+	"dragon_retirement_board": "res://assets/storybook-surrounds/dragon_retirement_board.png",
+	"dragon_empty_mountain_board": "res://assets/storybook-surrounds/dragon_empty_mountain_board.png",
+	"dragon_last_flight_board": "res://assets/storybook-surrounds/dragon_last_flight_board.png",
 	"village_square": "res://assets/storybook-surrounds/village_square.png",
 	"village_lane": "res://assets/storybook-surrounds/village_lane.png",
 	"village_approach": "res://assets/storybook-surrounds/village_approach.png",

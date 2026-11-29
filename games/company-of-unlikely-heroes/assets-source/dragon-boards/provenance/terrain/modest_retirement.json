@@ -1,0 +1,50 @@
+{
+  "mission": "modest_retirement",
+  "title": "A Modest Retirement",
+  "status": "Candidate, not accepted or integrated",
+  "staged_utc": "2026-11-29T06:14:41.495193+00:00",
+  "route": "Codex native OpenAI image_gen with ChatGPT subscription login",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "codex_exit": 0,
+  "codex_threads": [
+    "01a225ef-cca0-7533-b47a-e939fdaca7e7"
+  ],
+  "codex_final_report": "One native image generation attempt completed. The image is staged at `/home/rjroy/.codex/generated_images/01a225ef-cca0-7533-b47a-e939fdaca7e7/exec-b7704391-df4d-430c-ad81-17e6d97089d3.png`. The model was not exposed.",
+  "codex_event_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/modest_retirement.jsonl",
+  "codex_stderr_log": "/tmp/opencode/olr-dragon-terrain-plates.S5dgcU/modest_retirement.stderr",
+  "prompt": {
+    "relative_path": "provenance/modest_retirement.prompt.txt",
+    "sha256": "589c632065596f061c26fdf72e77231f3bec943473eb5e32c8fd33e0e541b397"
+  },
+  "references": [
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_sheep_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "63cdb6c9f46e49862bdeb70207d08c8de7e21c67436d4fea45e380136843e26f"
+    },
+    {
+      "project_relative_path": "games/company-of-unlikely-heroes/assets/boards/frontier_line_board.png",
+      "role": "Existing battle-ground source for projection, scale and ground treatment only",
+      "sha256": "8acffdbcd389e8e75b64c81a160bc18de67e176f396cca4c82faafc57cda3807"
+    }
+  ],
+  "authored_story": {
+    "project_relative_path": "games/company-of-unlikely-heroes/content/expedition/stories.json",
+    "sha256": "ed4f03aff25513b1564691dbb696d9931822d1b0c95d33db1532df9c21a1c78f"
+  },
+  "verification_tool": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "native": {
+    "reported_path": "/home/rjroy/.codex/generated_images/01a225ef-cca0-7533-b47a-e939fdaca7e7/exec-b7704391-df4d-430c-ad81-17e6d97089d3.png",
+    "byte_identical_candidate": "native/modest_retirement.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 3154279,
+    "sha256": "214d010067e362abc0fdcd9dd9c7d5cee624f7b5521cb8ddd65f6dcd1afb8ec4"
+  }
+}

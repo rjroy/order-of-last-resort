@@ -6,6 +6,7 @@ const Driver = preload("res://tests/support/storybook_driver.gd")
 const Triggers = preload("res://tests/support/stock_cast_triggers.gd")
 const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const BridgeBoard = preload("res://presentation/battle/bridge_art.gd")
+const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 
 const ROAD_CAST_ROLES := [
 	"road_swing_giant", "road_crate_archer", "road_longbow_archer", "road_friar",
@@ -455,6 +456,12 @@ func _check(condition: bool, message: String) -> void:
 func _finish(error: String) -> void:
 	if not error.is_empty():
 		failures.append(error)
+	call_deferred("_finish_after_teardown")
+
+
+func _finish_after_teardown() -> void:
+	if not await AudioTestTeardown.free_and_drain(self, viewport):
+		failures.append("Audio teardown timed out after 500 ms; playback remains live.")
 	for failure in failures:
 		push_error("FAIL: " + failure)
 	if failures.is_empty():

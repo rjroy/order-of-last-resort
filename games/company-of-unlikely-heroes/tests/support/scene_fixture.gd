@@ -3,6 +3,7 @@ extends SceneTree
 
 const MAX_ROUNDS := 30
 const VIEWPORT_SIZE := Vector2i(1280, 820)
+const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 var failures: Array[String] = []
 var scene: Node
 var viewport := SubViewport.new()
@@ -158,6 +159,16 @@ func _check(condition: bool, message: String) -> void:
 		failures.append(message)
 
 func _finish() -> void:
+	call_deferred("_finish_after_teardown")
+
+
+func _teardown_fixture() -> void:
+	if is_instance_valid(viewport) and not await AudioTestTeardown.free_and_drain(self, viewport):
+		failures.append("Audio teardown timed out after 500 ms; playback remains live.")
+
+
+func _finish_after_teardown() -> void:
+	await _teardown_fixture()
 	var suite: String = get_script().resource_path.get_file().trim_suffix(".gd")
 	if failures.is_empty():
 		print("PASS: " + suite)

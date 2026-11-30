@@ -252,6 +252,11 @@ func _same_state(left: Dictionary, right: Dictionary) -> bool:
 
 
 func _finish() -> void:
+	call_deferred("_finish_standalone_after_teardown")
+
+
+func _finish_standalone_after_teardown() -> void:
+	await _teardown_fixture()
 	if failures.is_empty():
 		print("PASS: standalone mission victories")
 	else:

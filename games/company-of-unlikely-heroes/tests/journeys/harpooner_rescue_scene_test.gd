@@ -4,6 +4,7 @@ extends SceneTree
 ## Use a new empty directory. This uses the real main scene and stock rules.
 
 const Rules = preload("res://rules/rules.gd")
+const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 const SIZE := Vector2i(1280, 820)
 # Move Marta down the south lane while standing Blast clears the A1 Harpooner.
 # Move the Knight up so Guard can reflect the far-bank Harpooner's ranged shot,
@@ -294,6 +295,12 @@ func _check(condition: bool, message: String) -> void:
 func _finish(error: String) -> void:
 	if not error.is_empty():
 		failures.append(error)
+	call_deferred("_finish_after_teardown")
+
+
+func _finish_after_teardown() -> void:
+	if not await AudioTestTeardown.free_and_drain(self, viewport):
+		failures.append("Audio teardown timed out after 500 ms; playback remains live.")
 	if failures.is_empty():
 		print("PASS: stock rescue Harpooner; captures in " + output)
 	else:

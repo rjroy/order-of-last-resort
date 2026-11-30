@@ -1,9 +1,9 @@
 {
   "reward_weights": {
-    "common": 60,
-    "uncommon": 28,
-    "rare": 10,
-    "legendary": 2
+    "common": 10,
+    "uncommon": 6,
+    "rare": 3,
+    "legendary": 1
   },
   "upgrades": {
     "knight_hp_1": {
@@ -69,7 +69,7 @@
         "move"
       ],
       "label": "Shield Throw",
-      "description": "Gain a range-3 attack for 3 damage. Retrieve the shield before guarding or throwing again. Advance heads toward the shield while it is away.",
+      "description": "Gain a range-3 attack for 5 damage. Retrieve the shield before guarding or throwing again. Advance heads toward the shield while it is away.",
       "ability": "knight_shield_throw"
     },
     "knight_shield_damage_3": {
@@ -773,10 +773,10 @@
     "knight_shield_throw": {
       "fitted_form": "lend_a_shield",
       "label": "Shield Throw",
-      "help": "Deal 3 damage to an enemy or obstacle up to three tiles away. Advance heads toward the thrown shield; retrieve it to guard or throw again.",
+      "help": "Deal 5 damage to an enemy or obstacle up to three tiles away. Advance heads toward the thrown shield; retrieve it to guard or throw again.",
       "handler": "attack",
       "params": {
-        "damage": 3,
+        "damage": 5,
         "source_suffix": "'s Shield Throw"
       },
       "targeting": {

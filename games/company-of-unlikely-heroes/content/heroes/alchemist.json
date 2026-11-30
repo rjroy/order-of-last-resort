@@ -58,11 +58,11 @@
       "help": "Heal yourself or a friendly character within reach. The forecast shows the exact reaction (70% beneficial, 20% harmful, 10% cosmetic).",
       "handler": "healing_potion",
       "params": {
-        "amount": 1
+        "amount": 2
       },
       "targeting": {
         "kind": "entity",
-        "range": 1
+        "range": 2
       }
     },
     "alchemist_acid": {

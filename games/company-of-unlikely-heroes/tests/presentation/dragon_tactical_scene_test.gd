@@ -187,7 +187,11 @@ func _schedule(mission: String) -> void:
 	if mission == "one_last_flight":
 		_badges(next, [Vector2i(6, 0), Vector2i(6, 4)], 5)
 		await _blocked_projection()
-	elif mission in ["unreasonable_eviction", "modest_retirement"]:
+	elif mission == "unreasonable_eviction":
+		_badges(next, expected, 9)
+		state.round = 9
+		_check(_refresh().get("badges", []).is_empty(), mission + " shows no wave beyond the deadline")
+	elif mission == "modest_retirement":
 		_check(next.get("badges", []).is_empty(), mission + " has no past schedule tabs")
 
 

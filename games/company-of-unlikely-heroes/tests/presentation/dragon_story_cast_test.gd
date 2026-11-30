@@ -15,7 +15,8 @@ const OPENINGS := {
 		"slayer_guard": "goblin"},
 	"modest_retirement": {"retired_dragon": "dragon_retiree",
 		"retirement_raider": "dragon_valley_raider", "retirement_guard": "goblin"},
-	"empty_mountain": {"vent_guard": "mountain_vent_creature"},
+	"empty_mountain": {"vent_guard": "mountain_vent_creature",
+		"vent_north": "mountain_vent_creature", "vent_south": "mountain_vent_creature"},
 	"one_last_flight": {"flight_north": "mountain_vent_creature",
 		"flight_south": "mountain_vent_creature"},
 }
@@ -50,6 +51,10 @@ func _opening(mission: String) -> void:
 	_check(not state.is_empty(), mission + " opens")
 	if state.is_empty():
 		return
+	if mission == "empty_mountain":
+		var enemies: Array = state.units.filter(func(unit): return Board.alive(unit) \
+			and Board.team(state, unit) == "enemies")
+		_check(enemies.size() == OPENINGS[mission].size(), mission + " starts with exactly three enemies")
 	for id in OPENINGS[mission]:
 		var expected: String = OPENINGS[mission][id]
 		var units: Array = state.units.filter(func(unit): return unit.id == id)

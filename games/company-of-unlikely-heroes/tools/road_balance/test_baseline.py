@@ -50,7 +50,7 @@ class BaselineTest(unittest.TestCase):
         self.assertTrue(SCRIPT.is_file(), f"missing report script: {SCRIPT}")
 
     def run_report(self, report):
-        temp = tempfile.TemporaryDirectory(dir="/tmp/opencode")
+        temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
         source, output = root / "raw.json", root / "report"
@@ -146,7 +146,7 @@ class BaselineTest(unittest.TestCase):
 
     def test_existing_output_is_not_overwritten(self):
         # The command contract requires a new output directory.
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as temp:
+        with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "raw.json"
             source.write_text(json.dumps({"cases": [copy.deepcopy(case("victory"))]}), encoding="utf-8")
@@ -162,7 +162,7 @@ class BaselineTest(unittest.TestCase):
             self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
 
     def test_dangling_output_symlink_is_not_followed(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as temp:
+        with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source = root / "raw.json"
             source.write_text(json.dumps({
@@ -217,7 +217,7 @@ class PartySuiteIntegrationTest(unittest.TestCase):
             encounter = content["missions"][mission]["encounter"]
             slots[mission] = content["encounters"][encounter]["party_slots"]
             self.assertEqual(len(slots[mission]), 3)
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as temp:
+        with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / "party"
             command = [sys.executable, str(SCRIPT), "--suite", "party",
                        "--round-limit", "1", "--out", str(output)]

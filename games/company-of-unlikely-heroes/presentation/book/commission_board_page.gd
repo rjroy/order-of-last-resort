@@ -39,14 +39,17 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	space(foot, 8 if _compact else 14)
 	var note := text(foot, "The mission count includes the final mission.", 17 if _compact else 21, INK, "italic")
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var footer_button_points := 17 if _compact else 20
 	var play_set: Callable = model.get("play_set", Callable())
 	if play_set.is_valid():
-		var play_set_link := button(foot, "PlaySet", "Play set", "QuietButton")
-		play_set_link.accessibility_description = "Choose completed stories to include in future boards."
-		play_set_link.pressed.connect(play_set)
+		var play_set_button := button(foot, "PlaySet", "Play set")
+		_style_button(play_set_button, footer_button_points, false)
+		play_set_button.accessibility_description = "Choose completed stories to include in future boards."
+		play_set_button.pressed.connect(play_set)
 	var replay_practice: Callable = model.get("replay_practice", Callable())
 	if replay_practice.is_valid():
-		var replay := button(foot, "ReplayPractice", "Replay practice", "QuietButton")
+		var replay := button(foot, "ReplayPractice", "Replay practice")
+		_style_button(replay, footer_button_points, false)
 		replay.tooltip_text = "Repeat the Founders’ Drill with the three starter heroes. No guild progress changes."
 		replay.accessibility_description = replay.tooltip_text
 		replay.pressed.connect(replay_practice)

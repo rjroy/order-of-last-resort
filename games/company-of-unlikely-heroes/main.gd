@@ -4,6 +4,7 @@ const Rules = preload("res://rules/rules.gd")
 const Board = preload("res://rules/board.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
+const StockMissionProps := preload("res://presentation/battle/stock_mission_props.gd")
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
 const BattleCues = preload("res://presentation/battle/battle_cues.gd")
 const BattleDisplayPreferences = preload("res://presentation/settings/battle_display_preferences.gd")
@@ -2299,6 +2300,7 @@ func _refresh_board() -> void:
 	_painted_cells = _terrain()
 	var story_art := DragonTacticalArt.build(_state, _plan) if _uses_builtin_catalog else {}
 	var side_road_art := SideRoadArt.build(_state, _plan) if _uses_builtin_catalog else {}
+	var stock_mission_props := StockMissionProps.build(_state) if _uses_builtin_catalog else {}
 	var physical_door: Dictionary = story_art.get("door", {})
 	var units: Array = []
 	var playback_cues: Array = _board.action_playback_snapshot()
@@ -2463,9 +2465,10 @@ func _refresh_board() -> void:
 		if not threat_cells.is_empty():
 			overlay["threat"] = threat_cells.keys()
 		overlay["paths"] = paths
-	_board.set_render_state(_painted_cells, units, overlay, story_art, side_road_art)
+	_board.set_render_state(_painted_cells, units, overlay, story_art, side_road_art, stock_mission_props)
 	if _board_cues != null:
-		var suppressed: Array = story_art.get("suppressed_markers", []) + side_road_art.get("suppressed_markers", [])
+		var suppressed: Array = story_art.get("suppressed_markers", []) \
+			+ side_road_art.get("suppressed_markers", []) + stock_mission_props.get("suppressed_markers", [])
 		_board_cues.update_markers(_objective_markers, native_exit, suppressed)
 	var ink := {}
 	if _board.has_focus() and _storybook_focus_cell is Vector2i:

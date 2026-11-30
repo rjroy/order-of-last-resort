@@ -69,6 +69,7 @@ var _units: Array = []
 var _overlay: Dictionary = {}
 var _story_art: Dictionary = {}
 var _side_road_art: Dictionary = {}
+var _stock_mission_props: Dictionary = {}
 var _side_road_fall: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
@@ -243,12 +244,13 @@ func set_pressure_gate_prop_installed(installed: bool) -> void:
 ## shields/forecast_shields (arrays of Vector2i), quiet_manual_move (bool),
 ## irrigation_water (bool, cool water cue for the reused orchard painting).
 func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {}, story_art: Dictionary = {},
-		side_road_art: Dictionary = {}) -> void:
+		side_road_art: Dictionary = {}, stock_mission_props: Dictionary = {}) -> void:
 	_cells = cells.duplicate()
 	_units = units.duplicate(true)
 	_overlay = overlay.duplicate(true)
 	_story_art = story_art.duplicate(true)
 	_side_road_art = side_road_art.duplicate(true)
+	_stock_mission_props = stock_mission_props.duplicate(true)
 	var previous_units := _units_by_id.duplicate()
 	_units_by_id.clear()
 	_targets_by_id.clear()
@@ -959,6 +961,7 @@ func _draw_tactical() -> void:
 			_draw_pressure_gate(gate.open)
 	_draw_story_props()
 	_draw_side_road_floor(not ford.is_empty())
+	_draw_stock_mission_props()
 	if painted and _grid_visible:
 		for cell: Vector2i in cells:
 			_at(_tile_origin(cell))
@@ -994,6 +997,25 @@ func _draw_tactical() -> void:
 		_at(Vector2.ZERO)
 		_draw_coordinates()
 	_draw_story_badges()
+
+
+func _draw_stock_mission_props() -> void:
+	for row: Dictionary in _stock_mission_props.get("props", []):
+		_at(_tile_origin(row.cell))
+		if row.kind == "pen_fence":
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2(-8, -19), Vector2(126, 439)), false)
+			continue
+		var center := Vector2(0.72, 0.36) * TILE
+		var maximum := Vector2(0.40, 0.55) * TILE
+		match row.kind:
+			"ritual":
+				center = Vector2(0.50, 0.55) * TILE
+				maximum = Vector2(0.76, 0.65) * TILE
+		var texture: Texture2D = row.texture
+		var source := texture.get_size()
+		var scale_factor := minf(maximum.x / source.x, maximum.y / source.y)
+		var size := source * scale_factor
+		_ink_canvas.draw_texture_rect(texture, Rect2(center - size / 2.0, size), false)
 
 
 func _draw_story_props() -> void:

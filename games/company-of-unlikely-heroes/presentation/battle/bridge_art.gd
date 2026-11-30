@@ -71,6 +71,7 @@ var _story_art: Dictionary = {}
 var _side_road_art: Dictionary = {}
 var _stock_mission_props: Dictionary = {}
 var _finale_entry_cues: Array = []
+var _pending_corpse_rise: Dictionary = {}
 var _finale_entries_above_scenery := false
 var _side_road_fall: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
@@ -254,6 +255,7 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {},
 	_side_road_art = side_road_art.duplicate(true)
 	_stock_mission_props = stock_mission_props.duplicate(true)
 	_finale_entry_cues = _overlay.get("finale_entry_cues", []).duplicate(true)
+	_pending_corpse_rise = _overlay.get("pending_corpse_rise", {}).duplicate(true)
 	var previous_units := _units_by_id.duplicate()
 	_units_by_id.clear()
 	_targets_by_id.clear()
@@ -1515,17 +1517,40 @@ func _draw_figures() -> void:
 		_draw_health(projected, false)
 		_draw_unit_marker(projected)
 	# Loose equipment is a tile marker, even when a unit occupies that tile.
+	var pending_has_shield := false
 	for cell in _overlay.get("forecast_shields", []):
 		if _cells.has(cell):
 			_at(_tile_origin(cell))
 			_draw_shield_marker(true)
+			pending_has_shield = pending_has_shield or _pending_corpse_rise.get("cell") == cell
 	for cell in _presentation_shields():
 		if _cells.has(cell) and not _playback.shield_in_transit(cell):
 			_at(_tile_origin(cell))
 			_draw_shield_marker(false)
+			pending_has_shield = pending_has_shield or _pending_corpse_rise.get("cell") == cell
 			if _capture_actual_draw:
 				_actual_draw.shields.append(cell)
+	_draw_pending_corpse_rise(pending_has_shield)
 	_ink_canvas = self
+
+
+func _draw_pending_corpse_rise(shield_drawn: bool) -> void:
+	if _pending_corpse_rise.is_empty() or not _cells.has(_pending_corpse_rise.cell):
+		return
+	# Draw above figures so an occupant cannot cover the pending warning.
+	var screen_scale := maxf(_map_scale * get_global_transform_with_canvas().get_scale().x, 0.001)
+	var scale_factor := clampf(1.0 / screen_scale, 0.8, 1.8)
+	var label := "R%d" % _pending_corpse_rise.round
+	var font := ThemeDB.fallback_font
+	var width := maxf(34.0, 20.0 + font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
+	var anchor := Vector2(TILE.x - 4.0 - width * scale_factor, 26) if shield_drawn else Vector2(8, 12)
+	_at(_tile_origin(_pending_corpse_rise.cell) + anchor, 0.0, Vector2.ONE * scale_factor)
+	_ink_canvas.draw_rect(Rect2(0, 0, width, 18), INK)
+	# Bell dome, flared lip and clapper in pale ink.
+	_piece([Vector2(4, 11), Vector2(5, 9), Vector2(5, 6), Vector2(7, 4),
+		Vector2(10, 4), Vector2(12, 6), Vector2(12, 9), Vector2(13, 11)], PARCHMENT)
+	_ink_canvas.draw_circle(Vector2(8.5, 13), 1.2, PARCHMENT)
+	_ink_canvas.draw_string(font, Vector2(16, 13), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, PARCHMENT)
 
 
 func _draw_hunt_mark(unit: Dictionary, row: Dictionary) -> void:

@@ -21,6 +21,26 @@ const ENTRY_HANDLERS := {
 }
 
 
+## The bell belongs to the committed corpse, not to its forecast or tile occupancy.
+static func pending_corpse_rise(state: Dictionary) -> Dictionary:
+	if state.get("mission_id") != "empty_helmets" or state.get("outcome") != "ongoing":
+		return {}
+	var objective: Dictionary = state.get("objective", {})
+	var bell: Dictionary = objective.get("corpse_bell", {})
+	var cell: Variant = bell.get("position")
+	var id: Variant = bell.get("corpse_id")
+	var due: Variant = bell.get("due_round")
+	if objective.get("handler") != "defeat_all" or bell.get("spent", false) \
+			or not cell is Vector2i or not id is String or id.is_empty() \
+			or not due is int or due < state.get("round", 0):
+		return {}
+	if not Board.corpses(state, {}).any(func(corpse: Dictionary) -> bool:
+			return corpse.id == id and corpse.position == cell):
+		return {}
+	return {"cell": cell, "corpse_id": id, "round": due,
+		"detail": "Bell pending: a soldier may rise from this corpse at the end of round %d if the corpse remains and the tile is clear." % due}
+
+
 ## Separate from objective markers: entries never change terrain or inspection targets.
 static func entry_cues(state: Dictionary, forecast: Dictionary) -> Array:
 	var mission: String = state.get("mission_id", "")

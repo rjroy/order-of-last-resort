@@ -1725,11 +1725,18 @@ func _render_storybook() -> void:
 	var inspection := _storybook_inspection
 	var inspection_name := ""
 	var inspection_epithet := ""
+	var pending: Dictionary = _board.get("_pending_corpse_rise")
+	var pending_here: bool = not pending.is_empty() and pending.get("cell") == _storybook_inspected_cell
 	for unit in _state.units:
-		if unit.position == _storybook_inspected_cell and unit.hp > 0:
-			inspection_epithet = str(_rules.entity_profile(_state, unit.id).get("epithet", ""))
-			if not inspection_epithet.is_empty():
-				inspection_name = _name_for(unit.id)
+		if unit.hp > 0 and (unit.position == _storybook_inspected_cell \
+				or (pending_here and Board.occupies_cell(unit, _storybook_inspected_cell))):
+			if pending_here:
+				inspection_name = "%s · %d/%d HP" % [_name_for(unit.id), unit.hp, unit.max_hp]
+				inspection_epithet = "Bell pending · end of R%d" % pending.round
+			else:
+				inspection_epithet = str(_rules.entity_profile(_state, unit.id).get("epithet", ""))
+				if not inspection_epithet.is_empty():
+					inspection_name = _name_for(unit.id)
 			break
 	if not _editor_unavailable_reason.is_empty():
 		inspection = _editor_unavailable_reason if inspection.is_empty() else _editor_unavailable_reason + " · " + inspection
@@ -2371,6 +2378,7 @@ func _refresh_board() -> void:
 		units.append(figure)
 	var overlay := {"safe": _safe_cells, "obstacles": [], "shields": [], "forecast_shields": []}
 	overlay["finale_entry_cues"] = StockMissionProps.entry_cues(_state, _plan) if _uses_builtin_catalog else []
+	overlay["pending_corpse_rise"] = StockMissionProps.pending_corpse_rise(_state) if _uses_builtin_catalog else {}
 	if _uses_builtin_catalog and _state.board_id == "road_irrigation_board" and _state.has("ford_closure"):
 		overlay["irrigation_water"] = true
 	for member in _roster():
@@ -2677,6 +2685,9 @@ func _sync_inspection() -> void:
 	for cue: Dictionary in _board.get("_finale_entry_cues"):
 		if cue.cell == cell:
 			place += "  ·  " + cue.detail
+	var pending: Dictionary = _board.get("_pending_corpse_rise")
+	if pending.get("cell") == cell:
+		place += "  ·  " + pending.detail
 	if _uses_builtin_catalog and _state.mission_id == "unreasonable_eviction" \
 			and _state.objective.get("handler") == "protect_shelter":
 		var subject: Variant = _state.objective.get("subject")

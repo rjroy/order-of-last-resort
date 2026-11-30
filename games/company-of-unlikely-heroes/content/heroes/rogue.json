@@ -46,10 +46,11 @@
     "rogue_wasnt_me": {
       "fitted_form": "it_was_me",
       "label": "Wasn't Me",
-      "help": "Choose an enemy beside another living character. Its next attack redirects to an adjacent character other than its original target, lowest ID first. If none exists, the attack proceeds normally.",
+      "help": "Deal 2 damage to an enemy. If it survives beside another living character, its next attack redirects to an adjacent character other than the Dodger or its original target, lowest ID first. If none exists when it attacks, the attack proceeds normally.",
       "handler": "misdirect",
       "params": {
-        "status": "misdirected"
+        "status": "misdirected",
+        "damage": 2
       },
       "targeting": {
         "kind": "entity",

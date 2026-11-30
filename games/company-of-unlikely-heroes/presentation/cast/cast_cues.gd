@@ -1301,6 +1301,14 @@ static func _ordinary_knight_push(cue: Dictionary) -> bool:
 		and use.get("source_handler") == "push"
 
 
+static func _ordinary_wasnt_me(cue: Dictionary) -> bool:
+	var use: Dictionary = cue.get("performance", {})
+	return cue.get("cast_key") == "rogue" and cue.get("clip") == "misdirect" \
+		and use.get("branch") in ["ordinary", "fallback"] \
+		and use.get("form_id") == "rogue_wasnt_me" \
+		and use.get("source_ability_id") == "rogue_wasnt_me"
+
+
 static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) -> void:
 	if event.type == "swap" and event.unit_id == cue.unit_id \
 			and event.position == cue.actor_cell and event.position != cue.source_cell:
@@ -1332,6 +1340,9 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 			if own_action and clip == "guard":
 				_recipient(cue, actor, cue.source_cell, "guard")
 		"reflect":
+			if _ordinary_wasnt_me(cue) and not cue.has("target_cell"):
+				var ward: String = event.get("ward_id", "")
+				_aim(cue, ward, positions.get(ward))
 			if clip in ["close_thrust", "ranged_cast"]:
 				var ward: String = event.get("ward_id", "")
 				if not cue.has("target_cell"):
@@ -1343,12 +1354,21 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				var ward: String = event.get("ward_id", "")
 				_aim(cue, ward, positions.get(ward))
 		"body_double":
+			if _ordinary_wasnt_me(cue) and not cue.has("target_cell"):
+				var original: String = event.get("unit_id", "")
+				_aim(cue, original, positions.get(original))
 			if clip in ["close_thrust", "ranged_cast"]:
 				var original: String = event.get("unit_id", "")
 				_aim(cue, original, positions.get(original))
 		"damage":
 			if _ordinary_knight_push(cue):
 				if event.get("source_id") == actor and int(event.get("amount", 0)) > 0:
+					_recipient(cue, id, cell, "hit")
+			elif _ordinary_wasnt_me(cue) and event.get("source_id") == actor \
+					and not event.has("damage_cause"):
+				if not cue.has("target_cell"):
+					_aim(cue, id, cell)
+				if int(event.get("amount", 0)) > 0:
 					_recipient(cue, id, cell, "hit")
 			elif cue.get("cast_key") == "blacksmith" and clip == "sweep" \
 					and cue.get("performance", {}).get("form_id") == "blacksmith_sweep" \
@@ -1423,7 +1443,8 @@ static func _observe(cue: Dictionary, event: Dictionary, positions: Dictionary) 
 				and use.get("branch") in ["ordinary", "fallback"] \
 				and event.get("status_id") == "furniture_misdirected"
 			if own_action and clip == "misdirect" and (event.has("victim_id") or furniture_mark):
-				_aim(cue, id, cell)
+				if not _ordinary_wasnt_me(cue) or not cue.has("target_cell"):
+					_aim(cue, id, cell)
 				_recipient(cue, id, cell, "status")
 		"status":
 			var use: Dictionary = cue.get("performance", {})

@@ -106,7 +106,8 @@ func _test_direct_actions() -> void:
 		var units := [_unit("actor_instance", role, Vector2i(3, 3)),
 			_unit("foe", "harpooner", Vector2i(4, 3))]
 		if role == "rogue":
-			units.append(_unit("friend", "knight", Vector2i(3, 7)))
+			units.append(_unit("friend", "knight",
+				Vector2i(4, 4) if entry[1] == "rogue_wasnt_me" else Vector2i(3, 7)))
 		var state := _state(units)
 		var cues := _action(state, "actor_instance", entry[1], entry[2])
 		# Autonomous-targeting actions report the resolved target rather than the empty command.
@@ -122,8 +123,17 @@ func _test_direct_actions() -> void:
 			_check({"id": "actor_instance", "cell": Vector2i(3, 3), "kind": "guard"} in cue.get("recipients", []),
 				"Guard effect is attached to the acting knight's cell")
 		if entry[1] == "rogue_wasnt_me" and not cue.is_empty():
-			_check(cue.recipients == [{"id": "foe", "cell": Vector2i(4, 3), "kind": "status"}],
-				"Wasn't Me marks the affected opponent, not their future victim")
+			_check(cue.recipients == [{"id": "foe", "cell": Vector2i(4, 3), "kind": "hit"},
+				{"id": "foe", "cell": Vector2i(4, 3), "kind": "status"}],
+				"Wasn't Me shows the hit then the mark on the opponent, not the future victim")
+	var isolated := _state([_unit("actor_instance", "rogue", Vector2i(3, 3)),
+		_unit("foe", "harpooner", Vector2i(4, 3))])
+	var cue := _cue(_action(isolated, "actor_instance", "rogue_wasnt_me", "foe"),
+		"actor_instance", "rogue", "misdirect", "foe")
+	if not cue.is_empty():
+		_check(cue.get("target_cell") == Vector2i(4, 3) \
+			and cue.get("recipients", []) == [{"id": "foe", "cell": Vector2i(4, 3), "kind": "hit"}],
+			"Wasn't Me aims and shows the hit without a mark when no bystander exists")
 
 
 func _test_healing() -> void:

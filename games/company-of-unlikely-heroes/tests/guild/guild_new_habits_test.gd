@@ -231,6 +231,7 @@ func _test_blame(state: Dictionary, order: String) -> void:
 	# Initiative follows the unit array, so reversing it changes the winner.
 	var tied := state.duplicate(true)
 	_find(tied, "enemy_b").position = Vector2i(3, 4)
+	_find(tied, "civilian").position = Vector2i(4, 4)
 	var a := _round(tied, "Pass the Blame tie")
 	tied.units.reverse()
 	var b := _round(tied, "Pass the Blame reversed tie")
@@ -238,6 +239,17 @@ func _test_blame(state: Dictionary, order: String) -> void:
 		_check(rules.has_status_handler(a.result, "enemy_a", "misdirect")
 			and rules.has_status_handler(b.result, "enemy_b", "misdirect"),
 			"Equal-distance marks follow initiative order")
+	var isolated := state.duplicate(true)
+	_find(isolated, "enemy_b").position = Vector2i(8, 7)
+	var direct_targets := _ids(rules.targets(isolated, "rogue", "rogue_wasnt_me"))
+	_check("enemy_a" in direct_targets and "enemy_b" in direct_targets,
+		"Isolated enemies remain direct Wasn't Me targets")
+	var held := _round(isolated, "Pass the Blame without a bystander")
+	if not held.is_empty():
+		_check(_events(held, "rogue_wasnt_me").is_empty() \
+			and _find(held.result, "enemy_a").hp == _find(isolated, "enemy_a").hp \
+			and _find(held.result, "enemy_b").hp == _find(isolated, "enemy_b").hp,
+			"Pass the Blame holds when direct targets have no non-Rogue bystander")
 
 
 func _test_friend(state: Dictionary, order: String) -> void:

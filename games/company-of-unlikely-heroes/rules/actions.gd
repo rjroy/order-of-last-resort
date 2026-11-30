@@ -148,6 +148,8 @@ static func _entity_allowed(state: Dictionary, actor: Dictionary, candidate: Dic
 			return candidate.has("character_id") \
 				and (ability.targeting.kind == "automatic" or _swap_cells_open(state, actor, candidate))
 		"misdirect":
+			if ability.params.has("damage"):
+				return Board.opponents(state, actor, candidate) and Board.capable(state, candidate, "damageable")
 			return Board.team(state, candidate) != Board.team(state, actor) \
 				and (Statuses.definition(state, ability.params.status).params.get("obstacles_only", false) \
 					or not Statuses.misdirection_victim(state, candidate, actor).is_empty()) \
@@ -700,6 +702,9 @@ static func _base_primary(ability: Dictionary, use: Dictionary) -> String:
 		"perform":
 			if ability.params.has("damage"):
 				return "dry" if use.choice.is_empty() else "amount"
+		"misdirect":
+			if ability.params.has("damage"):
+				return "amount"
 	return "steady"
 
 
@@ -849,7 +854,24 @@ static func _execute_choice(state: Dictionary, actor: Dictionary, action: Dictio
 		"swap_furthest", "swap_ally":
 			_swap(state, actor, target, events)
 		"misdirect":
-			Statuses.apply(state, target, params.status, actor)
+			if params.has("damage"):
+				var first_hit_event := events.size()
+				Combat.attack(state, actor, target, int(params.damage),
+					{"source_name": name, "ability_id": action.ability_id, "primary_bonus": bonus}, events)
+				var reached_target := false
+				for i in range(first_hit_event, events.size()):
+					var event: Dictionary = events[i]
+					if event.get("type") == "damage" and event.get("source_id") == actor.id \
+							and event.get("target_id") == target.id \
+							and not event.has("damage_cause"):
+						reached_target = true
+						break
+				if not reached_target or not Board.alive(target) \
+						or not Statuses.accepts(state, target, params.status, actor) \
+						or Statuses.misdirection_victim(state, target, actor).is_empty():
+					return
+			if not Statuses.apply(state, target, params.status, actor):
+				return
 			if Statuses.definition(state, params.status).params.get("obstacles_only", false):
 				Board.event(events, "misdirect", "%s marks %s to blame adjacent furniture on their next attack." % [
 					name, target_name], {"unit_id": actor.id, "target_id": target.id, "status_id": params.status})

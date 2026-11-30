@@ -15,6 +15,9 @@ func _initialize() -> void:
 	else:
 		_test_dodge()
 		_test_wasnt_me()
+		_test_wasnt_me_lethal()
+		_test_wasnt_me_reflected()
+		_test_wasnt_me_excludes_rogue()
 		_test_redirect_excludes_original_target()
 		_test_redirect_fallback_when_alternate_leaves()
 		_test_retreat_and_hybrid()
@@ -117,13 +120,33 @@ func _test_wasnt_me() -> void:
 		"hp": 10, "max_hp": 10, "statuses": {}}]
 	var choices := _ids(rules.targets(state, "rogue", "rogue_wasnt_me"))
 	_check("attacker" in choices, "Wasn't Me offers an enemy with adjacent living characters")
-	_check("isolated" not in choices and "hero" not in choices and "crate" not in choices,
-		"Wasn't Me excludes isolated enemies, allies, and objects")
+	_check("isolated" in choices and "hero" not in choices and "crate" not in choices,
+		"Wasn't Me offers isolated enemies but excludes allies and objects")
+	var isolated_plan: Dictionary = rules.preview(state, "rogue", "rogue_wasnt_me", "isolated")
+	_check(isolated_plan.get("valid", false), "Wasn't Me can bonk without an eligible bystander")
+	if isolated_plan.get("valid", false):
+		var isolated_result: Dictionary = rules.apply_plan(state, isolated_plan)
+		_check(isolated_result == isolated_plan.result and _unit_at(isolated_result, "isolated").hp == 8,
+			"Wasn't Me deals two damage without a bystander in forecast and commit")
+		_check(not rules.has_status_handler(isolated_result, "isolated", "misdirect"),
+			"Wasn't Me does not mark an enemy without an eligible bystander")
 	var plan: Dictionary = rules.preview(state, "rogue", "rogue_wasnt_me", "attacker")
 	_check(plan.get("valid", false), "Wasn't Me can mark the eligible enemy")
 	if not plan.get("valid", false):
 		return
 	var marked: Dictionary = rules.apply_plan(state, plan)
+	_check(marked == plan.result and _unit_at(marked, "attacker").hp == 8,
+		"Wasn't Me deals two damage with a bystander in forecast and commit")
+	var damage_index := -1
+	var mark_index := -1
+	for i in range(plan.get("events", []).size()):
+		var event: Dictionary = plan.events[i]
+		if event.get("type") == "damage" and event.get("target_id") == "attacker":
+			damage_index = i
+		if event.get("type") == "misdirect" and event.get("target_id") == "attacker":
+			mark_index = i
+	_check(damage_index >= 0 and mark_index > damage_index,
+		"Wasn't Me forecasts damage before applying the misdirection mark")
 	# Leave only the enemy ally as an adjacent alternate recipient.
 	_unit_at(marked, "hero").position = Vector2i(2, 4)
 	var tied := marked.duplicate(true)
@@ -169,6 +192,85 @@ func _test_wasnt_me() -> void:
 		var twice: Dictionary = rules.apply_plan(after, next)
 		_check(_unit_at(twice, "hero").hp < 10 and _unit_at(twice, "victim").hp == _unit_at(after, "victim").hp,
 			"Redirect is consumed after exactly one attack")
+
+
+func _test_wasnt_me_lethal() -> void:
+	var state := _state([
+		_unit("rogue", "rogue", Vector2i(1, 1)),
+		_unit("attacker", "harpooner", Vector2i(4, 4), 2),
+		_unit("victim", "harpooner", Vector2i(4, 5))
+	])
+	var plan: Dictionary = rules.preview(state, "rogue", "rogue_wasnt_me", "attacker")
+	_check(plan.get("valid", false), "Wasn't Me can target a nearly defeated enemy")
+	if not plan.get("valid", false):
+		return
+	var result: Dictionary = rules.apply_plan(state, plan)
+	_check(result == plan.result and _unit_at(result, "attacker").hp <= 0,
+		"Wasn't Me defeats a two-HP enemy before marking")
+	_check(not rules.has_status_handler(result, "attacker", "misdirect"),
+		"Wasn't Me does not mark a defeated enemy")
+	_check(not plan.get("events", []).any(func(event):
+		return event.get("type") == "misdirect" and event.get("target_id") == "attacker"),
+		"Wasn't Me emits no mark after a lethal bonk")
+
+
+func _test_wasnt_me_reflected() -> void:
+	var state := _state([
+		_unit("rogue", "rogue", Vector2i(1, 1)),
+		_unit("knight", "knight", Vector2i(3, 4)),
+		_unit("attacker", "harpooner", Vector2i(4, 4)),
+		_unit("bystander", "harpooner", Vector2i(4, 5))
+	])
+	var guard: Dictionary = rules.preview(state, "knight", "knight_aura")
+	_check(guard.get("valid", false), "Knight can activate aura for the reflected bonk fixture")
+	if not guard.get("valid", false):
+		return
+	var guarded: Dictionary = rules.apply_plan(state, guard)
+	var plan: Dictionary = rules.preview(guarded, "rogue", "rogue_wasnt_me", "attacker")
+	_check(plan.get("valid", false), "Wasn't Me can target an enemy under Knight aura")
+	if not plan.get("valid", false):
+		return
+	var result: Dictionary = rules.apply_plan(guarded, plan)
+	_check(result == plan.result and _unit_at(result, "attacker").hp == 10 \
+			and _unit_at(result, "bystander").hp == 8,
+		"Knight aura diverts the entire bonk to the adjacent bystander")
+	_check(not rules.has_status_handler(result, "attacker", "misdirect") \
+			and not plan.events.any(func(event):
+				return event.get("type") == "misdirect" and event.get("target_id") == "attacker"),
+		"A fully reflected bonk does not mark the untouched original enemy")
+
+
+func _test_wasnt_me_excludes_rogue() -> void:
+	var state := _state([
+		_unit("a_rogue", "rogue", Vector2i(3, 4)),
+		_unit("attacker", "harpooner", Vector2i(4, 4)),
+		_unit("z_bystander", "harpooner", Vector2i(4, 5)),
+		_unit("original", "knight", Vector2i(2, 4))
+	])
+	var plan: Dictionary = rules.preview(state, "a_rogue", "rogue_wasnt_me", "attacker")
+	_check(plan.get("valid", false), "Wasn't Me can bonk beside a bystander and the Rogue")
+	if not plan.get("valid", false):
+		return
+	var marked: Dictionary = rules.apply_plan(state, plan)
+	var attack: Dictionary = rules.preview(marked, "attacker", "enemy_harpoon", "original")
+	_check(attack.get("valid", false), "Marked enemy can attack a different original target")
+	if attack.get("valid", false):
+		var result: Dictionary = rules.apply_plan(marked, attack)
+		_check(_unit_at(result, "a_rogue").hp == 10 and _unit_at(result, "original").hp == 10 \
+			and _unit_at(result, "z_bystander").hp < 10,
+			"Redirect chooses the bystander, not the adjacent lower-ID Rogue")
+
+	var alone := _state([
+		_unit("a_rogue", "rogue", Vector2i(3, 4)),
+		_unit("attacker", "harpooner", Vector2i(4, 4))
+	])
+	var alone_plan: Dictionary = rules.preview(alone, "a_rogue", "rogue_wasnt_me", "attacker")
+	_check(alone_plan.get("valid", false), "Wasn't Me can bonk when only the Rogue is adjacent")
+	if alone_plan.get("valid", false):
+		var result: Dictionary = rules.apply_plan(alone, alone_plan)
+		_check(_unit_at(result, "attacker").hp == 8 \
+			and not rules.has_status_handler(result, "attacker", "misdirect"),
+			"The Rogue alone is not an eligible bystander for the mark")
 
 
 func _test_redirect_excludes_original_target() -> void:

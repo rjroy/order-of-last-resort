@@ -1,0 +1,17 @@
+{
+  "role": "example_caller",
+  "master": {
+    "source": "models/weathered-road-company/caller.blend",
+    "sha256": "f23285dffc373e67de12b833991a605e474e6bec58a282c6a5785fd58d19dfef",
+    "rig_name": "Captain_Rig",
+    "action_prefix": "Captain"
+  },
+  "takes": {
+    "advance": ["Advance", [1, 6, 11, 16, 21, 26, 27], 28, false],
+    "back_away": ["Back Away", [1, 6, 8, 11, 16, 21, 26, 27], 28, false],
+    "defeat": ["Defeat", [1, 6, 11, 16, 21, 26, 29], 30, false],
+    "fallback_strike": ["Fallback Strike", [1, 4, 6, 9, 11, 13, 16, 21, 25], 26, false],
+    "hit": ["Hit", [1, 6, 11, 16, 17], 18, false],
+    "ready": ["Ready", [1, 6, 11, 16, 21, 26, 31], 33, true]
+  }
+}

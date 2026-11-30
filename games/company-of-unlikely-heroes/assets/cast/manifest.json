@@ -32335,6 +32335,1440 @@
           "path": "res://assets/cast/mountain_vent_creature.png"
         }
       }
+    },
+    "example_caller": {
+      "source": "art/models/weathered-road-company/caller.blend",
+      "sha256": "f23285dffc373e67de12b833991a605e474e6bec58a282c6a5785fd58d19dfef",
+      "clips": {
+        "advance": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                675,
+                0,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                808,
+                0,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                133,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                266,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 41,
+              "rect": [
+                399,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 27,
+              "duration_ms": 42,
+              "rect": [
+                675,
+                0,
+                133,
+                218
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            57,
+            193
+          ],
+          "action": "Captain | Advance",
+          "path": "res://assets/cast/example_caller.png"
+        },
+        "back_away": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                760,
+                660,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                897,
+                660,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                874,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                137,
+                874,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                274,
+                874,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                411,
+                874,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 41,
+              "rect": [
+                548,
+                874,
+                137,
+                214
+              ]
+            },
+            {
+              "source_frame": 27,
+              "duration_ms": 42,
+              "rect": [
+                760,
+                660,
+                137,
+                214
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            56,
+            194
+          ],
+          "action": "Captain | Back Away",
+          "path": "res://assets/cast/example_caller.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                0,
+                135,
+                224
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                135,
+                0,
+                135,
+                224
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                270,
+                0,
+                135,
+                224
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                405,
+                0,
+                135,
+                224
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                540,
+                0,
+                135,
+                224
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 125,
+              "rect": [
+                540,
+                0,
+                135,
+                224
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 41,
+              "rect": [
+                540,
+                0,
+                135,
+                224
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            56,
+            193
+          ],
+          "action": "Captain | Defeat",
+          "path": "res://assets/cast/example_caller.png"
+        },
+        "fallback_strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                532,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                665,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 125,
+              "rect": [
+                798,
+                224,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                0,
+                442,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                133,
+                442,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                266,
+                442,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                399,
+                442,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                532,
+                442,
+                133,
+                218
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 42,
+              "rect": [
+                532,
+                224,
+                133,
+                218
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            59,
+            196
+          ],
+          "action": "Captain | Fallback Strike",
+          "path": "res://assets/cast/example_caller.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                685,
+                874,
+                130,
+                214
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                815,
+                874,
+                130,
+                214
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                1088,
+                130,
+                214
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 42,
+              "rect": [
+                130,
+                1088,
+                130,
+                214
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                685,
+                874,
+                130,
+                214
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            56,
+            194
+          ],
+          "action": "Captain | Hit",
+          "path": "res://assets/cast/example_caller.png"
+        },
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                665,
+                442,
+                152,
+                214
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                817,
+                442,
+                152,
+                214
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                660,
+                152,
+                214
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                152,
+                660,
+                152,
+                214
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                304,
+                660,
+                152,
+                214
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 208,
+              "rect": [
+                456,
+                660,
+                152,
+                214
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 83,
+              "rect": [
+                608,
+                660,
+                152,
+                214
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            59,
+            194
+          ],
+          "action": "Captain | Ready",
+          "path": "res://assets/cast/example_caller.png"
+        }
+      }
+    },
+    "example_flanker_north": {
+      "source": "art/models/weathered-road-company/north.blend",
+      "sha256": "f8dc38dc146a18de013364b372fb987ac23162ea164aa7478fc7de7b1a1237ea",
+      "clips": {
+        "advance": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                384,
+                420,
+                114,
+                205
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                498,
+                420,
+                114,
+                205
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                612,
+                420,
+                114,
+                205
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                726,
+                420,
+                114,
+                205
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                0,
+                626,
+                114,
+                205
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 41,
+              "rect": [
+                114,
+                626,
+                114,
+                205
+              ]
+            },
+            {
+              "source_frame": 27,
+              "duration_ms": 42,
+              "rect": [
+                384,
+                420,
+                114,
+                205
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            55,
+            178
+          ],
+          "action": "Grunt | Advance",
+          "path": "res://assets/cast/example_flanker_north.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                0,
+                131,
+                212
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                131,
+                0,
+                131,
+                212
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                262,
+                0,
+                131,
+                212
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                393,
+                0,
+                131,
+                212
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                524,
+                0,
+                131,
+                212
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 125,
+              "rect": [
+                524,
+                0,
+                131,
+                212
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 41,
+              "rect": [
+                524,
+                0,
+                131,
+                212
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            53,
+            181
+          ],
+          "action": "Grunt | Defeat",
+          "path": "res://assets/cast/example_flanker_north.png"
+        },
+        "grunt_strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                342,
+                212,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 167,
+              "rect": [
+                470,
+                212,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 42,
+              "rect": [
+                598,
+                212,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                726,
+                212,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                420,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                128,
+                420,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                256,
+                420,
+                128,
+                206
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 41,
+              "rect": [
+                342,
+                212,
+                128,
+                206
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            77,
+            178
+          ],
+          "action": "Grunt | Close Strike",
+          "path": "res://assets/cast/example_flanker_north.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                655,
+                0,
+                114,
+                208
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                0,
+                212,
+                114,
+                208
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                114,
+                212,
+                114,
+                208
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 42,
+              "rect": [
+                228,
+                212,
+                114,
+                208
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                655,
+                0,
+                114,
+                208
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            53,
+            185
+          ],
+          "action": "Grunt | Hit",
+          "path": "res://assets/cast/example_flanker_north.png"
+        },
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 208,
+              "rect": [
+                228,
+                626,
+                115,
+                202
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 209,
+              "rect": [
+                343,
+                626,
+                115,
+                202
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 208,
+              "rect": [
+                458,
+                626,
+                115,
+                202
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 208,
+              "rect": [
+                573,
+                626,
+                115,
+                202
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                688,
+                626,
+                115,
+                202
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                831,
+                115,
+                202
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 83,
+              "rect": [
+                115,
+                831,
+                115,
+                202
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            53,
+            179
+          ],
+          "action": "Grunt | Ready",
+          "path": "res://assets/cast/example_flanker_north.png"
+        }
+      }
+    },
+    "example_flanker_south": {
+      "source": "art/models/weathered-road-company/south.blend",
+      "sha256": "1cbf1ee251fbb6c2f9146cdd9eb22fe9c7402a4b0abb1e1e72286fe0be52559f",
+      "clips": {
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                952,
+                424,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                633,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                188,
+                633,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 125,
+              "rect": [
+                376,
+                633,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                564,
+                633,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                752,
+                633,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                940,
+                633,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                840,
+                188,
+                207
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 208,
+              "rect": [
+                188,
+                840,
+                188,
+                207
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            64,
+            180
+          ],
+          "action": "Valley Raider | Defeat",
+          "path": "res://assets/cast/example_flanker_south.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                137,
+                212,
+                126,
+                210
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 125,
+              "rect": [
+                263,
+                212,
+                126,
+                210
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 125,
+              "rect": [
+                389,
+                212,
+                126,
+                210
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 125,
+              "rect": [
+                515,
+                212,
+                126,
+                210
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 125,
+              "rect": [
+                641,
+                212,
+                126,
+                210
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 125,
+              "rect": [
+                767,
+                212,
+                126,
+                210
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 42,
+              "rect": [
+                137,
+                212,
+                126,
+                210
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            58,
+            185
+          ],
+          "action": "Valley Raider | Hit",
+          "path": "res://assets/cast/example_flanker_south.png"
+        },
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                376,
+                840,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                504,
+                840,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 83,
+              "rect": [
+                632,
+                840,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 83,
+              "rect": [
+                760,
+                840,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                888,
+                840,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                1016,
+                840,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                1047,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 84,
+              "rect": [
+                128,
+                1047,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                256,
+                1047,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 83,
+              "rect": [
+                384,
+                1047,
+                128,
+                202
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 84,
+              "rect": [
+                512,
+                1047,
+                128,
+                202
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            62,
+            177
+          ],
+          "action": "Valley Raider | Move",
+          "path": "res://assets/cast/example_flanker_south.png"
+        },
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                893,
+                212,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                1012,
+                212,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                119,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                238,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                357,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                476,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                595,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 167,
+              "rect": [
+                714,
+                424,
+                119,
+                209
+              ]
+            },
+            {
+              "source_frame": 37,
+              "duration_ms": 167,
+              "rect": [
+                833,
+                424,
+                119,
+                209
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            58,
+            184
+          ],
+          "action": "Valley Raider | Ready",
+          "path": "res://assets/cast/example_flanker_south.png"
+        },
+        "strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                137,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                274,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 41,
+              "rect": [
+                411,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                548,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 125,
+              "rect": [
+                685,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 166,
+              "rect": [
+                822,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 125,
+              "rect": [
+                959,
+                0,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                212,
+                137,
+                212
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                0,
+                137,
+                212
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            72,
+            180
+          ],
+          "action": "Valley Raider | Strike",
+          "path": "res://assets/cast/example_flanker_south.png"
+        }
+      }
     }
   }
 }

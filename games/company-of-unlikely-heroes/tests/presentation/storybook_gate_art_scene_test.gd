@@ -140,6 +140,9 @@ func _leaves_keep_board_exposed() -> void:
 	_check(not sheet_rect.intersects(board_rect),
 		"Forecast leaves the whole Gate board, including its gutters, exposed")
 	var b4 := _gate_region(B4)
+	# Keep looping cast sprites on the same frame across the paired captures.
+	var board_was_processing := board.is_processing()
+	board.set_process(false)
 	var open_with_ink := await _capture()
 	var open_without_ink := await _capture_without_ink()
 	_check(_difference(open_with_ink, open_without_ink, b4) > 0.005,
@@ -165,6 +168,7 @@ func _leaves_keep_board_exposed() -> void:
 				"Gate surround leaves occupied %s exposed" % unit.position)
 			_check(_difference(open_with_ink, without_figures, region) > 0.005,
 				"Living %s is visibly rendered with Forecast open" % unit.id)
+	board.set_process(board_was_processing)
 
 	await _click(sheet_rect.position + Vector2(8, 35))
 	_check(_staged_move("wizard", B4) and leaf.is_visible_in_tree(),

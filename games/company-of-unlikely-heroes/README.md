@@ -206,13 +206,12 @@ losing every deployed hero loses even if the last opponent falls too.
 - **Make an Example:** Inspect the Caller's marked hero and both flankers'
   forecasts. Compare protecting the marked hero with circling around to
   interrupt the Caller; after the Caller or mark falls, the flankers pursue
-  normally.
+  normally. The Caller and both flankers have distinct cast actors.
 
 The field, valley and empty-mountain paintings and existing cast are reused.
 To finish the presentation, the side roads need art for the Slayers' oversized
 sale shield, an irrigation ford and persistent footbridge, roadside grates
-and steam, the scree shelf and rockfall, and a distinct rival Caller and
-flankers if their borrowed cast is not retained. Scout sketches are deferred.
+and steam, and the scree shelf and rockfall. Scout sketches are deferred.
 
 In **A Modest Retirement**, the grounded dragon occupies two cells: head B3
 and rear A3 at the start, head F3 and rear E3 at his roost. Both cells share

@@ -92,6 +92,9 @@ func _deployed(profile: Dictionary, hero: String, picks := [], loadouts := {}) -
 		_unit("enemy_a", "harpooner", Vector2i(7, 7)),
 		_unit("enemy_b", "harpooner", Vector2i(8, 7)),
 		_unit("civilian", "ferryman", Vector2i(10, 10))]
+	# Song sequences can hit the same listener twice, even at higher stock tuning.
+	if hero == "bard":
+		_make_song_listeners_survive(state)
 	state.party = [hero]
 	state.orders = {}
 	state.overrides = {}
@@ -103,6 +106,13 @@ func _deployed(profile: Dictionary, hero: String, picks := [], loadouts := {}) -
 func _unit(id: String, character: String, pos: Vector2i) -> Dictionary:
 	return {"id": id, "character_id": character, "position": pos,
 		"hp": 20, "max_hp": 20, "statuses": {}, "upgrades": {}}
+
+
+func _make_song_listeners_survive(state: Dictionary) -> void:
+	var hp: int = maxi(20, 2 * int(defs.abilities.healing_sonnet.params.damage) + 1)
+	for id in ["enemy_a", "enemy_b"]:
+		_find(state, id).hp = hp
+		_find(state, id).max_hp = hp
 
 
 func _find(state: Dictionary, id: String) -> Dictionary:
@@ -144,6 +154,21 @@ func _song_effects(plan: Dictionary, song: String, actor: String, echo := false)
 func _heard_song(plan: Dictionary, song: String, actor: String, listener: String) -> bool:
 	return _song_effects(plan, song, actor).any(func(event: Dictionary) -> bool:
 		return event.get("target_id") == listener)
+
+
+func _one_sonnet_hit(before: Dictionary, plan: Dictionary, echo := false) -> bool:
+	var hits := _events(plan, "healing_sonnet").filter(func(event: Dictionary) -> bool:
+		return event.get("unit_id") == "bard" and event.get("type") == "damage")
+	if hits.size() != 1:
+		return false
+	var hit: Dictionary = hits[0]
+	var target: String = hit.get("target_id", "")
+	var lost: int = int(hit.get("hp_lost", 0))
+	var expected: int = int(defs.abilities.healing_sonnet.params.damage)
+	return bool(hit.get("song_echo", false)) == echo \
+		and target in ["enemy_a", "enemy_b"] and hit.get("amount") == expected and lost == expected \
+		and _find(before, target).hp - _find(plan.result, target).hp == lost \
+		and _enemy_hp(before) - _enemy_hp(plan.result) == lost
 
 
 func _dry_performance(plan: Dictionary, ability: String, echo: bool) -> bool:
@@ -330,8 +355,9 @@ func _song_sequence(profile: Dictionary, purchased: bool, direct: bool) -> void:
 			"Only a purchased alternate echoes the immediately previous song")
 		if not echoes.is_empty() and not live.is_empty():
 			_check(plan.events.find(live[0]) < plan.events.find(echoes[0]), "Live song resolves before echo")
-		var damage := _enemy_hp(state) - _enemy_hp(plan.result)
-		_check(damage == (1 if index == 1 or (purchased and index == 2) else 0),
+		var has_sonnet := index == 1 or (purchased and index == 2)
+		_check(_one_sonnet_hit(state, plan, index == 2) if has_sonnet
+			else _enemy_hp(state) == _enemy_hp(plan.result),
 			"Sequence applies Sonnet exactly once when live or echoed")
 		state = plan.result
 	# A repeated melody must not echo the previous echoed sonnet.
@@ -406,7 +432,8 @@ func _test_song_weaving() -> void:
 		for event in _events(after, "inspiring_melody"):
 			_check(event.get("target_id", "") != "enemy_a",
 				"Echoed Melody respects the listener's immunity")
-		_check(_find(after.result, "enemy_a").hp == 19,
+		_check(_one_sonnet_hit(first.result, after)
+			and _heard_song(after, "healing_sonnet", "bard", "enemy_a"),
 			"Live Sonnet still hits the immune listener")
 	# An echo without an eligible listener cannot spend RNG or acquire one.
 	state = _deployed(purchased, "bard")
@@ -476,6 +503,7 @@ func _test_song_noise_and_reset(profile: Dictionary) -> void:
 		_unit("enemy_a", "harpooner", Vector2i(7, 7)),
 		_unit("enemy_b", "harpooner", Vector2i(8, 7)),
 		_unit("civilian", "ferryman", Vector2i(10, 10))]
+	_make_song_listeners_survive(standalone)
 	standalone.party = ["bard"]
 	standalone.orders = {}
 	standalone.overrides = {}
@@ -486,7 +514,7 @@ func _test_song_noise_and_reset(profile: Dictionary) -> void:
 		second = _song_round(first.result, "healing_sonnet", false)
 		if not second.is_empty():
 			_check(_events(second, "inspiring_melody").is_empty()
-				and _enemy_hp(first.result) - _enemy_hp(second.result) == 1,
+				and _one_sonnet_hit(first.result, second),
 				"Standalone consecutive songs do not inherit guild weaving")
 
 
@@ -517,7 +545,7 @@ func _test_song_actor_isolation(profile: Dictionary) -> void:
 		return
 	_check(_events(second, "inspiring_melody").is_empty()
 		and _heard_song(second, "healing_sonnet", "bard", "enemy_a")
-		and _enemy_hp(first.result) - _enemy_hp(second.result) == 1,
+		and _one_sonnet_hit(first.result, second),
 		"Crypter's previous song does not prime Bard's weaving")
 	state = second.result
 	state.orders.erase("bard")

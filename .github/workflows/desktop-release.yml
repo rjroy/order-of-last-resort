@@ -1,0 +1,123 @@
+name: Desktop release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download and verify Godot 4.7.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          editor=Godot_v4.7.2-stable_linux.x86_64.zip
+          templates=Godot_v4.7.2-stable_export_templates.tpz
+          curl --fail --location --retry 3 --output "$editor" "$base/$editor"
+          curl --fail --location --retry 3 --output "$templates" "$base/$templates"
+          curl --fail --location --retry 3 --output GODOT_COPYRIGHT.txt https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/COPYRIGHT.txt
+          echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $editor" | sha256sum --check
+          echo "f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  $templates" | sha256sum --check
+          echo "cb1980c88089573bcacd7221d777c689bb8bbd778799f24c27fca0fe5f774d6d  GODOT_COPYRIGHT.txt" | sha256sum --check
+          unzip -q "$editor" -d godot-editor
+          template_dir="$RUNNER_TEMP/godot-data/godot/export_templates/4.7.2.stable"
+          mkdir -p "$template_dir"
+          unzip -p "$templates" templates/linux_release.x86_64 > "$template_dir/linux_release.x86_64"
+          unzip -p "$templates" templates/windows_release_x86_64.exe > "$template_dir/windows_release_x86_64.exe"
+          test -s "$template_dir/linux_release.x86_64"
+          test -s "$template_dir/windows_release_x86_64.exe"
+      - name: Import and export desktop builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$RUNNER_TEMP/godot-data"
+          godot="$RUNNER_TEMP/godot-editor/Godot_v4.7.2-stable_linux.x86_64"
+          project="$GITHUB_WORKSPACE/games/company-of-unlikely-heroes"
+          mkdir -p "$RUNNER_TEMP/linux" "$RUNNER_TEMP/windows"
+          "$godot" --headless --editor --path "$project" --import
+          "$godot" --headless --path "$project" --export-release Linux "$RUNNER_TEMP/linux/OrderOfLastResort.x86_64"
+          "$godot" --headless --path "$project" --export-release Windows "$RUNNER_TEMP/windows/OrderOfLastResort.exe"
+          cp LICENSE "$RUNNER_TEMP/linux/LICENSE.txt"
+          cp LICENSE "$RUNNER_TEMP/windows/LICENSE.txt"
+          cp "$RUNNER_TEMP/GODOT_COPYRIGHT.txt" "$RUNNER_TEMP/linux/GODOT_COPYRIGHT.txt"
+          cp "$RUNNER_TEMP/GODOT_COPYRIGHT.txt" "$RUNNER_TEMP/windows/GODOT_COPYRIGHT.txt"
+      - name: Package and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bundles" "$RUNNER_TEMP/check-linux" "$RUNNER_TEMP/check-windows"
+          (cd "$RUNNER_TEMP/linux" && zip -q "$RUNNER_TEMP/bundles/order-of-last-resort-linux-x86_64.zip" OrderOfLastResort.x86_64 OrderOfLastResort.pck LICENSE.txt GODOT_COPYRIGHT.txt)
+          (cd "$RUNNER_TEMP/windows" && zip -q "$RUNNER_TEMP/bundles/order-of-last-resort-windows-x86_64.zip" OrderOfLastResort.exe OrderOfLastResort.pck LICENSE.txt GODOT_COPYRIGHT.txt)
+          unzip -t "$RUNNER_TEMP/bundles/order-of-last-resort-linux-x86_64.zip"
+          unzip -t "$RUNNER_TEMP/bundles/order-of-last-resort-windows-x86_64.zip"
+          unzip -q "$RUNNER_TEMP/bundles/order-of-last-resort-linux-x86_64.zip" -d "$RUNNER_TEMP/check-linux"
+          unzip -q "$RUNNER_TEMP/bundles/order-of-last-resort-windows-x86_64.zip" -d "$RUNNER_TEMP/check-windows"
+          test -x "$RUNNER_TEMP/check-linux/OrderOfLastResort.x86_64"
+          test -s "$RUNNER_TEMP/check-linux/OrderOfLastResort.pck"
+          test -s "$RUNNER_TEMP/check-windows/OrderOfLastResort.exe"
+          test -s "$RUNNER_TEMP/check-windows/OrderOfLastResort.pck"
+          cmp LICENSE "$RUNNER_TEMP/check-linux/LICENSE.txt"
+          cmp LICENSE "$RUNNER_TEMP/check-windows/LICENSE.txt"
+          cmp "$RUNNER_TEMP/GODOT_COPYRIGHT.txt" "$RUNNER_TEMP/check-linux/GODOT_COPYRIGHT.txt"
+          cmp "$RUNNER_TEMP/GODOT_COPYRIGHT.txt" "$RUNNER_TEMP/check-windows/GODOT_COPYRIGHT.txt"
+          file "$RUNNER_TEMP/check-linux/OrderOfLastResort.x86_64" | grep -F 'ELF 64-bit' | grep -F 'x86-64'
+          file "$RUNNER_TEMP/check-windows/OrderOfLastResort.exe" | grep -F 'PE32+ executable' | grep -F 'x86-64'
+          mkdir -p "$RUNNER_TEMP/smoke-data"
+          export XDG_DATA_HOME="$RUNNER_TEMP/smoke-data"
+          # Check startup; the game log closes before engine teardown.
+          timeout 90s "$RUNNER_TEMP/check-linux/OrderOfLastResort.x86_64" --headless --verbose --log-file "$RUNNER_TEMP/linux-game.log" --quit-after 120
+          if ! grep -Fq 'Loaded guild-book illustration:' "$RUNNER_TEMP/linux-game.log"; then
+            echo "Linux startup did not reach the guild book" >&2
+            exit 1
+          fi
+          if grep -E '(^|[[:space:]])(ERROR|SCRIPT ERROR):' "$RUNNER_TEMP/linux-game.log"; then
+            echo "Linux startup logged an error" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-release-bundles
+          path: ${{ runner.temp }}/bundles/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-release-bundles
+          path: bundles
+      - name: Create draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # List releases, including drafts, rather than replacing a partial draft.
+          existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq -- "$RELEASE_TAG" <<< "$existing"; then
+            echo "A release or draft already exists for $RELEASE_TAG; refusing to change it." >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" \
+            bundles/order-of-last-resort-linux-x86_64.zip \
+            bundles/order-of-last-resort-windows-x86_64.zip \
+            --repo "$GH_REPO" --draft --verify-tag --title "$RELEASE_TAG" \
+            --notes "Desktop builds. Extract the complete ZIP before running."

@@ -1,6 +1,6 @@
 # Barnaby's Order of Last Resort
 
-**Choose a company, not just a loadout.** Found a guild, take a commission, and lead your recruits to its destination. Your heroes carry wounds, orders, and earned upgrades between missions. This is a playtest build; its artwork and interface are provisional.
+**Choose a company, not just a loadout.** Found a guild, take a commission, and lead your recruits to its destination. Your heroes carry wounds, orders, and earned upgrades between missions.
 
 On first launch, from the repository root with Godot 4.7, import the packaged assets before starting the game:
 
@@ -14,7 +14,7 @@ For subsequent launches, the normal command is:
 godot --path games/company-of-unlikely-heroes
 ```
 
-### Build the browser playtest
+### Build the browser game
 
 The Web release uses Godot 4.7.2 stable (`ed1daf0bf`) and matching 4.7.2
 stable Web export templates. It uses the GL Compatibility renderer and the

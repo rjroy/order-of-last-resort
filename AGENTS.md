@@ -7,6 +7,8 @@ Preserve the existing paths: asset recipes and regression tools depend on them.
 See the [project layout guide](docs/project-layout.md) for directory ownership,
 historical exceptions, and live versus archival commands.
 
+- This is an ongoing game. Do not label the product a playtest or proof of
+  concept; release versions signal readiness.
 - Keep accepted artwork, native models, recipes and their provenance in source
   control. Place generated captures, logs and temporary evidence in ignored
   `.lore/local/`, never as a required runtime input.

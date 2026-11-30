@@ -1,7 +1,7 @@
 # Barnaby's Order of Last Resort
 
 Found a guild, recruit an unlikely company, and lead them through tactical
-commissions. This is a Godot playtest build with provisional artwork and UI.
+commissions in this Godot game.
 
 ## Play
 
@@ -17,6 +17,40 @@ standalone missions, saves, content authoring and regression suites. The game
 and its production tools do not require a Mind Garage checkout. The original
 directory names are retained because tools, art recipes, and historical
 records refer to them.
+
+## Make a desktop release
+
+After the release changes are merged, update your local `master` and create an
+annotated version tag on the commit you want to release. For example:
+
+```sh
+git switch master
+git pull --ff-only origin master
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+Use a new `v`-prefixed tag for each release and push only that tag, not all
+local tags. The push starts **Desktop release** under GitHub's **Actions** tab.
+It exports Linux and Windows x86_64 ZIPs, checks both archives and starts the
+packaged Linux game headlessly. The Windows executable is cross-exported, not
+run on Windows by this workflow. Pages deployment is separate.
+
+When the run succeeds, open **Releases** on GitHub and review the draft, its
+notes and both attachments. Test the downloads on their target systems, then
+publish the draft when ready. Windows builds are unsigned and may trigger a
+security warning. Extract the entire ZIP before running the executable; the
+adjacent PCK file is required on both platforms.
+
+If the build fails, inspect the Actions log and rerun after correcting the
+cause. Draft creation and asset upload are separate operations, so a failed
+release job may leave a partial draft. The workflow will not replace an
+existing release or draft on rerun. Inspect the draft and either finish it
+manually with verified bundles from the Actions artifact, or delete only that
+unpublished draft before rerunning the failed job. Never delete a published
+release to make a rerun work. If the Actions artifact has expired after seven
+days, rerun all jobs to rebuild the bundles rather than only the failed job.
+Use a new tag for a corrected commit.
 
 ## Add a playable class
 

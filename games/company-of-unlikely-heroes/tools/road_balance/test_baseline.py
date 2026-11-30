@@ -2,7 +2,9 @@
 
 import copy
 import csv
+import itertools
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -12,6 +14,7 @@ import unittest
 
 
 SCRIPT = Path(__file__).with_name("baseline.py")
+PROJECT = SCRIPT.resolve().parents[2]
 FIELDS = [
     "mission", "variant", "roster", "policy", "wounded", "setup",
     "damage_dealt", "damage_received", "starting_wounds", "ending_wounds",
@@ -190,6 +193,80 @@ class BaselineTest(unittest.TestCase):
         self.assertIn("duplicate", (result.stderr + result.stdout).lower())
         self.assertFalse((output / "cases.html").exists())
         self.assertFalse((output / "cases.tsv").exists())
+
+
+@unittest.skipUnless(os.environ.get("OLR_PARTY_INTEGRATION") == "1",
+                     "set OLR_PARTY_INTEGRATION=1 to run the Godot party sweep")
+class PartySuiteIntegrationTest(unittest.TestCase):
+    def test_party_suite_covers_ordered_stock_roster(self):
+        roster = json.loads(
+            (PROJECT / "content/expedition/commissions.json").read_text(encoding="utf-8")
+        )["commission_settings"]["recruitment_roster"]
+        defaults = json.loads(
+            (PROJECT / "content/guild/progression.json").read_text(encoding="utf-8")
+        )["guild_progression"]["starting_defaults"]
+        self.assertGreaterEqual(len(roster), 3)
+        self.assertEqual(len(roster), len(set(roster)), "stock roster must contain distinct IDs")
+        expected = set(itertools.permutations(roster, 3))
+        missions = {"duelists", "harpoon_squad"}
+        slots = {}
+        for mission in missions:
+            content = json.loads(
+                (PROJECT / "content/missions/roads" / f"{mission}.json").read_text(encoding="utf-8")
+            )
+            encounter = content["missions"][mission]["encounter"]
+            slots[mission] = content["encounters"][encounter]["party_slots"]
+            self.assertEqual(len(slots[mission]), 3)
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as temp:
+            output = Path(temp) / "party"
+            command = [sys.executable, str(SCRIPT), "--suite", "party",
+                       "--round-limit", "1", "--out", str(output)]
+            result = subprocess.run(command, text=True, capture_output=True, timeout=600)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for filename in ("raw.json", "cases.tsv", "cases.html", "run.log", "provenance.json"):
+                self.assertTrue((output / filename).is_file(), filename)
+            report = json.loads((output / "raw.json").read_text(encoding="utf-8"))
+            self.assertEqual(report["suite"], "party")
+            self.assertEqual(report["round_limit"], 1)
+            cases = report["cases"]
+            self.assertEqual(len(cases), len(expected) * len(missions))
+            self.assertEqual({case["mission"] for case in cases}, missions)
+            for mission in missions:
+                selected = [case for case in cases if case["mission"] == mission]
+                self.assertEqual(len(selected), len(expected))
+                self.assertEqual({tuple(case["roster"]) for case in selected}, expected)
+                for case in selected:
+                    self.assertEqual(case["policy"], "forecast_first")
+                    self.assertIs(case["wounded"], False)
+                    self.assertLessEqual(len(case["result"]["rounds"]), 1)
+                    heroes = {unit["id"]: unit for unit in case["opening"]
+                              if unit["id"] in case["roster"]}
+                    self.assertEqual(set(heroes), set(case["roster"]))
+                    for hero, slot in zip(case["roster"], slots[mission]):
+                        position = heroes[hero]["position"]
+                        match = re.fullmatch(r"\((-?\d+),\s*(-?\d+)\)", position)
+                        self.assertIsNotNone(match, f"unexpected position: {position}")
+                        self.assertEqual([int(match.group(1)), int(match.group(2))], slot,
+                                         f"{mission}: {case['roster']} hero {hero}")
+                    for hero, unit in heroes.items():
+                        self.assertGreater(unit["hp"], 0)
+                        self.assertEqual(unit["hp"], unit["max_hp"])
+                        if hero in defaults:
+                            self.assertEqual(case["orders"][hero], defaults[hero])
+            with (output / "cases.tsv").open(encoding="utf-8", newline="") as stream:
+                rows = list(csv.DictReader(stream, delimiter="\t"))
+            identities = [(row["mission"], tuple(json.loads(row["roster"]))) for row in rows]
+            self.assertEqual(len(identities), len(cases))
+            self.assertEqual(set(identities), {(mission, party)
+                                               for mission in missions for party in expected})
+            self.assertTrue(all(row["policy"] == "forecast_first"
+                                and row["wounded"] == "false"
+                                and row["starting_wounds"] == "0" for row in rows))
+            page = (output / "cases.html").read_text(encoding="utf-8")
+            self.assertEqual(page.count("<tr><td>"), len(cases))
+            provenance = json.loads((output / "provenance.json").read_text(encoding="utf-8"))
+            self.assertEqual(provenance["mode"], "suite")
+            self.assertEqual(provenance["input"], "party")
 
 
 if __name__ == "__main__":

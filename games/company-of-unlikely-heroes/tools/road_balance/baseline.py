@@ -147,7 +147,7 @@ def run_godot(suite, output, round_limit=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--suite", choices=("catalog", "pilot", "destination"))
+    source.add_argument("--suite", choices=("catalog", "pilot", "destination", "party"))
     source.add_argument("--input", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--round-limit", type=int, help="positive simulation round cap (suite runs only)")

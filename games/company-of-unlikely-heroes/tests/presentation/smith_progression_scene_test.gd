@@ -16,10 +16,6 @@ func _run() -> void:
 	await _release_at_initiative(defs, true)
 	await _release_at_initiative(defs, false)
 	await _reward_debrief(defs)
-	scene.queue_free()
-	await process_frame
-	viewport.queue_free()
-	await process_frame
 	_finish()
 
 

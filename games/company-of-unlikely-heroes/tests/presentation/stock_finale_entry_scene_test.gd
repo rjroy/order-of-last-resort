@@ -195,12 +195,18 @@ func _hold_waiting() -> void:
 	_check(rows.size() == 4, "Hold shows one overdue reserve alongside all three R5 entries")
 	_expect(rows, [A1], "waiting", 0, false, "Hold waiting")
 	_expect(rows, [Vector2i(1, 0), Vector2i(2, 0), G5], "scheduled", 5, false, "Hold R5")
+	var progress: String = Objectives.progress(state).text
+	_check("Blocked: A1" in progress and "Next R5: B1, C1, G5" in progress,
+		"Hold progress identifies waiting and upcoming reserves before the last round")
 	state.objective.reserves = state.objective.reserves.filter(
 		func(reserve): return reserve.id in ["fixture_waiting", "fixture_after_end"])
 	scene.call("_refresh")
 	rows = _cues()
 	_check(rows.size() == 1, "Hold excludes reserves scheduled after the objective ends")
 	_expect(rows, [A1], "waiting", 0, false, "Hold waiting without an eligible future wave")
+	progress = Objectives.progress(state).text
+	_check("Enemy reserves waiting for A1 to clear" in progress and "R10" not in progress,
+		"Hold progress still identifies a valid waiting reserve without a future wave")
 
 
 func _hold_last_round() -> void:
@@ -217,6 +223,9 @@ func _hold_last_round() -> void:
 		"Hold fixture has one blocked overdue reserve on the last round")
 	scene.call("_refresh")
 	_check(_cues().is_empty(), "Hold has no entries after the last admission opportunity")
+	var survived := "%d / %d rounds survived" % [state.round - 1, state.objective.turns]
+	_check(Objectives.progress(state).text == survived,
+		"Hold final-round progress shows only rounds survived, not expired reserves")
 
 
 func _reserve(template: Dictionary, id: String, position: Vector2i, round_number: int) -> Dictionary:

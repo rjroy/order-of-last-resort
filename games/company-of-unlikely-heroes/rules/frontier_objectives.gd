@@ -213,7 +213,7 @@ static func progress(state: Dictionary) -> Dictionary:
 			var completed: int = state.round if state.outcome == "victory" else state.round - 1
 			var text := "%d / %d rounds survived" % [completed, objective.turns]
 			var reserves: Array = objective.get("reserves", [])
-			if state.outcome == "ongoing" and not reserves.is_empty():
+			if state.outcome == "ongoing" and state.round < objective.turns and not reserves.is_empty():
 				var waiting := PackedStringArray()
 				var upcoming := PackedStringArray()
 				var next_round: int = objective.turns + 1
@@ -222,9 +222,10 @@ static func progress(state: Dictionary) -> Dictionary:
 						waiting.append(Board.coordinate(reserve.position))
 					elif reserve.reserve_round < next_round:
 						next_round = reserve.reserve_round
-				for reserve in reserves:
-					if reserve.reserve_round == next_round:
-						upcoming.append(Board.coordinate(reserve.position))
+				if next_round <= objective.turns:
+					for reserve in reserves:
+						if reserve.reserve_round == next_round:
+							upcoming.append(Board.coordinate(reserve.position))
 				if not waiting.is_empty() and not upcoming.is_empty():
 					text += " · Blocked: %s · Next R%d: %s" % [
 						", ".join(waiting), next_round, ", ".join(upcoming)]

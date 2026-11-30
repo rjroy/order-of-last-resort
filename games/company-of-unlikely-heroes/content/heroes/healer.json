@@ -91,7 +91,7 @@
         "range": 2,
         "direct": {
           "label": "Heal",
-          "help": "Restore 2 HP to yourself or a chosen healable ally, including the Ferryman, within 2 tiles, even at full health."
+          "help": "Restore 2 HP to yourself or a chosen healable ally, within 2 tiles, even at full health."
         },
         "teams": [
           "heroes",

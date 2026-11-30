@@ -45,10 +45,10 @@
     "healing_sonnet": {
       "fitted_form": "healing_sonnet_in_tune",
       "label": "Healing Sonnet",
-      "help": "Deals 1 damage to a random living opponent. Despite the name, nobody is healed.",
+      "help": "Deals 2 damage to a random living opponent. Despite the name, nobody is healed.",
       "handler": "perform",
       "params": {
-        "damage": 1,
+        "damage": 2,
         "listener_event": "sonnet_listener"
       },
       "targeting": {

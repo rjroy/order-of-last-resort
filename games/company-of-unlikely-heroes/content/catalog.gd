@@ -692,6 +692,8 @@ class Validator:
 				var status: Variant = params.get("status")
 				if _ref(status, "statuses", param_path + "status") and not is_same(_defs.statuses[status].get("handler"), "misdirect"):
 					_error(param_path + "status", "status must use the misdirect handler")
+				if params.has("damage"):
+					_integer(params.damage, param_path + "damage")
 			"bonk", "blast":
 				_integer(params.get("damage"), param_path + "damage")
 				if handler != "blast" or params.has("status"):

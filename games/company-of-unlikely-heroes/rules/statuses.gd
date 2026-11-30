@@ -265,16 +265,17 @@ static func retarget(state: Dictionary, unit: Dictionary, id: String) -> Diction
 
 static func misdirection_victim(state: Dictionary, attacker: Dictionary, rogue: Dictionary,
 		exclude_id := "") -> Dictionary:
-	var victim := _victim_at(state, attacker, exclude_id, 1)
+	var victim := _victim_at(state, attacker, exclude_id, rogue.get("id", ""), 1)
 	if victim.is_empty() and Upgrades.amount(state, rogue, "long_finger") > 0:
-		return _victim_at(state, attacker, exclude_id, 2)
+		return _victim_at(state, attacker, exclude_id, rogue.get("id", ""), 2)
 	return victim
 
 
-static func _victim_at(state: Dictionary, attacker: Dictionary, exclude_id: String, distance: int) -> Dictionary:
+static func _victim_at(state: Dictionary, attacker: Dictionary, exclude_id: String,
+		source_id: String, distance: int) -> Dictionary:
 	var candidates := Board.occupants(state, {})
 	candidates = candidates.filter(func(candidate: Dictionary) -> bool:
-		return candidate.id != attacker.id and candidate.id != exclude_id \
+		return candidate.id != attacker.id and candidate.id != exclude_id and candidate.id != source_id \
 			and Board.distance(attacker.position, candidate.position) == distance)
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
 	return candidates[0] if not candidates.is_empty() else {}

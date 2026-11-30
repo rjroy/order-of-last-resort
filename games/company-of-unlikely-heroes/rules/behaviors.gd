@@ -321,7 +321,15 @@ static func _most_injured(state: Dictionary, actor: Dictionary, id: String) -> D
 
 static func _pass_blame(state: Dictionary, actor: Dictionary, id: String) -> Dictionary:
 	var legal := {}
+	var ability := Actions.owned_ability(state, actor, id)
 	for choice in Actions.targets(state, actor, id):
+		var candidate := Board.entity(state, choice.id)
+		# The ordinary bonk is directly usable without a scapegoat, but this
+		# standing order still seeks an enemy it can mark.
+		if ability.get("params", {}).has("damage") \
+				and (Statuses.misdirection_victim(state, candidate, actor).is_empty() \
+					or not Statuses.accepts(state, candidate, ability.params.status, actor)):
+			continue
 		legal[choice.id] = true
 	var candidates := Board.turn_order(state).filter(func(target: Dictionary) -> bool:
 		return legal.has(target.id) and Board.opponents(state, actor, target) \

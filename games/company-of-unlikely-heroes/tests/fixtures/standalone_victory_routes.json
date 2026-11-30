@@ -10,12 +10,8 @@
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_1"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_1"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_1"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_1"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_1"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_1"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_2"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_2"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_2"}},
+      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "archer_3"}},
+      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "archer_3"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_2"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_2"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "shieldbearer_2"}},
@@ -165,7 +161,7 @@
       {"command": {"ability": "healer_bonk", "actor": "healer", "target": "bandit_damage_1"}},
       {"command": {"ability": "healer_bonk", "actor": "healer", "target": "bandit_damage_1"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "bandit_guard_2"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "bandit_guard_2"}},
+      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "bandit_swift_3"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "bandit_swift_3"}}
     ]
   },
@@ -472,24 +468,13 @@
   },
   "last_wagon": {
     "rounds": [
-      {"command": {"ability": "knight_push", "actor": "knight", "target": "wagon"}},
-      {},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_north"}},
+      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_south"}},
       {"command": {"ability": "move", "actor": "knight", "target": "1,2"}},
+      {"command": {"ability": "move", "actor": "knight", "target": "2,2"}},
+      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_south"}},
       {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_north"}},
-      {
-        "command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_north_wave_5"},
-        "orders": {"knight": "order_knight_advance_move"}
-      },
-      {},
-      {"command": {"ability": "knight_aura", "actor": "knight"}},
-      {
-        "command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_north"},
-        "orders": {"knight": "order_guard"}
-      },
-      {},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_north_wave_5"}},
-      {"command": {"ability": "healing_sonnet", "actor": "bard", "target": "wagon_raider_north_wave_5"}},
+      {"command": {"ability": "move", "actor": "knight", "target": "3,2"}},
+      {"command": {"ability": "move", "actor": "knight", "target": "4,2"}},
       {"command": {"ability": "knight_push", "actor": "knight", "target": "wagon"}}
     ],
     "party": [

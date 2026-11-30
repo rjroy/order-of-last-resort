@@ -533,6 +533,13 @@ static func _base_selection(state: Dictionary, actor: Dictionary, ability: Dicti
 				return a.id < b.id if da == db else da > db)
 			return choices[0]
 		var nearest := Board.nearest(actor, choices)
+		if ability_id in ["wizard_blast", "wizard_through_shot"] and Board.team(state, actor) == "heroes":
+			var hostiles := choices.filter(func(choice: Dictionary) -> bool:
+				return Board.hostile(state, actor, Board.entity(state, choice.id)))
+			var nearest_hostile := Board.nearest(actor, hostiles)
+			if not nearest_hostile.is_empty() and Board.distance(actor.position, nearest_hostile.position) \
+					== Board.distance(actor.position, nearest.position):
+				return nearest_hostile
 		if ability.handler == "repel" and not nearest.is_empty():
 			# Autonomous repel checks the nearest recipient first and never tries another.
 			return _repel_choice(state, actor, nearest, ability_id)

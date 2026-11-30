@@ -43,7 +43,7 @@
       "variant_of": "wizard_blast",
       "fitted_form": "mending_blast",
       "label": "Through Shot",
-      "help": "Deal 2 damage to the nearest target within 4 tiles, then 1 to the first eligible target directly behind it in range.",
+      "help": "Deal 2 damage to the nearest target within 4 tiles, then 1 to the first eligible target directly behind it in range. Ties favor enemies; a closer friend or obstacle can be hit.",
       "handler": "blast",
       "params": {"damage": 2},
       "targeting": {
@@ -60,7 +60,7 @@
     "wizard_blast": {
       "fitted_form": "mending_blast",
       "label": "Blast nearest",
-      "help": "Deal 3 damage to the nearest unit within 4 tiles, friend or foe. Obstacles can take the hit.",
+      "help": "Deal 3 damage to the nearest target within 4 tiles. Ties favor enemies; a closer friend or obstacle can be hit.",
       "handler": "blast",
       "params": {
         "damage": 3

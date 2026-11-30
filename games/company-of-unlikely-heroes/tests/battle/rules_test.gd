@@ -38,6 +38,7 @@ func _initialize() -> void:
 		_test_healer_bonk()
 		_test_healer_heal()
 		_test_wizard_blast()
+		_test_standing_blast_target_priority()
 		_test_stock_blast_rounds()
 		_test_turn_bound_status_on_object()
 		_test_wizard_pull()
@@ -427,6 +428,56 @@ func _test_wizard_blast() -> void:
 	var obstacle_result := _apply(obstacle_state, _plan(obstacle_state, "w", "wizard_blast"), "wizard_blast")
 	_check(obstacle_result.get("obstacles", [{}])[0].get("hp", 10) < 10, "Blast targets nearest obstacle")
 	_check(_find(obstacle_result, "enemy").get("hp", 0) == 10, "Blast does not bypass a nearer obstacle")
+
+
+func _test_standing_blast_target_priority() -> void:
+	var fixture := definitions.duplicate(true)
+	fixture.abilities.wizard_blast.targeting.merge({"range": 4, "direct": {"help": "Choose a target."}}, true)
+	fixture.orders["blast"] = {"label": "Blast Nearest"}
+	fixture.behaviors["blast"] = {"handler": "use_ability", "params": {"ability": "wizard_blast"}}
+	fixture.classes.wizard.habits["blast"] = "blast"
+	fixture.classes.enemy.erase("behavior")
+	var through_fixture := fixture.duplicate(true)
+	through_fixture.abilities["wizard_through_shot"] = fixture.abilities.wizard_blast.duplicate(true)
+	through_fixture.abilities.wizard_through_shot["variant_of"] = "wizard_blast"
+	var cases := [
+		{"label": "enemy beats tied ally", "ally_z": Vector2i(1, 2), "enemy_z": Vector2i(3, 2), "target": "enemy_z"},
+		{"label": "Through Shot enemy beats tied ally", "ally_z": Vector2i(1, 2), "enemy_z": Vector2i(3, 2), "target": "enemy_z", "through": true},
+		{"label": "enemy beats tied obstacle", "rock": Vector2i(1, 2), "enemy_z": Vector2i(3, 2), "target": "enemy_z"},
+		{"label": "closer ally remains eligible", "ally_z": Vector2i(1, 2), "enemy_z": Vector2i(4, 2), "target": "ally_z"},
+		{"label": "closer obstacle remains eligible", "rock": Vector2i(1, 2), "enemy_z": Vector2i(4, 2), "target": "rock"},
+		{"label": "tied enemies keep encounter order", "enemy_z": Vector2i(1, 2), "enemy_a": Vector2i(3, 2), "target": "enemy_z"},
+		{"label": "tied allies keep encounter order", "ally_z": Vector2i(1, 2), "ally_a": Vector2i(3, 2), "target": "ally_z"},
+		{"label": "direct blast keeps chosen ally", "ally_z": Vector2i(1, 2), "enemy_z": Vector2i(3, 2), "target": "ally_z", "direct": true}
+	]
+	for entry in cases:
+		var units := [_unit("w", "heroes", "wizard", Vector2i(2, 2))]
+		for id in ["ally_z", "ally_a", "enemy_z", "enemy_a"]:
+			if entry.has(id):
+				var role := "enemy" if id.begins_with("enemy") else "knight"
+				units.append(_unit(id, "", role, entry[id]))
+		var state := _state(units, through_fixture if entry.get("through", false) else fixture)
+		if entry.get("through", false):
+			state["_guild"] = preload("res://content/catalog.gd").FrozenCatalog.new(
+				{"kits": {"w": {"abilities": ["move", "wizard_through_shot", "wizard_pull"]}}})
+		if entry.has("rock"):
+			state.obstacles = [{"id": "rock", "object_id": "crate", "statuses": {},
+				"position": entry.rock, "hp": 10, "max_hp": 10}]
+		state.orders.w = "blast"
+		if entry.get("direct", false):
+			state = rules.choose_manual(state, "w", "wizard_blast", entry.target)
+		var before := state.duplicate(true)
+		var forecast: Dictionary = rules.preview_round(state)
+		var committed: Dictionary = rules.commit_round(state, forecast)
+		var label: String = entry.label
+		var ability_id := "wizard_through_shot" if entry.get("through", false) else "wizard_blast"
+		_check(state == before and forecast.get("valid", false), label + ": valid non-mutating forecast")
+		_check(forecast.get("events", []).any(func(event): return event.get("type") == "damage" \
+			and event.get("ability_id") == ability_id and event.get("target_id") == entry.target),
+			label + ": forecast selects expected target")
+		for result in [forecast.get("result", {}), committed]:
+			var target: Dictionary = result.get("obstacles", [{}])[0] if entry.target == "rock" else _find(result, entry.target)
+			_check(target.get("hp") == 6, label + ": forecast and commit damage the expected target")
 
 
 func _test_stock_blast_rounds() -> void:

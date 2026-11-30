@@ -1,0 +1,16 @@
+{
+  "role": "example_flanker_north",
+  "master": {
+    "source": "models/weathered-road-company/north.blend",
+    "sha256": "f8dc38dc146a18de013364b372fb987ac23162ea164aa7478fc7de7b1a1237ea",
+    "rig_name": "Grunt_Rig",
+    "action_prefix": "Grunt"
+  },
+  "takes": {
+    "advance": ["Advance", [1, 6, 11, 16, 21, 26, 27], 28, false],
+    "defeat": ["Defeat", [1, 6, 11, 16, 21, 26, 29], 30, false],
+    "grunt_strike": ["Close Strike", [1, 6, 10, 11, 13, 16, 21, 26], 27, false],
+    "hit": ["Hit", [1, 6, 11, 16, 17], 18, false],
+    "ready": ["Ready", [1, 6, 11, 16, 21, 26, 31], 33, true]
+  }
+}

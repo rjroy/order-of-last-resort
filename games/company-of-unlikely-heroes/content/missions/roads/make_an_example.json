@@ -31,7 +31,7 @@
     "example_caller": {
       "class": "enemy", "label": "Rival Caller", "art_key": "enemy", "art_variant": "spear", "max_hp": 4,
       "abilities": ["move", "captain_strike"], "behavior": "captain_retreat",
-      "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_key": "example_caller", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {
         "actions": {"move": {"handler": "move", "clip": "advance"}, "captain_strike": {"handler": "attack", "clip": "fallback_strike", "impact_frame": 11}},
         "events": {"tactical_retreat": "back_away"}, "hit": "hit", "defeat": "defeat"
@@ -40,16 +40,16 @@
     "example_flanker_north": {
       "class": "enemy", "label": "Rival North Flanker", "art_key": "enemy", "art_variant": "spear", "max_hp": 5,
       "abilities": ["move", "grunt_strike"], "behavior": "example_pursuit",
-      "cast_key": "grunt", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_key": "example_flanker_north", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {
-        "actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "grunt_strike", "impact_frame": 13}},
+        "actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "grunt_strike", "impact_frame": 10}},
         "hit": "hit", "defeat": "defeat"
       }
     },
     "example_flanker_south": {
       "class": "enemy", "label": "Rival South Flanker", "art_key": "enemy", "art_variant": "spear", "max_hp": 5,
       "abilities": ["move", "grunt_strike"], "behavior": "example_pursuit",
-      "cast_key": "dragon_valley_raider", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_key": "example_flanker_south", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {
         "actions": {"move": {"handler": "move", "clip": "move"}, "grunt_strike": {"handler": "attack", "clip": "strike", "impact_frame": 9}},
         "hit": "hit", "defeat": "defeat"

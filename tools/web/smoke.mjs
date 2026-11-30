@@ -105,11 +105,11 @@ try {
   });
   await call("Page.navigate", { url: url.href });
 
-  async function readScreen(psm = "11") {
+  async function readScreen(psm = "11", clip = undefined) {
     let shot;
     for (let attempt = 0; attempt < 100; attempt++) {
       try {
-        shot = await call("Page.captureScreenshot", { format: "png" });
+        shot = await call("Page.captureScreenshot", { format: "png", ...(clip ? { clip } : {}) });
         break;
       } catch (error) {
         if (!error.message.includes("Not attached to an active page")) throw error;
@@ -117,7 +117,7 @@ try {
       }
     }
     if (!shot) throw new Error("Chromium page never became active after navigation");
-    if (process.env.SMOKE_SCREENSHOT) {
+    if (process.env.SMOKE_SCREENSHOT && !clip) {
       await writeFile(process.env.SMOKE_SCREENSHOT, Buffer.from(shot.data, "base64"));
     }
     const ocr = spawnSync("tesseract", ["stdin", "stdout", "--psm", psm, "tsv"], {
@@ -126,8 +126,10 @@ try {
     if (ocr.error || ocr.status !== 0) throw new Error(`Tesseract failed: ${ocr.error ?? ocr.stderr}`);
     return ocr.stdout.toString().split("\n").slice(1).map(line => {
       const fields = line.split("\t");
-      return { line: fields.slice(0, 5).join(":"), x: Number(fields[6]), y: Number(fields[7]),
-        width: Number(fields[8]), height: Number(fields[9]), text: fields[11] ?? "" };
+      const scale = clip?.scale ?? 1;
+      return { line: fields.slice(0, 5).join(":"), x: Number(fields[6]) / scale + (clip?.x ?? 0),
+        y: Number(fields[7]) / scale + (clip?.y ?? 0),
+        width: Number(fields[8]) / scale, height: Number(fields[9]) / scale, text: fields[11] ?? "" };
     }).filter(word => word.text);
   }
   const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -144,16 +146,34 @@ try {
     matches.sort((a, b) => a.y - b.y);
     return (last ? matches.at(-1) : matches[0]) ?? null;
   }
-  async function waitFor(phrase, timeout = 90000, last = false) {
+  async function waitFor(phrase, timeout = 90000, last = false, psm = "11", clip = undefined) {
     const deadline = Date.now() + Math.min(timeout, Number(process.env.SMOKE_TIMEOUT_MS ?? timeout));
     let words = [];
     while (Date.now() < deadline) {
-      words = await readScreen();
+      words = await readScreen(psm, clip);
       const position = find(words, phrase, last);
       if (position) return position;
       await delay(500);
     }
+    if (clip && process.env.SMOKE_SCREENSHOT) {
+      try {
+        const shot = await call("Page.captureScreenshot", { format: "png" });
+        await writeFile(process.env.SMOKE_SCREENSHOT, Buffer.from(shot.data, "base64"));
+      } catch (error) {
+        console.error(`Could not capture full failure screen: ${error}`);
+      }
+    }
     throw new Error(`Did not see "${phrase}". Last screen OCR: ${words.map(w => w.text).join(" ")}`);
+  }
+  async function waitUntilGone(phrase, timeout = 90000) {
+    const deadline = Date.now() + Math.min(timeout, Number(process.env.SMOKE_TIMEOUT_MS ?? timeout));
+    let words = [];
+    while (Date.now() < deadline) {
+      words = await readScreen();
+      if (!find(words, phrase)) return;
+      await delay(500);
+    }
+    throw new Error(`Still saw "${phrase}". Last screen OCR: ${words.map(w => w.text).join(" ")}`);
   }
   async function click(position) {
     for (const type of ["mousePressed", "mouseReleased"]) {
@@ -180,10 +200,15 @@ try {
   // The game focuses its name field on opening. Enter submits the actual form.
   await typeText(guild);
   await key("Enter", "Enter", 13);
-  await waitFor("Standing orders");
+  // At 1280x820 this crop contains only the footer toggle, not the lesson,
+  // the sheet heading, or the "Standing orders only" status.
+  const ordersToggle = { x: 585, y: 742, width: 160, height: 58, scale: 1 };
+  const waitForOrdersToggle = () => waitFor("Standing orders", 90000, false, "6", ordersToggle);
+  await waitForOrdersToggle();
   // The lesson requires setting Blast, staging a move, opening Forecast, and
   // committing. Select controls by their printed labels, not private game state.
-  await click(await waitFor("Standing orders", 90000, true));
+  await click(await waitForOrdersToggle());
+  await waitFor("An order stays in place");
   // Practice starts Pip on Hold position. PSM 6 reads the selected dropdown
   // text on the parchment more reliably than the sparse-text mode.
   const orderWords = await readScreen("6");
@@ -195,13 +220,21 @@ try {
   await click({ x: hold[0].x + hold[0].width / 2, y: hold[0].y + hold[0].height / 2 });
   await click(await waitFor("Blast nearest", 90000, true));
   await waitFor("Give one direct command");
-  await click(await waitFor("Standing orders", 90000, true));
+  await click(await waitForOrdersToggle());
+  // The sheet covers the board. Wait for its close to be rendered before
+  // delivering board input, rather than sending clicks in the same frame.
+  await waitUntilGone("An order stays in place");
 
   // Practice places the Caster at F3 with F2 empty. These are cell centres
   // at the fixed 1280x820 viewport, with the orders sheet closed. OCR cannot
   // reliably read the small, textured axis labels. The lesson-state checks
   // below ensure a layout change cannot silently turn this into a false pass.
   await click({ x: 856, y: 438 });
+  // The direct-order hero picker changes from Edwin to Pip when selection
+  // reaches the game. Scale its small label for OCR, independent of the
+  // lesson text, which contains the same tile instruction before selection.
+  const heroPicker = { x: 47, y: 691, width: 125, height: 27, scale: 3 };
+  await waitFor("Pip", 90000, false, "6", heroPicker);
   await click({ x: 856, y: 347 });
   await waitFor("Compare and commit");
   await click(await waitFor("Forecast", 90000, true));
@@ -211,7 +244,11 @@ try {
   await waitFor("See the standing order return");
   console.log("PASS: staged a Caster move and committed practice round 1");
   await click({ x: 115, y: 127 });
-  await waitFor("Replay practice");
+  // Limit OCR to the footer: whole-page segmentation can omit the bordered
+  // button depending on the randomly drawn commission text above it.
+  const boardFooter = { x: 1020, y: 720, width: 250, height: 90, scale: 1 };
+  const waitForReplay = () => waitFor("Replay practice", 90000, false, "6", boardFooter);
+  await waitForReplay();
   await waitFor(guild);
   console.log("PASS: created a guild, entered practice and skipped to the commission board");
 
@@ -232,13 +269,13 @@ try {
   });
   await call("Page.reload", { ignoreCache: true });
   await loaded;
-  await waitFor("Replay practice");
+  await waitForReplay();
   await waitFor(guild);
   console.log("PASS: reload retained the guild and returned to the board");
-  await click(await waitFor("Replay practice"));
-  await waitFor("Standing orders");
+  await click(await waitForReplay());
+  await waitForOrdersToggle();
   await click({ x: 115, y: 127 });
-  await waitFor("Replay practice");
+  await waitForReplay();
   console.log("PASS: replayed and skipped practice");
 
   for (const ext of ["js", "wasm", "pck"]) {

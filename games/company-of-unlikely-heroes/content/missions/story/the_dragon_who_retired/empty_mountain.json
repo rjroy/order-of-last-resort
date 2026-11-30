@@ -8,7 +8,7 @@
         "handler": "warning_bell",
         "treasure": "bell",
         "threshold": 2,
-        "text": "Carry the warning to the bell at F3. A living hero must finish the round there with rumble at 2 or less. Hero abilities add 2 rumble, performances 3; movement, Hold and Reflecting Aura are silent. A round without a noisy hero ability reduces rumble by 1, even if enemies attack. A creature attempts to emerge at G1 every third round from round 3; a blocked entry is skipped. Rumble above the limit can be reduced; it does not end the mission.",
+        "text": "Carry the warning to the bell at F3. Three vent creatures start on the board. A living hero must finish the round at the bell with rumble at 2 or less. Hero abilities add 2 rumble, performances 3; movement, Hold and Reflecting Aura are silent. A round without a noisy hero ability reduces rumble by 1, even if enemies attack. A creature attempts to emerge at G1 every third round from round 3; a blocked entry is skipped. Rumble above the limit can be reduced; it does not end the mission.",
         "victory_text": "The warning rings out. The village knows what is coming up from below.",
         "defeat_text": "The warning never reached the village.",
         "victory_event": "The bell sounds above the quieted mountain."
@@ -21,7 +21,11 @@
     "dragon_empty_mountain": {
       "board": "dragon_empty_mountain_board",
       "party_slots": [[1, 2], [0, 1], [0, 3]],
-      "placements": [{"id": "vent_guard", "character": "mountain_vent_creature", "at": [3, 2]}],
+      "placements": [
+        {"id": "vent_guard", "character": "mountain_vent_creature", "at": [3, 2]},
+        {"id": "vent_north", "character": "mountain_vent_creature", "at": [4, 1]},
+        {"id": "vent_south", "character": "mountain_vent_creature", "at": [4, 3]}
+      ],
       "reinforcements": {"interval": 3, "start_round": 3, "placements": ["vent_guard"], "entries": {"vent_guard": [6, 0]}}
     }
   },

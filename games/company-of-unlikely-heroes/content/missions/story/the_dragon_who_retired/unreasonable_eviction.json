@@ -4,8 +4,8 @@
       "title": "An Unreasonable Eviction", "encounter": "dragon_eviction",
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
-        "handler": "protect_shelter", "subject": "cave_door", "turns": 8,
-        "text": "The dragon has agreed to move, but slayers mean to wreck his home. Keep the cave door standing through round 8. Slayers move up to two tiles toward the door; a goblin attacks the company. Slayers attempt to enter at G1 and G5 in rounds 3 and 6. Blocked entries are skipped. The door breaking or the company falling loses, even on the final round.",
+        "handler": "protect_shelter", "subject": "cave_door", "turns": 10,
+        "text": "The dragon has agreed to move, but slayers mean to wreck his home. Keep the cave door standing through round 10. Slayers move up to two tiles toward the door; a goblin attacks the company. Slayers attempt to enter at G1 and G5 in rounds 3, 6, and 9. Blocked entries are skipped. The door breaking or the company falling loses, even on the final round.",
         "victory_text": "The door stands. The dragon can leave his home without the slayers destroying it.",
         "defeat_text": "The company could not protect the dragon's home.",
         "victory_event": "The siege ends with the cave door intact."

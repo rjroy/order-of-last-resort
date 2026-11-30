@@ -8,6 +8,7 @@ signal grid_labels_visibility_changed
 signal foreground_layer_changed(enabled: bool)
 signal sound_beat(kind: String, unit_id: String, ability_id: String, handler: String, recipe: String)
 signal committed_reactions_changed
+signal borrowed_armor_changed
 
 const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const CastPlayback := preload("res://presentation/cast/cast_playback.gd")
@@ -122,6 +123,7 @@ var _play_dead_corpses: Dictionary = {}
 var _prone_recalls: Dictionary = {}
 var _next_prone_recall := 0
 var _committed_shields: Dictionary = {}
+var _active_borrowed_armor: Dictionary = {}
 var _capture_actual_draw := false
 var _draw_frame_serial := 0
 var _actual_draw: Dictionary = {}
@@ -417,8 +419,15 @@ func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> vo
 
 
 ## Only committed cues belong here. A state refresh replaces the board, not the timeline.
-func play_committed_actions(cues: Array) -> void:
+func play_committed_actions(cues: Array, begins_round := false) -> void:
 	var obstacle_visuals := _obstacle_visuals()
+	if begins_round and _playback.pending():
+		# A new commit can be queued behind the prior round's recovery. Clear
+		# at its timeline boundary, not immediately when the button is pressed.
+		_playback.enqueue([{"unit_id": "", "presentation_boundary": true, "board_boundary": true,
+			"performance": {"actor_id": "", "cast_key": "", "source_ability_id": "", "form_id": "",
+				"source_handler": "", "branch": "boundary",
+				"effects": [{"kind": "borrowed_armor_round", "source_id": "", "target_id": ""}]}}], _cast)
 	var prepared := []
 	for value in cues:
 		var cue: Variant = value
@@ -482,6 +491,28 @@ func _clear_committed_projection() -> void:
 	_tracked_opening_rows.clear()
 	_committed_shields.clear()
 	_prone_recalls.clear()
+	_clear_borrowed_armor()
+
+
+func _clear_borrowed_armor() -> void:
+	if not _active_borrowed_armor.is_empty():
+		_active_borrowed_armor.clear()
+		_figures.queue_redraw()
+		borrowed_armor_changed.emit()
+
+
+## Uses the displayed position, never the resolved or forecast rules state.
+func borrowed_armor_at(cell: Vector2i) -> String:
+	if _active_borrowed_armor.is_empty():
+		return ""
+	for unit: Dictionary in _figure_frame(_playback.active()).occupants:
+		if unit.cell == cell and _active_borrowed_armor.has(unit.id):
+			return str(unit.id)
+	return ""
+
+
+func hovered_cell() -> Variant:
+	return _hover if _hover is Vector2i and _cells.has(_hover) else null
 
 
 func _remember_pull_recovery_facing(id: String) -> void:
@@ -664,12 +695,36 @@ func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 				if _hp_tracking.has(id):
 					_committed_hp[id] = effect.hp_after
 			"damage", "heal":
+				if effect.kind == "damage" and effect.get("hp_after", -1) == 0:
+					var changed := _active_borrowed_armor.erase(id)
+					for recipient in _active_borrowed_armor.keys():
+						if _active_borrowed_armor[recipient] == id:
+							_active_borrowed_armor.erase(recipient)
+							changed = true
+					if changed:
+						_figures.queue_redraw()
+						borrowed_armor_changed.emit()
 				if _hp_tracking.has(id) and not effect.get("hp_superseded", false):
 					var delta: int = int(effect.get("amount", 0)) * (-1 if effect.kind == "damage" else 1)
 					var hp: int = _committed_hp.get(id, 0)
 					_committed_hp[id] = int(effect.get("hp_after", maxi(0, hp + delta)))
 				if int(effect.get("amount", 0)) > 0:
 					ink = "hit" if effect.kind == "damage" else "heal"
+			"borrowed_armor":
+				var lender: String = effect.source_id
+				var changed := false
+				if effect.get("consumed", false):
+					if _active_borrowed_armor.get(id) == lender:
+						changed = _active_borrowed_armor.erase(id)
+				elif not id.is_empty() and not lender.is_empty() \
+						and _active_borrowed_armor.get(id) != lender:
+					_active_borrowed_armor[id] = lender
+					changed = true
+				if changed:
+					_figures.queue_redraw()
+					borrowed_armor_changed.emit()
+			"borrowed_armor_round":
+				_clear_borrowed_armor()
 			"status", "primary_improvement", "status_expired":
 				var status: String = effect.get("status_id", "")
 				if status in TACTICAL_STATUSES and _committed_statuses.has(id):
@@ -689,6 +744,8 @@ func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 				if beat.kind == "motion_land":
 					cell = effect.get("to", cell)
 					ink = "shift"
+					if _active_borrowed_armor.has(id):
+						borrowed_armor_changed.emit()
 					if effect.kind == "recall" and effect.has("board_prone_recall"):
 						_land_prone_recall(effect.board_prone_recall, int(beat.cue_order))
 			"shield_drop":
@@ -1486,6 +1543,9 @@ func _draw_figures() -> void:
 	for unit in occupants:
 		if _cells.has(unit.cell):
 			_draw_unit(unit, actions.get(unit.id))
+	for unit: Dictionary in occupants:
+		if _cells.has(unit.cell) and _active_borrowed_armor.has(unit.id):
+			_draw_borrowed_armor(unit)
 	var road_effects := _side_road_effects()
 	for row: Dictionary in road_effects:
 		if row.kind == "rockfall":
@@ -1532,6 +1592,16 @@ func _draw_figures() -> void:
 				_actual_draw.shields.append(cell)
 	_draw_pending_corpse_rise(pending_has_shield)
 	_ink_canvas = self
+
+
+func _draw_borrowed_armor(unit: Dictionary) -> void:
+	# A wearable breastplate, distinct from the loose shield above this slot.
+	_at(_visual_foot(unit) + Vector2(-31, -7))
+	_piece([Vector2(-6, -8), Vector2(-3, -9), Vector2(-2, -6), Vector2(2, -6),
+		Vector2(3, -9), Vector2(6, -8), Vector2(7, -3), Vector2(5, -1),
+		Vector2(5, 6), Vector2(0, 8), Vector2(-5, 6), Vector2(-5, -1),
+		Vector2(-7, -3)], Color("#c9d6d1"), INK, 1.3)
+	_line([Vector2(-4, 1), Vector2(0, 3), Vector2(4, 1)], Color("#768986"), 0.9)
 
 
 func _draw_pending_corpse_rise(shield_drawn: bool) -> void:

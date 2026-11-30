@@ -1461,6 +1461,7 @@ func _show_storybook_battle() -> void:
 	_board.cell_selected.connect(_select_board)
 	_board.cell_hovered.connect(_inspect_board)
 	_board.hover_cleared.connect(_clear_inspection)
+	_board.borrowed_armor_changed.connect(_borrowed_armor_inspection_changed)
 	_board.gui_input.connect(_storybook_board_input)
 	_board.focus_entered.connect(_storybook_board_focused)
 	_board.focus_exited.connect(_storybook_board_unfocused)
@@ -1946,6 +1947,10 @@ func _is_selectable(target_kind: String) -> bool:
 	return target_kind == "cell" or target_kind == "entity"
 
 
+func _shows_borrowed_armor() -> bool:
+	return _uses_builtin_catalog and _state.get("mission_id", "") in ["borrowed_armor", "veteran_borrowed_armor"]
+
+
 func _commit() -> void:
 	if _battle_controls_blocked() or not _can_commit():
 		return
@@ -1955,7 +1960,8 @@ func _commit() -> void:
 		return
 	_last_events = _plan.events.duplicate(true)
 	var board_beats := SideRoadArt.committed_beats(_state, _last_events) if _uses_builtin_catalog else {}
-	var cues := CastCues.build(_state, committed, _last_events, true, board_beats)
+	var armor_presentation := _shows_borrowed_armor()
+	var cues := CastCues.build(_state, committed, _last_events, true, board_beats, armor_presentation)
 	var handoff_corpses := {}
 	for event: Dictionary in _last_events:
 		if event.type == "play_dead":
@@ -1968,22 +1974,22 @@ func _commit() -> void:
 	_state = committed
 	_planned_state = _state
 	_reset_targeting()
-	_storybook_inspected_cell = null
+	_storybook_inspected_cell = _board.hovered_cell() if armor_presentation else null
 	_set_inspection("")
 	if not _ongoing() and _fixed_mission.is_empty() and _practice == null:
 		_run = Adventure.settle_mission(_run, _state)
 		if _run.phase in ["reward", "route", "ready", "finished"]:
-			var replay := _take_terminal_board(cues)
+			var replay := _take_terminal_board(cues, armor_presentation)
 			_show_settled_mission()
 			if replay != null:
 				_show_terminal_replay(replay)
 			return
 	_sync_actors()
-	if _board.has_focus():
+	if _board.has_focus() and not _storybook_inspected_cell is Vector2i:
 		_anchor_board_cursor()
 		_storybook_inspected_cell = _storybook_focus_cell
 	_refresh()
-	_board.play_committed_actions(cues)
+	_board.play_committed_actions(cues, armor_presentation)
 	_refresh_board()
 	if _practice != null:
 		print_verbose("Committed practice round %d." % round_number)
@@ -2028,9 +2034,9 @@ func _show_settled_mission() -> void:
 			_show_result()
 
 
-func _take_terminal_board(cues: Array) -> BridgeArt:
+func _take_terminal_board(cues: Array, armor_presentation := false) -> BridgeArt:
 	_refresh_board()
-	_board.play_committed_actions(cues)
+	_board.play_committed_actions(cues, armor_presentation)
 	_refresh_board()
 	if not _board.committed_visuals_pending():
 		return null
@@ -2040,6 +2046,7 @@ func _take_terminal_board(cues: Array) -> BridgeArt:
 	replay.cell_selected.disconnect(_select_board)
 	replay.cell_hovered.disconnect(_inspect_board)
 	replay.hover_cleared.disconnect(_clear_inspection)
+	replay.borrowed_armor_changed.disconnect(_borrowed_armor_inspection_changed)
 	replay.gui_input.disconnect(_storybook_board_input)
 	replay.focus_entered.disconnect(_storybook_board_focused)
 	replay.focus_exited.disconnect(_storybook_board_unfocused)
@@ -2674,6 +2681,12 @@ func _inspect_board(cell: Vector2i) -> void:
 	_render_storybook()
 
 
+func _borrowed_armor_inspection_changed() -> void:
+	if _storybook_inspected_cell is Vector2i:
+		_sync_inspection()
+		_render_storybook()
+
+
 func _sync_inspection() -> void:
 	if not _painted_cells.has(_storybook_inspected_cell):
 		_set_inspection("")
@@ -2697,42 +2710,53 @@ func _sync_inspection() -> void:
 					and door.get("max_hp") is int and not Board.alive(door):
 				place += "  ·  Cave door — broken (0/%d HP)" % door.max_hp
 	var shield_note := _shield_tile_note(cell)
+	var armor_id := _board.borrowed_armor_at(cell)
+	var armor_detail := "Borrowed armor: blocks the first damaging hit this round while the Lender lives."
+	var armor_named := "  ·  Armor on %s: 1 hit" % _name_for(armor_id) if not armor_id.is_empty() else ""
 	var target_note := ""
 	if _board_targets().any(func(target: Dictionary) -> bool: return cell in _targetable_cells(target)):
 		target_note = "Legal target" if _is_aiming() else "Move destination"
 		target_note = "  ·  %s when %s acts" % [target_note, _name_for(_actor_id)]
 	for unit in _state.units:
 		if Board.alive(unit) and Board.occupies_cell(unit, cell):
+			var armor_note := "  ·  Armor: blocks 1 hit" if armor_id == unit.id else armor_named
 			var footprint := ""
 			if unit.has("footprint_offsets"):
 				footprint = " (head)" if unit.position == cell else " (rear)"
 			var hp_label := "shared HP" if not footprint.is_empty() else "HP"
-			var text := "%s%s  ·  %s%s  %d/%d %s" % [
-				place, shield_note, _name_for(unit.id), footprint, unit.hp, unit.max_hp, hp_label]
+			var text := "%s%s%s  ·  %s%s  %d/%d %s" % [
+				place, armor_note, shield_note, _name_for(unit.id), footprint, unit.hp, unit.max_hp, hp_label]
 			for label in _rules.status_labels(_state, unit.id):
 				text += "  ·  " + label
 			var focus_id: String = _rules.nominated_target(_state, unit.id)
 			if not focus_id.is_empty():
 				var prefix := "Summons pursue " if _rules.has_capability(_state, unit.id, "commandable") else "Pursuing "
 				text += "  ·  " + prefix + _name_for(focus_id)
-			_set_inspection(text + target_note, _enemy_inspection_notes(unit.id))
+			var notes := _enemy_inspection_notes(unit.id)
+			var show_first := not notes.is_empty()
+			if not armor_id.is_empty():
+				notes.append(armor_detail)
+			_set_inspection(text + target_note, notes, show_first)
 			return
 	for obstacle in _state.obstacles:
 		if obstacle.hp > 0 and Board.occupies_cell(obstacle, cell):
 			var hp_label := "shared HP" if not obstacle.get("footprint_offsets", []).is_empty() else "HP"
-			_set_inspection("%s%s  ·  %s  %d/%d %s%s" % [
-				place, shield_note, _name_for(obstacle.id), obstacle.hp, obstacle.max_hp, hp_label, target_note])
+			var notes := PackedStringArray([armor_detail]) if not armor_id.is_empty() else PackedStringArray()
+			_set_inspection("%s%s%s  ·  %s  %d/%d %s%s" % [
+				place, armor_named, shield_note, _name_for(obstacle.id), obstacle.hp, obstacle.max_hp, hp_label, target_note],
+				notes, false)
 			return
 	var label: String = _tile_labels.get(cell, "")
 	if _safe_cells.has(cell) and marker.is_empty():
 		label = _presentation("safe", label)
 	if _corpse_markers.has(cell):
 		label = "%s  ·  %s corpse" % [label, _name_for(_corpse_markers[cell].id)]
-	_set_inspection("%s%s  ·  %s%s" % [place, shield_note, label, target_note])
+	var notes := PackedStringArray([armor_detail]) if not armor_id.is_empty() else PackedStringArray()
+	_set_inspection("%s%s%s  ·  %s%s" % [place, armor_named, shield_note, label, target_note], notes, false)
 
 
-func _set_inspection(text: String, details := PackedStringArray()) -> void:
-	_storybook_inspection = text if details.is_empty() else text + "  ·  " + details[0]
+func _set_inspection(text: String, details := PackedStringArray(), show_first_detail := true) -> void:
+	_storybook_inspection = text if details.is_empty() or not show_first_detail else text + "  ·  " + details[0]
 	_board.tooltip_text = text if details.is_empty() else text + "\n" + "\n".join(details)
 
 

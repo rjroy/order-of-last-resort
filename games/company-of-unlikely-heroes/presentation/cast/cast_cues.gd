@@ -163,7 +163,7 @@ static func held_clip_for(state: Dictionary, owner: Dictionary, presentation: Di
 
 
 static func build(before: Dictionary, after: Dictionary, events: Array, include_silent := false,
-		board_beats: Dictionary = {}) -> Array:
+		board_beats: Dictionary = {}, project_borrowed_armor := false) -> Array:
 	if events.is_empty():
 		return []
 	var positions := {}
@@ -219,6 +219,13 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 						"cell": positions.get(affected), "event_index": index, "status_id": expiration.status_id,
 						"timing": expiration.timing, "removed": true}]}})
 		var loose_event: Dictionary = events[index]
+		if project_borrowed_armor and action.is_empty() and include_silent and loose_event.get("type") == "borrowed_armor" \
+				and loose_event.has("amount"):
+			var armor_effect := {"kind": "borrowed_armor", "source_id": loose_event.unit_id,
+				"target_id": loose_event.target_id, "cell": positions.get(loose_event.target_id),
+				"event_index": index, "consumed": true}
+			cues.append({"unit_id": loose_event.unit_id, "presentation_boundary": true,
+				"performance": _effect_performance(loose_event.unit_id, "", armor_effect, "boundary")})
 		if board_beats.has(index):
 			var board_effect: Dictionary = board_beats[index]
 			if board_effect.kind == "side_road_rockfall":
@@ -324,7 +331,7 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				if event.get("tactical_retreat", false) and cue.get("ordinary_handler") == "move":
 					_tactical_retreat(cue, after, actor, positions.get(actor.id), event.position)
 			if not cue.is_empty():
-				_observe_performance(cue, event, index, positions, health, actors, after)
+				_observe_performance(cue, event, index, positions, health, actors, after, project_borrowed_armor)
 				if branch != "converted" and not cue.get("performance", {}).get("fitted_dose_replay", false):
 					_observe(cue, event, positions)
 					if cue.get("silent_action", false):
@@ -332,7 +339,7 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 			var position_changes := _position_changes(event, positions)
 			moved.merge(position_changes, true)
 			var event_cues := _ordinary_events(after, event, action, actors, positions,
-				health, position_changes, cue)
+				health, position_changes, cue, project_borrowed_armor)
 			var dragon_step: bool = not event_cues.is_empty() and event_cues[0].get("ordinary_role") == "dragon_advance"
 			if dragon_step or (include_silent and (not action.is_empty() or event.has("objective_movement"))):
 				var motion_owner := cue
@@ -849,7 +856,8 @@ static func _windup_span(events: Array, start: int) -> int:
 
 
 static func _ordinary_events(state: Dictionary, event: Dictionary, action: Dictionary, actors: Dictionary,
-		positions: Dictionary, health: Dictionary, shifts: Dictionary, action_cue: Dictionary) -> Array:
+		positions: Dictionary, health: Dictionary, shifts: Dictionary, action_cue: Dictionary,
+		project_borrowed_armor: bool) -> Array:
 	var result := []
 	var owner: String = event.get("unit_id", "")
 	var target: String = event.get("target_id", "")
@@ -862,6 +870,16 @@ static func _ordinary_events(state: Dictionary, event: Dictionary, action: Dicti
 				if not cue.is_empty():
 					_aim(cue, target, positions.get(target))
 					_recipient(cue, target, positions.get(target), "guard")
+				if project_borrowed_armor:
+					var effect := {"kind": kind, "source_id": owner, "target_id": target,
+						"cell": positions.get(target), "consumed": false}
+					if not cue.is_empty():
+						cue["performance"] = _effect_performance(owner, cue.cast_key, effect, "reaction")
+						cue["projection_fallback"] = true
+					else:
+						cue = {"unit_id": owner, "presentation_boundary": true,
+							"performance": _effect_performance(owner, "", effect, "boundary")}
+				if not cue.is_empty():
 					result.append(cue)
 		"corpse_bell_raised":
 			if not positions.has(owner):
@@ -1074,7 +1092,8 @@ static func _audio_action(cue: Dictionary, state: Dictionary, action: Dictionary
 ## Collect rules facts once, even when no clip or sound is bound. Effect
 ## cells are sampled before the event changes the local position ledger.
 static func _observe_performance(cue: Dictionary, event: Dictionary, index: int,
-		positions: Dictionary, health: Dictionary, actors: Dictionary, state: Dictionary) -> void:
+		positions: Dictionary, health: Dictionary, actors: Dictionary, state: Dictionary,
+		project_borrowed_armor: bool) -> void:
 	if not cue.has("performance"):
 		return
 	var use: Dictionary = cue.performance
@@ -1110,6 +1129,11 @@ static func _observe_performance(cue: Dictionary, event: Dictionary, index: int,
 			effect = _hp_effect(event, index, positions, health)
 			if effect.is_empty():
 				return
+		"borrowed_armor":
+			if not project_borrowed_armor or not event.has("amount"):
+				return
+			effect["source_id"] = owner
+			effect["consumed"] = true
 		"reflect", "body_double":
 			var ward: String = event.get("ward_id", owner if event.type == "body_double" else "")
 			if ward.is_empty() or owner.is_empty():

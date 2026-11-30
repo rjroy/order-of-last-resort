@@ -2,12 +2,80 @@ extends RefCounted
 ## Selects stock objective artwork without changing rules or inspection markers.
 
 const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
+const Board := preload("res://rules/board.gd")
+const Objectives := preload("res://rules/frontier_objectives.gd")
 
 const ART_DIR := "res://assets/stock-mission-props/"
 const GOAL := Vector2i(6, 2)
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
 const PEN := [Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3),
 	Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2), Vector2i(6, 3), Vector2i(6, 4)]
+const ENTRY_HANDLERS := {
+	"hold_the_line": "survive",
+	"unfortunate_ritual": "ritual",
+	"wrong_side_of_the_door": "pressure_gate",
+	"company_rescue": "escort",
+	"dont_wake_the_giant": "treasure_noise",
+	"last_wagon": "wagon",
+	"bridge_is_out": "sabotaged_bridge",
+}
+
+
+## Separate from objective markers: entries never change terrain or inspection targets.
+static func entry_cues(state: Dictionary, forecast: Dictionary) -> Array:
+	var mission: String = state.get("mission_id", "")
+	var objective: Dictionary = state.get("objective", {})
+	if state.get("outcome") != "ongoing" or not ENTRY_HANDLERS.has(mission) \
+			or objective.get("handler") != ENTRY_HANDLERS[mission]:
+		return []
+	var rows: Array = []
+	if mission == "bridge_is_out":
+		var entry: Variant = objective.get("entry")
+		if entry is Vector2i:
+			rows.append({"cell": entry, "kind": "saboteur", "round": 0, "blocked": false,
+				"detail": "Saboteur approach: enters when eligible and the entry is clear."})
+		return rows
+	if mission == "hold_the_line":
+		if state.round >= objective.turns:
+			return rows
+		var next_round := 0
+		for reserve: Dictionary in objective.get("reserves", []):
+			var due: int = reserve.reserve_round
+			if due <= state.round:
+				_add_entry(rows, reserve.position, "waiting", 0, false)
+			elif due <= objective.turns and (next_round == 0 or due < next_round):
+				next_round = due
+		for reserve: Dictionary in objective.get("reserves", []):
+			if reserve.reserve_round == next_round:
+				_add_entry(rows, reserve.position, "scheduled", next_round, false)
+		return rows
+	var wave := Objectives.next_reinforcement_wave(state)
+	if wave.is_empty():
+		return rows
+	var result: Dictionary = forecast.get("result", {})
+	var attempted: bool = forecast.get("valid", false) and wave.round == state.round + 1 \
+		and result.get("outcome") == "ongoing" and result.get("round") == wave.round \
+		and result.get("reinforcement_round") == wave.round
+	for cell: Vector2i in wave.cells:
+		var blocked := false
+		if attempted:
+			var arrived: bool = forecast.get("events", []).any(func(event: Dictionary) -> bool:
+				return event.get("type") == "reserve_arrival" and event.get("round") == wave.round \
+					and event.get("position") == cell)
+			blocked = not arrived and not Board.is_vacant(result, cell)
+		_add_entry(rows, cell, "scheduled", wave.round, blocked)
+	return rows
+
+
+static func _add_entry(rows: Array, cell: Vector2i, kind: String, round_number: int, blocked: bool) -> void:
+	if rows.any(func(row): return row.cell == cell and row.kind == kind):
+		return
+	var detail := "Enemy reserve waiting for this entry to clear."
+	if kind == "scheduled":
+		detail = "Enemy entry in round %d if clear." % round_number
+		if blocked:
+			detail = "Enemy entry in round %d: forecast blocked; this arrival is skipped." % round_number
+	rows.append({"cell": cell, "kind": kind, "round": round_number, "blocked": blocked, "detail": detail})
 
 
 static func build(state: Dictionary) -> Dictionary:

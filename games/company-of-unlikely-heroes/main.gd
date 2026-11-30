@@ -2370,6 +2370,7 @@ func _refresh_board() -> void:
 				figure["facing"] = -1 if directed.position.x < unit.position.x else 1
 		units.append(figure)
 	var overlay := {"safe": _safe_cells, "obstacles": [], "shields": [], "forecast_shields": []}
+	overlay["finale_entry_cues"] = StockMissionProps.entry_cues(_state, _plan) if _uses_builtin_catalog else []
 	if _uses_builtin_catalog and _state.board_id == "road_irrigation_board" and _state.has("ford_closure"):
 		overlay["irrigation_water"] = true
 	for member in _roster():
@@ -2673,6 +2674,9 @@ func _sync_inspection() -> void:
 	var marker: Dictionary = _objective_markers.get(cell, {})
 	var place := BridgeArt.coordinate(cell) if marker.is_empty() else \
 		"%s  ·  %s" % [BridgeArt.coordinate(cell), marker.label]
+	for cue: Dictionary in _board.get("_finale_entry_cues"):
+		if cue.cell == cell:
+			place += "  ·  " + cue.detail
 	if _uses_builtin_catalog and _state.mission_id == "unreasonable_eviction" \
 			and _state.objective.get("handler") == "protect_shelter":
 		var subject: Variant = _state.objective.get("subject")

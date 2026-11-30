@@ -70,6 +70,8 @@ var _overlay: Dictionary = {}
 var _story_art: Dictionary = {}
 var _side_road_art: Dictionary = {}
 var _stock_mission_props: Dictionary = {}
+var _finale_entry_cues: Array = []
+var _finale_entries_above_scenery := false
 var _side_road_fall: Dictionary = {}
 var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
@@ -251,6 +253,7 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {},
 	_story_art = story_art.duplicate(true)
 	_side_road_art = side_road_art.duplicate(true)
 	_stock_mission_props = stock_mission_props.duplicate(true)
+	_finale_entry_cues = _overlay.get("finale_entry_cues", []).duplicate(true)
 	var previous_units := _units_by_id.duplicate()
 	_units_by_id.clear()
 	_targets_by_id.clear()
@@ -997,6 +1000,8 @@ func _draw_tactical() -> void:
 		_at(Vector2.ZERO)
 		_draw_coordinates()
 	_draw_story_badges()
+	if not _finale_entries_above_scenery:
+		_draw_finale_entries()
 
 
 func _draw_stock_mission_props() -> void:
@@ -1068,6 +1073,40 @@ func _draw_story_badges() -> void:
 		var y := -22.0 if cell.y == _bounds.position.y else TILE.y + 22.0
 		_at(_tile_origin(cell))
 		DragonTacticalArt.draw_wave_badge(_ink_canvas, badge, Vector2(x, y))
+
+
+## Gate's opaque surround covers board gutters, so its ink layer paints these
+## same tabs above the surround without lifting the rest of the tactical board.
+func set_finale_entries_above_scenery(enabled: bool) -> void:
+	_finale_entries_above_scenery = enabled
+	_queue_tactical_redraw()
+
+
+func draw_finale_entries_on(canvas: CanvasItem) -> void:
+	if not _finale_entries_above_scenery or _map_scale <= 0.0:
+		return
+	var previous := _ink_canvas
+	_ink_canvas = canvas
+	_draw_finale_entries()
+	canvas.draw_set_transform(Vector2.ZERO)
+	_ink_canvas = previous
+
+
+func _draw_finale_entries() -> void:
+	for row: Dictionary in _finale_entry_cues:
+		var cell: Vector2i = row.cell
+		_at(_tile_origin(cell))
+		if cell.x == _bounds.position.x or (cell.x == _bounds.end.x - 1 and cell.y != 3):
+			var direction := Vector2i.RIGHT if cell.x == _bounds.position.x else Vector2i.LEFT
+			var x := 4.0 if direction.x > 0 else TILE.x - 4.0
+			var y := -22.0 if cell.y == _bounds.position.y else TILE.y + 22.0
+			DragonTacticalArt.draw_finale_badge(_ink_canvas, row, Vector2(x, y), direction)
+		elif row.kind == "saboteur":
+			DragonTacticalArt.draw_finale_badge(_ink_canvas, row, Vector2(TILE.x + 15, TILE.y * 0.5), Vector2i.LEFT)
+		else:
+			var direction := Vector2i.DOWN if cell.y == _bounds.position.y else Vector2i.UP
+			var y := -18.0 if direction == Vector2i.DOWN else TILE.y + 18.0
+			DragonTacticalArt.draw_finale_badge(_ink_canvas, row, Vector2(23, y), direction)
 
 
 func _irrigation_ford() -> Dictionary:

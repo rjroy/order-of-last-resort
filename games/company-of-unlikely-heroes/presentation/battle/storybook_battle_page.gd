@@ -234,6 +234,7 @@ func mount_board(board: Control, trusted_board_id: String, board_dimensions := V
 	_bleed.set_quiet_edges(trusted_board_id != GATE_BOARD and trusted_board_id != FIELD_BOARD)
 	if trusted_board_id == GATE_BOARD:
 		_load_gate_art()
+		board.set_finale_entries_above_scenery(true)
 	elif BOARD_SURROUNDS.has(trusted_board_id):
 		set_scene_art(CastSprites.load_texture(BOARD_SURROUNDS[trusted_board_id]), {})
 		_surround_behind_foreground = trusted_board_id != FIELD_BOARD and _scenery.texture != null

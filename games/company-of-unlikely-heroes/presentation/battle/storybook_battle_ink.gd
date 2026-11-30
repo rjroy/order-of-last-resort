@@ -148,6 +148,7 @@ func _draw() -> void:
 	if context_cell is Vector2i and not context_text.is_empty():
 		var target := _board.cell_center(context_cell)
 		_tag(context_text, target + Vector2(0.0, -step.y * 0.67), true)
+	_board.draw_finale_entries_on(self)
 
 
 func _forecast_alchemy_mark(reaction: Dictionary, step: Vector2) -> void:

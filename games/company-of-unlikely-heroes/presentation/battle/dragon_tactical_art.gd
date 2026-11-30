@@ -170,6 +170,59 @@ static func draw_wave_badge(canvas: CanvasItem, row: Dictionary, origin: Vector2
 		canvas.draw_line(stop - Vector2(0, 10.5), stop + Vector2(0, 10.5), TAB_INK, 4.2, true)
 
 
+## Stock finale tabs live in gutters and do not replace objective markers.
+static func draw_finale_badge(canvas: CanvasItem, row: Dictionary, origin: Vector2, direction: Vector2i) -> void:
+	var fill := TAB_BLOCKED if row.blocked else TAB_PAPER
+	var vertical := direction.y != 0
+	var special: bool = row.kind == "saboteur"
+	var half_width := 13.0 if special else (19.0 if vertical else 25.0)
+	var half_height := 12.0 if vertical else 9.0
+	var points := PackedVector2Array()
+	if vertical:
+		var sign_y: float = direction.y
+		points = PackedVector2Array([Vector2(-half_width, -9 * sign_y), Vector2(half_width, -9 * sign_y),
+			Vector2(half_width, 5 * sign_y), Vector2(0, half_height * sign_y),
+			Vector2(-half_width, 5 * sign_y), Vector2(-half_width, -9 * sign_y)])
+	else:
+		var sign_x: float = direction.x
+		var tip := half_width - 5.0 if row.blocked or special else half_width
+		points = PackedVector2Array([Vector2(-half_width * sign_x, -half_height),
+			Vector2((half_width - 7) * sign_x, -half_height), Vector2(tip * sign_x, 0),
+			Vector2((half_width - 7) * sign_x, half_height), Vector2(-half_width * sign_x, half_height),
+			Vector2(-half_width * sign_x, -half_height)])
+	for i in range(points.size()):
+		points[i] += origin
+	canvas.draw_colored_polygon(points, fill)
+	canvas.draw_polyline(points, TAB_INK, 2.0, true)
+	if special:
+		_draw_runner(canvas, origin + Vector2(3, 0), -1.0, 0.9)
+		# An open notch, not a stop bar or a numbered promise.
+		canvas.draw_line(origin + Vector2(-10, -4), origin + Vector2(-6, 0), TAB_INK, 2.0, true)
+		canvas.draw_line(origin + Vector2(-6, 0), origin + Vector2(-10, 4), TAB_INK, 2.0, true)
+		return
+	if row.kind == "waiting":
+		_draw_runner(canvas, origin + Vector2(-8, -1), 1.0, 0.75)
+		for x in [5.0, 10.0]:
+			canvas.draw_line(origin + Vector2(x, -5), origin + Vector2(x, 5), TAB_INK, 3.0, true)
+		return
+	var label := "R%d" % row.round
+	var font := ThemeDB.fallback_font
+	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var label_x := -width / 2.0
+	if not vertical:
+		_draw_runner(canvas, origin + Vector2(-16 * direction.x, 0), direction.x, 0.7)
+		label_x += 4 * direction.x
+	canvas.draw_string(font, origin + Vector2(label_x, 4), label,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 13, TAB_INK)
+	if row.blocked:
+		if vertical:
+			var y := origin.y + 8 * direction.y
+			canvas.draw_line(Vector2(origin.x - 12, y), Vector2(origin.x + 12, y), TAB_INK, 3.0, true)
+		else:
+			var x := origin.x + (half_width - 5) * direction.x
+			canvas.draw_line(Vector2(x, origin.y - 8), Vector2(x, origin.y + 8), TAB_INK, 3.0, true)
+
+
 static func _draw_runner(canvas: CanvasItem, center: Vector2, facing: float, scale: float) -> void:
 	# Lean, bent arm, and split stride read as an approaching figure, not a pawn.
 	var stride := PackedVector2Array()

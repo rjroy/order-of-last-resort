@@ -284,11 +284,11 @@ func _replay_preferences() -> bool:
 
 
 func _set_replay(enabled: bool) -> bool:
-	var link := _node("PlaySet") as BaseButton
-	if link == null or not link.is_visible_in_tree() or link.disabled:
+	var play_set := _node("PlaySet") as BaseButton
+	if not _reachable(play_set) or play_set.disabled:
 		_check(false, "Completed story exposes Play set on the board")
 		return false
-	await _press("PlaySet")
+	await _window_click(play_set)
 	if scene.current_screen() != "play_set" or _node("PlaySetScreen") == null:
 		_check(false, "Play set opens its own settings page")
 		return false
@@ -304,9 +304,15 @@ func _set_replay(enabled: bool) -> bool:
 	if toggle.button_pressed != enabled:
 		_check(false, "The story checkbox can be changed")
 		return false
-	await _press("BackToCommissions")
+	var back := _node("BackToCommissions") as BaseButton
+	if not _reachable(back) or back.disabled:
+		_check(false, "Play set exposes a visible return button")
+		return false
+	_check(is_equal_approx(back.get_global_rect().position.x, toggle.get_global_rect().position.x),
+		"Back aligns with the left edge of the Play set content")
+	await _window_click(back)
 	if scene.current_screen() != "commissions":
-		_check(false, "Play set returns to the commission board")
+		_check(false, "Clicking Back returns to the commission board without hitting the toolbar")
 		return false
 	return true
 

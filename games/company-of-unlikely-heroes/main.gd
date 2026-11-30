@@ -554,8 +554,16 @@ func _completed_stories() -> Array:
 
 func _show_play_set() -> void:
 	var page := _book_page("play_set")
-	_book_heading(page, "Play set", "Changes apply to the next board generation, not current offers.",
-		"BackToCommissions", "Commission board", _show_commissions)
+	var navigation := _book.row(page, 12)
+	var back := _book.button(navigation, "BackToCommissions", "Commission board")
+	back.pressed.connect(_show_commissions)
+	_book.space(navigation, 0, true)
+	var utility := Control.new()
+	utility.name = "HelpUtilitySlot"
+	utility.custom_minimum_size = Vector2(166, 42)
+	utility.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	navigation.add_child(utility)
+	_book_heading(page, "Play set", "Changes apply to the next board generation, not current offers.")
 	if not _guild_feedback.is_empty():
 		_book.text(page, _guild_feedback, 18, GuildBookPage.RUST)
 	for id in _completed_stories():

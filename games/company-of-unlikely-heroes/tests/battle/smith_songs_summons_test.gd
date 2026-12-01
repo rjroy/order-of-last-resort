@@ -11,6 +11,8 @@ var failures: Array[String] = []
 
 func _initialize() -> void:
 	defs = Fixture.add_fixed_escort(Catalog.read_default().duplicate(true))
+	# Pin the base so fitted, upgraded and Inspired deltas have independent expectations.
+	defs.abilities.healing_sonnet.params.damage = 1
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
 	defs.characters.necromancer.abilities = Catalog.profile(defs, "necromancer").abilities.duplicate()

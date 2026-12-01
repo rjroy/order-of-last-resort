@@ -9,6 +9,8 @@ var defs: Dictionary
 
 func _initialize() -> void:
 	defs = preload("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(catalog.read_default())
+	# Exact damage checks exercise the rules, not the current authored balance.
+	defs.abilities.healing_sonnet.params.damage = 1
 	if not defs.get("characters", {}).has("bard"):
 		_check(false, "Bard must be authored")
 	else:

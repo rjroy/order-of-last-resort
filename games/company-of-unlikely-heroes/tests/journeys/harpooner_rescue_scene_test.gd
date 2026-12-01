@@ -4,18 +4,25 @@ extends SceneTree
 ## Use a new empty directory. This uses the real main scene and stock rules.
 
 const Rules = preload("res://rules/rules.gd")
+const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 const SIZE := Vector2i(1280, 820)
-# Open the south lane so Marta can support the Ferryman. Pull the Knight into
-# position as Guard reflects a ranged shot, then push the Ferryman forward to
-# draw a close thrust. Pull the Harpooner off the crossing and finish him with
-# a push into the bank and a standing Blast, then escort the Ferryman to safety.
+# Move Marta down the south lane while standing Blast clears the A1 Harpooner.
+# Move the Knight up so Guard can reflect the far-bank Harpooner's ranged shot,
+# then push the Ferryman forward to draw a close thrust. Direct Blast and
+# another reflection defeat the Harpooner before the Knight finishes the escort.
 const RESCUE_ROUTE := [
-	["healer", "move", "0,3"], ["healer", "move", "1,3"], ["wizard", "wizard_pull", "near_north"],
-	["healer", "move", "2,3"], ["wizard", "move", "1,2"], ["wizard", "wizard_pull", "knight"],
-	["knight", "knight_push", "civilian"], ["wizard", "wizard_pull", "harpooner"],
-	["knight", "knight_push", "harpooner"], ["knight", "move", "2,2"],
-	["knight", "knight_push", "civilian"], ["knight", "move", "3,2"],
-	["knight", "knight_push", "civilian"], ["knight", "move", "4,2"],
+	["healer", "move", "0,3"],
+	["healer", "move", "1,3"],
+	["healer", "move", "2,3"],
+	["knight", "move", "1,2"],
+	["wizard", "move", "0,2"],
+	["knight", "knight_push", "civilian"],
+	["knight", "move", "2,2"],
+	["wizard", "wizard_blast", "harpooner"],
+	["knight", "knight_push", "civilian"],
+	["knight", "move", "3,2"],
+	["knight", "knight_push", "civilian"],
+	["knight", "move", "4,2"],
 	["knight", "knight_push", "civilian"],
 ]
 const CONTACT_FRAMES := {"close_thrust": 8, "ranged_cast": 11, "pursue": 9, "hit": 4, "defeat": 12}
@@ -288,6 +295,12 @@ func _check(condition: bool, message: String) -> void:
 func _finish(error: String) -> void:
 	if not error.is_empty():
 		failures.append(error)
+	call_deferred("_finish_after_teardown")
+
+
+func _finish_after_teardown() -> void:
+	if not await AudioTestTeardown.free_and_drain(self, viewport):
+		failures.append("Audio teardown timed out after 500 ms; playback remains live.")
 	if failures.is_empty():
 		print("PASS: stock rescue Harpooner; captures in " + output)
 	else:

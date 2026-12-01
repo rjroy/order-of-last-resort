@@ -91,11 +91,14 @@ func _test_persistent_sonnet_on_troll() -> void:
 		_check(false, "Sonnet fixture has one troll")
 		return
 	var troll_id: String = trolls[0].id
+	var sonnet_damage: int = int(defs.abilities.healing_sonnet.params.damage)
 	var low_hp := guest.duplicate(true)
 	_entity(low_hp, troll_id).hp = 1
 	var lethal := _round(low_hp, "Lethal standing Sonnet")
 	if not lethal.is_empty():
-		_check(_sonnet_damage(lethal.events, troll_id) and _entity(lethal.state, troll_id).get("hp") == 0,
+		var hits := _sonnet_damage(lethal.events, troll_id)
+		_check(hits.size() == 1 and hits[0].get("amount") == sonnet_damage
+			and hits[0].get("hp_lost") == 1 and _entity(lethal.state, troll_id).get("hp") == 0,
 			"Standing Sonnet deals the last HP of damage to the living troll")
 		_check(lethal.state.get("outcome") == "defeat", "Killing the troll with Sonnet loses the mission")
 	var push_then_song: Dictionary = rules.choose_manual(low_hp, "knight", "knight_push", troll_id)
@@ -114,21 +117,31 @@ func _test_persistent_sonnet_on_troll() -> void:
 				var pos: Vector2i = event.position
 				if [pos.x, pos.y] not in cells:
 					pushed_at = index
-			if _sonnet_damage([event], troll_id):
+			if not _sonnet_damage([event], troll_id).is_empty():
 				damaged_at = index
 		_check(pushed_at >= 0 and damaged_at > pushed_at,
 			"Knight pushes troll outside the square before standing Sonnet hits")
 		_check(_entity(crossing.state, troll_id).get("hp") == 0
 			and crossing.state.get("outcome") == "defeat",
 			"Lethal Sonnet after crossing defeats rather than wins")
-	var current := guest
+		var hits := _sonnet_damage(crossing.events, troll_id)
+		_check(hits.size() == 1 and hits[0].get("amount") == sonnet_damage and hits[0].get("hp_lost") == 1,
+			"Post-crossing Sonnet occurs once and removes the troll's last HP")
+	var current := guest.duplicate(true)
+	# Give the stock song enough room for two nonlethal performances at its authored tuning.
+	var safe_hp: int = 2 * sonnet_damage + 1
+	_entity(current, troll_id).hp = safe_hp
+	_entity(current, troll_id).max_hp = safe_hp
 	for turn in range(2):
 		var hp: int = _entity(current, troll_id).hp
 		var result := _round(current, "Persistent troll Sonnet %d" % (turn + 1))
 		if result.is_empty():
 			return
-		_check(_sonnet_damage(result.events, troll_id) and _entity(result.state, troll_id).get("hp") == hp - 1,
-			"Standing Sonnet damages the living troll by one on round %d" % (turn + 1))
+		var hits := _sonnet_damage(result.events, troll_id)
+		_check(hits.size() == 1 and hits[0].get("amount") == sonnet_damage
+			and hits[0].get("hp_lost") == sonnet_damage
+			and _entity(result.state, troll_id).get("hp") == hp - int(hits[0].get("hp_lost", 0)),
+			"Standing Sonnet damages the living troll exactly once on round %d" % (turn + 1))
 		_check(result.state.get("orders", {}).get("bard") == "order_healing_sonnet",
 			"Sonnet remains the standing order after round %d" % (turn + 1))
 		if result.state.get("outcome") != "ongoing":
@@ -137,13 +150,14 @@ func _test_persistent_sonnet_on_troll() -> void:
 		current = result.state
 
 
-func _sonnet_damage(events: Array, troll_id: String) -> bool:
+func _sonnet_damage(events: Array, troll_id: String) -> Array:
+	var hits := []
 	for event in events:
 		if event.get("type") == "damage" and event.get("source_id") == "bard" \
-				and event.get("target_id") == troll_id and event.get("amount") == 1 \
+				and event.get("target_id") == troll_id \
 				and event.get("ability_id") == "healing_sonnet":
-			return true
-	return false
+			hits.append(event)
+	return hits
 
 
 func _test_goblins() -> void:

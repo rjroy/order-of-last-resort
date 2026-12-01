@@ -116,6 +116,10 @@ func _run() -> void:
 		_music(MAIN, "Returning to guild")
 	else:
 		_check(false, "The commission reaches the actual finale")
+	if is_instance_valid(scene):
+		_check(await AudioTestTeardown.free_and_drain(self, scene),
+			"Audio teardown timed out after 500 ms during standalone reset; playback remains live")
+		await process_frame
 	await _launch(PackedStringArray(["--mission=wrong_side_of_the_door"]))
 	_check(scene.current_screen() == "battle", "Standalone launch starts battle")
 	_music(ROAD, "Standalone mission is road, not a commission finale")
@@ -174,7 +178,8 @@ func _sfx_independence(road: AudioStreamPlayer) -> void:
 
 func _cleanup() -> void:
 	if is_instance_valid(scene):
-		scene.queue_free()
+		_check(await AudioTestTeardown.free_and_drain(self, scene),
+			"Audio teardown timed out after 500 ms during cleanup; playback remains live")
 		await process_frame
 	for path in [profile_path, profile_path + ".backup"]:
 		if FileAccess.file_exists(path):

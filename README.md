@@ -61,6 +61,16 @@ see and hear when they commit an action.
 
 ## Verify and produce assets
 
+Run the native game and asset-tool automated regressions on Linux from the
+repository root with `python3 tools/run_tests.py`. Use `--list` to inventory
+them, `--godot PATH` to select Godot, or `--output-dir PATH` to select
+persistent logs. Failures and unavailable prerequisites are reported separately
+and both produce a nonzero exit. Graphical tests need X11 or `xvfb-run`; the
+native F1 check also needs XTEST. Asset checks may need Blender, ImageMagick
+(`magick`) and Python NumPy. By default logs are retained under `.lore/local/`.
+The separate [Web build and browser smoke](games/company-of-unlikely-heroes/README.md#build-the-browser-game)
+requires matching Godot export templates and is not part of this command.
+
 ```sh
 godot --headless --path games/company-of-unlikely-heroes --script res://tests/journeys/commission_scene_test.gd
 python3 games/company-of-unlikely-heroes/tools/cast/test_packing.py

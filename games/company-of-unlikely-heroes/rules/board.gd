@@ -246,6 +246,31 @@ static func nearest(origin: Dictionary, candidates: Array, include_self := false
 	return best
 
 
+static func sorted(origin: Dictionary, candidates: Array, include_self := false) -> Array:
+	if candidates.size() <= 1:
+		return candidates
+	var distances: Array = []
+	var result: Array = []
+	for candidate in candidates:
+		if not include_self and candidate.id == origin.id:
+			continue
+		var reach := distance(origin.position, candidate.position)
+		if candidate.has("footprint_offsets"):
+			for cell in occupied_cells(candidate):
+				reach = mini(reach, distance(origin.position, cell))
+		var added : bool = false
+		for i in range(distances.size()):
+			if reach < distances[i]:
+				distances.insert(i, reach)
+				result.insert(i, candidate)
+				added = true
+				break
+		if not added:
+			distances.append(reach)
+			result.append(candidate)
+	return result
+
+
 static func cell_id(position: Vector2i) -> String:
 	return "%d,%d" % [position.x, position.y]
 

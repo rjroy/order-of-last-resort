@@ -52,7 +52,7 @@ class CasesHtmlTest(unittest.TestCase):
         self.assertIn("<td>legacy_mission</td>", page)
 
     def test_cli_preserves_existing_output(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as temp:
+        with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             source, dest = root / "cases.tsv", root / "cases.html"
             source.write_text(self.tsv({"mission": "test"}).getvalue(), encoding="utf-8")

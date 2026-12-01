@@ -49,20 +49,26 @@
       "label": "Shared Sample",
       "help": "Give a hostile character within 3 tiles the forecast Acid reaction, then share it with every adjacent living character. No guaranteed damage.",
       "handler": "acid",
-      "params": {"damage": 1, "shared_reaction": true},
-      "targeting": {"kind": "entity", "range": 3}
+      "params": { "damage": 1,  "shared_reaction": true },
+      "targeting": {
+        "kind": "entity",
+        "range": 3,
+        "teams": [ "enemies" ],
+        "objects": true,
+        "capabilities": [ "damageable" ]
+      }
     },
     "alchemist_potion": {
       "fitted_form": "bitter_medicine",
       "label": "Healing Potion",
       "help": "Heal yourself or a friendly character within reach. The forecast shows the exact reaction (70% beneficial, 20% harmful, 10% cosmetic).",
       "handler": "healing_potion",
-      "params": {
-        "amount": 2
-      },
+      "params": { "amount": 2 },
       "targeting": {
         "kind": "entity",
-        "range": 2
+        "range": 2,
+        "teams": [ "heroes", "civilian" ],
+        "capabilities": [ "healable" ]
       }
     },
     "alchemist_acid": {
@@ -70,12 +76,13 @@
       "label": "Acid",
       "help": "Damage a hostile character within reach. The forecast shows the exact reaction (70% harmful, 20% beneficial, 10% cosmetic).",
       "handler": "acid",
-      "params": {
-        "damage": 1
-      },
+      "params": { "damage": 2 },
       "targeting": {
         "kind": "entity",
-        "range": 3
+        "range": 3,
+        "teams": [ "enemies" ],
+        "objects": true,
+        "capabilities": [ "damageable" ]
       }
     }
   },

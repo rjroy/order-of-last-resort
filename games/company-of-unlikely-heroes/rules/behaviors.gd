@@ -501,34 +501,53 @@ static func last_damager(state: Dictionary, actor: Dictionary) -> Dictionary:
 	var damager := Board.entity(state, actor.get("last_damager_id", ""))
 	return damager if Board.alive(damager) and damager.id != actor.id else {}
 
-
-static func _threat(state: Dictionary, actor: Dictionary, params: Dictionary) -> Dictionary:
-	var heckler := Actions.heckler_target(state, actor, Actions.owned_ability(state, actor, params.ability))
-	if not heckler.is_empty():
-		return _action(params.ability, heckler.id)
-	var target := Statuses.retarget(state, actor, params.taunt_status)
-	var mark := RoadWrinkles.flanker_target(state, actor)
-	if mark.is_empty():
-		var damager := last_damager(state, actor)
-		if not damager.is_empty():
-			target = damager
-	elif target.is_empty():
-		target = mark
-	var candidates := Board.occupants(state, {"teams": params.fallback_teams})
-	if state.objective.handler != "escort":
-		return _engage(state, actor, params, target, candidates)
-	if not Board.alive(target):
-		target = Board.entity(state, state.objective.subject)
-	if not Board.alive(target) or target.id == actor.id:
-		target = Board.nearest(actor, candidates)
+static func _valid_target(state: Dictionary, actor: Dictionary, target: Dictionary) -> bool:
 	if target.is_empty():
-		return {}
+		return false
+	if target.id == actor.id:
+		return true
+	if not Board.alive(target):
+		return false
+	return true
+
+static func _threat_action(state: Dictionary, actor: Dictionary, params: Dictionary, target: Dictionary) -> Dictionary:
 	if _legal_target(state, actor, params.ability, target.id):
 		return _action(params.ability, target.id)
 	if Board.distance(actor.position, target.position) <= int(params.pursue_range):
 		return _move(state, actor, params.move_ability, target.position, 1)
 	return {"wait": "watches"}
 
+static func _threat(state: Dictionary, actor: Dictionary, params: Dictionary) -> Dictionary:
+	# these are taunt targets that must be targeted if they are valid
+	var must_attack := [
+		Actions.heckler_target(state, actor, Actions.owned_ability(state, actor, params.ability)),
+		Statuses.retarget(state, actor, params.taunt_status),
+		last_damager(state, actor),
+		RoadWrinkles.flanker_target(state, actor)
+	]
+	for target in must_attack:
+		if _valid_target(state, actor, target):
+			return _threat_action(state, actor, params, target)
+
+	# these are sets of preferred targets
+	var preference_sets : Array = []
+	if state.objective.handler != "escort":
+		preference_sets.append([Board.entity(state, state.objective.subject)])
+	for fallback_team in params.fallback_teams:
+		preference_sets.append(Board.occupants(state, {"teams": [fallback_team]}))
+
+	# for each set
+	#   find the closest reachable target
+	#   if there is no reachable target then move on to the next set
+	for preference_set in preference_sets:
+		var targets := Board.sorted(actor, preference_set)
+		for target in targets:
+			if _valid_target(state, actor, target):
+				var result := _threat_action(state, actor, params, target)
+				if not result.has("wait"):
+					return result
+
+	return {"wait": "watches"}
 
 static func _engage(state: Dictionary, actor: Dictionary, params: Dictionary, taunter: Dictionary,
 		candidates: Array) -> Dictionary:

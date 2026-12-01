@@ -1,38 +1,60 @@
 # Harpooner stock rescue regression
 
-From the repository root, with a graphical Godot 4 display and a **new, empty**
-output directory:
+## Run the stock rescue
+
+From the repository root, on Linux with graphical Godot 4 and X11 or XWayland:
+
+```sh
+mkdir -p "$PWD/.lore/local"
+run=$(mktemp -d "$PWD/.lore/local/harpooner-rescue.XXXXXX")
+mkdir "$run/data" "$run/config" "$run/cache"
+XDG_DATA_HOME="$run/data" XDG_CONFIG_HOME="$run/config" XDG_CACHE_HOME="$run/cache" \
+  godot --display-driver x11 --path games/company-of-unlikely-heroes \
+  --script res://tests/journeys/harpooner_rescue_scene_test.gd -- --output="$run/captures"
+```
+
+On another graphical backend, omit `--display-driver x11`. The capture
+directory must be new or empty and under the ignored `.lore/local/`. The test
+uses an isolated profile path and checks that standalone play does not write it.
+
+The driver opens one stock `company_rescue` battle with the Knight on Guard,
+the Healer on Support, and the Wizard on Blast Nearest. Each row below gives
+the direct commands to commit in order; leave the standing orders unchanged.
+
+| Rounds | Direct commands | What to see |
+| --- | --- | --- |
+| 1–3 | Healer moves to A4, B4, C4. | Standing Blast defeats the A1 Harpooner in two rounds. The crossing clears and the Harpooner who starts on the far bank pursues in round 3. |
+| 4–5 | Knight moves to B3; Wizard moves to A3. | The far-bank Harpooner pursues again in round 4. In round 5 his ranged cast from E3 at the Ferryman on C3 is reflected by Guard, damaging but not defeating him. |
+| 6–8 | Knight pushes the Ferryman, Knight moves to C3, Wizard directly Blasts the far-bank Harpooner. | The Harpooner uses close thrust against the Ferryman at D3. Direct Blast and reflected damage defeat the Harpooner in round 8. |
+| 9–13 | Knight pushes the Ferryman, moves to D3, pushes again, moves to E3, and pushes once more. | The Ferryman reaches G3 in round 13 for a committed victory. |
+
+The `ready`, action, flight and rest images show the normal board, not a
+separate sprite viewer. The test checks that forecasting leaves the board
+unchanged and plays no clips, then compares the committed state and events
+with the forecast. It checks the Harpooner's action-time geometry, clip
+binding, detached projectile and playback completion. The ready comparison
+changes only the Harpooner's cast binding, leaving the Ferryman and the board
+state intact. These are deterministic checks, not approval of the runtime
+appearance or evidence of player enjoyment.
+
+## Related cast checks
 
 ```sh
 godot --headless --path games/company-of-unlikely-heroes --script res://tests/presentation/harpooner_binding_test.gd
 godot --headless --path games/company-of-unlikely-heroes --script res://tests/presentation/harpooner_body_double_test.gd
 godot --path games/company-of-unlikely-heroes --script res://tests/presentation/harpooner_corpse_playback_test.gd
 godot --path games/company-of-unlikely-heroes --script res://tests/presentation/harpooner_projectile_tip_test.gd
-godot --path games/company-of-unlikely-heroes --script res://tests/journeys/harpooner_rescue_scene_test.gd -- --output="$PWD/.lore/local/harpooner-rescue-capture"
 ```
 
-The capture driver launches the normal main battle scene with the unmodified
-`company_rescue` catalog and the stock Knight, Healer and Wizard. It restarts
-the same opening for each sequence, stages legal commands through the battle
-interface, commits each forecast, and advances the actual board playback.
-Screenshots and any profile path stay in the specified disposable directory.
-The Ferryman and Harpooner both use their authored cast identities. The visual
-fallback comparison changes only the Harpooner; it leaves the Ferryman and
-board state intact.
-
-* Close: Knight move `2,1`; Wizard move `1,1`; Wizard Pull Harpooner;
-  Knight Push Harpooner. The third round attacks the Ferryman at distance one.
-* Pursue: Knight move `2,1`; Knight Push crate. The second round moves the Harpooner.
-* Ranged and defeat: Wizard move `0,0`; Wizard move `1,0`; Wizard Pull
-  Harpooner; Knight Push Harpooner three times. The third round attacks the
-  Ferryman at distance two, reflected by the Knight's guard; the next two
-  pushes hit, and the last defeats the Harpooner.
-
-The `ready`, action, flight and rest images show the normal board, not a
-separate sprite viewer. A successful test checks action-time geometry, clip
-binding, the detached projectile, playback completion and the visual
-difference from the old fallback. These are deterministic presentation checks,
-not approval of the runtime appearance or evidence of player enjoyment.
 The projectile tip registration belongs to the approved F11 detached prop and
 is preserved by the cast packing recipe. The projectile regression checks that
 its root starts at the hand and its tip, not the root, reaches the target.
+
+## Route history
+
+The driver originally reset the encounter for separate close, pursue, and
+ranged/defeat captures. Commit `cdb713b` replaced those short controls with one
+stock journey through victory. That journey's round-3 Pull targeted the A1
+Harpooner (`near_north`). Since `635409e`, Blast Nearest favors enemies tied
+with allies, so standing Blast defeats him before that Pull. Those earlier
+sequences are historical, not recipes for the current stock launch.

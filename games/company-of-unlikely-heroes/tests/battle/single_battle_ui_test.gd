@@ -4,6 +4,7 @@ extends SceneTree
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
 const RulesCatalog = preload("res://tests/fixtures/rules_catalog.gd")
+const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 const FIXTURE_MISSION := "single_ui_fixture"
 const GATE_BOARD := "frontier_gate_board"
 const LONG_KNIGHT := "Dame Alexandria of Dawn, Knight of the Golden Orchard and South March"
@@ -272,6 +273,12 @@ func _check(condition: bool, message: String) -> void:
 
 
 func _finish() -> void:
+	call_deferred("_finish_after_teardown")
+
+
+func _finish_after_teardown() -> void:
+	if not await AudioTestTeardown.free_and_drain(self, scene):
+		failures.append("Audio teardown timed out after 500 ms; playback remains live.")
 	for failure in failures:
 		printerr("FAIL: ", failure)
 	if failures.is_empty():

@@ -16,8 +16,43 @@ Use `--suite destination` to screen the named destinations, for example:
 python3 games/company-of-unlikely-heroes/tools/road_balance/baseline.py --suite destination --round-limit 1 --out .lore/local/reports/road-balance/destination-smoke
 ```
 
+### Compare party balance
+
+After importing the project with Godot 4.7.2, run this from the repository
+root. The parent directory is created if needed; each output directory must be
+new, so choose another name if it already exists.
+
+```sh
+mkdir -p .lore/local/reports/party-balance
+python3 games/company-of-unlikely-heroes/tools/road_balance/baseline.py --suite party --out ".lore/local/reports/party-balance/run-$(date +%Y%m%d-%H%M%S)"
+```
+
+Open the resulting `cases.html` to sort and search the scorecard. The suite
+tests only the base Duelists (`duelists`) and Harpoon Squad (`harpoon_squad`)
+missions. It takes the current stock commission recruitment roster, including
+heroes unlocked through guild petitions, and tests every ordered selection of
+three distinct heroes. Deployment order changes starting positions and action
+order. With N heroes the suite runs `2 * N * (N - 1) * (N - 2)` cases, so
+adding classes increases runtime and report size. Every hero starts at full
+health with a fresh stock guild kit and its default order. Each case uses
+`forecast_first` with a 25-round cap.
+
+For a quicker wiring check, use a separate new output directory and one round:
+
+```sh
+mkdir -p .lore/local/reports/party-balance
+python3 games/company-of-unlikely-heroes/tools/road_balance/baseline.py --suite party --round-limit 1 --out ".lore/local/reports/party-balance/smoke-$(date +%Y%m%d-%H%M%S)"
+```
+
+The runner is a simple deterministic heuristic, not a human player. Results
+depend on its chosen commands and the fixed opening orders; a round-limit
+result is indeterminate, not a defeat or evidence that a party cannot win.
+The one-round run checks setup and output, not balance or enjoyment.
+
+### Shared output and options
+
 The optional positive `--round-limit` overrides the cap. The destination suite
-defaults to 20 rounds; the pilot and catalog road suites still default to 12.
+defaults to 20 rounds, the party suite to 25, and the pilot and catalog road suites to 12.
 A one-round run is a smoke check, not a balance assessment.
 The command launches one headless Godot process with isolated XDG directories.
 It writes `cases.html`, one-row-per-case `cases.tsv`, `raw.json`, `run.log`,
@@ -79,7 +114,7 @@ roots. It deduplicates and sorts mission IDs, includes linked commission
 variants and Crossfire, and excludes unrelated missions and destinations. It
 does not change catalog tuning.
 The destination suite selects mission reports with `destination_descriptors`,
-sorted by ID. All suites use Knight, Healer and Wizard, or Knight, Alchemist and Bard; each starts
+sorted by ID. The pilot, catalog and destination suites use Knight, Healer and Wizard, or Knight, Alchemist and Bard; each starts
 fresh or with two HP removed from each hero (minimum one). These use legacy
 standalone character defaults in the road suites, not guild recruitment loadouts: Knight starts on
 Guard, Healer on Support, Alchemist on Follow closest ally, and Wizard and Bard

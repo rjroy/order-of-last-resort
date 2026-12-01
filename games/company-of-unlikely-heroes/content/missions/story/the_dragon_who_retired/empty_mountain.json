@@ -31,7 +31,7 @@
   },
   "characters": {
     "mountain_vent_creature": {
-      "class": "enemy", "label": "Mountain Vent Creature", "art_key": "goblin", "art_variant": "default", "max_hp": 2,
+      "class": "enemy", "label": "Mountain Vent Creature", "art_key": "goblin", "art_variant": "default", "max_hp": 4,
       "abilities": ["move", "goblin_jab"], "behavior": "goblin_mob_pursuit",
       "surround_as": "goblin",
       "cast_key": "mountain_vent_creature", "cast_art_key": "goblin", "cast_team": "enemies",

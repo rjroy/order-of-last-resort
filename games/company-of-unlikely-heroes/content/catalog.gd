@@ -698,9 +698,11 @@ class Validator:
 				_integer(params.get("damage"), param_path + "damage")
 				if handler != "blast" or params.has("status"):
 					_ref(params.get("status"), "statuses", param_path + "status")
+			"acid":
+				_integer(params.get("damage"), param_path + "damage")
 			"heal", "padding":
 				_integer(params.get("amount"), param_path + "amount")
-			"healing_potion", "plain_tonic", "acid":
+			"healing_potion", "plain_tonic":
 				var field := "damage" if handler == "acid" else "amount"
 				_integer(params.get(field), param_path + field, 1)
 				_integer(targeting.get("range"), path + ".targeting.range", 1)

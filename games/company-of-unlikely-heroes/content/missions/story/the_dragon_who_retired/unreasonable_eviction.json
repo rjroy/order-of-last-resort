@@ -4,8 +4,8 @@
       "title": "An Unreasonable Eviction", "encounter": "dragon_eviction",
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
-        "handler": "protect_shelter", "subject": "cave_door", "turns": 10,
-        "text": "The dragon has agreed to move, but slayers mean to wreck his home. Keep the cave door standing through round 10. Slayers move up to two tiles toward the door; a goblin attacks the company. Slayers attempt to enter at G1 and G5 in rounds 3, 6, and 9. Blocked entries are skipped. The door breaking or the company falling loses, even on the final round.",
+        "handler": "protect_shelter", "subject": "cave_door", "turns": 12,
+        "text": "The dragon has agreed to move, but slayers mean to wreck his home. Keep the cave door standing through round 12. Slayers move up to two tiles toward the door; a goblin attacks the company. Slayers attempt to enter at G1 and G5 in rounds 3, 6, and 9. Blocked entries are skipped. The door breaking or the company falling loses, even on the final round.",
         "victory_text": "The door stands. The dragon can leave his home without the slayers destroying it.",
         "defeat_text": "The company could not protect the dragon's home.",
         "victory_event": "The siege ends with the cave door intact."
@@ -34,12 +34,12 @@
   },
   "characters": {
     "dragon_cave_door": {
-      "class": "civilian", "label": "Cave Door", "art_key": "obstacle", "max_hp": 10,
+      "class": "civilian", "label": "Cave Door", "art_key": "obstacle", "max_hp": 8,
       "behavior": "hold",
       "capabilities": ["blocks_movement", "damageable", "protectable"]
     },
     "dragon_slayer": {
-      "class": "enemy", "label": "Slayer", "art_key": "enemy", "max_hp": 5,
+      "class": "enemy", "label": "Slayer", "art_key": "enemy", "max_hp": 6,
       "abilities": ["slayer_move", "dragon_subject_strike"], "behavior": "slayer_subject_hunt",
       "cast_key": "dragon_slayer", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {
@@ -71,21 +71,21 @@
     "dragon_subject_strike": {
       "label": "Strike", "help": "Deals 1 damage to the nearby civilian.",
       "handler": "attack", "params": {"damage": 1},
-      "targeting": {"kind": "entity", "range": 1, "teams": ["civilian"]}
+      "targeting": {"kind": "entity", "range": 1, "teams": ["civilian", "heroes"]}
     }
   },
   "behaviors": {
     "slayer_subject_hunt": {
       "handler": "threat",
       "params": {
-        "fallback_teams": ["civilian"], "pursue_range": 7, "taunt_status": "taunt",
+        "fallback_teams": ["civilian", "heroes"], "pursue_range": 7, "taunt_status": "taunt",
         "move_ability": "slayer_move", "ability": "dragon_subject_strike"
       }
     },
     "dragon_subject_hunt": {
       "handler": "threat",
       "params": {
-        "fallback_teams": ["civilian"], "pursue_range": 7, "taunt_status": "taunt",
+        "fallback_teams": ["civilian", "heroes"], "pursue_range": 7, "taunt_status": "taunt",
         "move_ability": "move", "ability": "dragon_subject_strike"
       }
     }

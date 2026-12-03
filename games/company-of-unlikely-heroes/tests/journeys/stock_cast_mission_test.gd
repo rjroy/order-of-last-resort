@@ -8,13 +8,6 @@ const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const BridgeBoard = preload("res://presentation/battle/bridge_art.gd")
 const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 
-const ROAD_CAST_ROLES := [
-	"road_swing_giant", "road_crate_archer", "road_longbow_archer", "road_friar",
-	"road_fresh_twin", "road_wounded_twin", "road_windup_bruiser",
-	"road_hired_mercenary", "road_bell_soldier", "road_armor_lender",
-	"road_long_spearman",
-]
-
 var output := ""
 var mission := ""
 var actor := ""
@@ -271,6 +264,11 @@ func _inventory_check(defs: Dictionary, opening: Dictionary, board: Node) -> voi
 		if placement.has("character"):
 			var role := str(placement.character)
 			_check(found.get("character_id") == role, "Inventory %s retains character ID %s" % [id, role])
+			if mission == "unreasonable_eviction" and role == "dragon_cave_door" and not is_reserve:
+				_check_door_prop(board, id, expected_position, objective)
+				print("INVENTORY mission=%s id=%s role=%s reserve=%s position=%s" % [
+					mission, id, role, is_reserve, expected_position])
+				continue
 			_check(not figure_map.has(id) if is_reserve else figure_map.has(id),
 				"Inventory %s has correct opening board visibility" % id)
 			if not is_reserve and figure_map.has(id):
@@ -279,7 +277,8 @@ func _inventory_check(defs: Dictionary, opening: Dictionary, board: Node) -> voi
 					roles[role] = []
 				roles[role].append(id)
 			if all_integrated:
-				var key := _cast_key_for_role(role)
+				var raw_key: Variant = defs.get("characters", {}).get(role, {}).get("cast_key")
+				var key: String = raw_key if raw_key is String else ""
 				_check(not key.is_empty() and not found.is_empty() \
 					and CastCues.cast_key_for(opening, found) == key,
 					"Inventory %s / %s has integrated stock cast key %s" % [id, role, key])
@@ -296,16 +295,28 @@ func _inventory_check(defs: Dictionary, opening: Dictionary, board: Node) -> voi
 			known_ids.clear()
 			for id in roles[role]:
 				known_ids[id] = true
-			await _ready(board, {"cast_key": _cast_key_for_role(role)}, "inventory-" + role)
+			var raw_key: Variant = defs.get("characters", {}).get(role, {}).get("cast_key")
+			var key: String = raw_key if raw_key is String else ""
+			await _ready(board, {"cast_key": key}, "inventory-" + role)
 
 
-func _cast_key_for_role(role: String) -> String:
-	if role in ROAD_CAST_ROLES:
-		return role
-	for mission_cases in cases.values():
-		if mission_cases.has(role):
-			return str(mission_cases[role].get("cast_key", ""))
-	return role if role in ["harpooner", "ferryman"] else ""
+func _check_door_prop(board: Node, id: String, cell: Vector2i, objective: Dictionary) -> void:
+	var figures: Array = board.get("_units")
+	_check(not figures.any(func(unit): return unit.get("id") == id),
+		"Inventory door %s has no duplicate actor figure" % id)
+	_check(not board.get("_units_by_id").has(id), "Inventory door %s is absent from figure map" % id)
+	_check(board.has_method("story_tactical_snapshot"), "Inventory door exposes installed tactical props")
+	if not board.has_method("story_tactical_snapshot"):
+		return
+	var view: Dictionary = board.call("story_tactical_snapshot")
+	var props: Array = view.get("props", [])
+	var doors := props.filter(func(prop): return prop.get("kind") == "door" \
+		and prop.get("id") == id and prop.get("cell") == cell and prop.get("cells") == [cell] \
+		and prop.get("state") == "intact" and prop.get("texture") is Texture2D \
+		and prop.get("texture_path") == "res://assets/dragon-tactical/cave_door_intact.png")
+	_check(doors.size() == 1, "Inventory door %s installs intact cave-door art at its stock cell" % id)
+	_check(objective.get("subject") == id and board.call("_target_cell", id, null) == cell,
+		"Inventory door %s remains the objective target at its stock cell" % id)
 
 
 func _enumerate(state: Dictionary) -> void:
@@ -325,6 +336,9 @@ func _ready(board: Node, case: Dictionary, label: String) -> void:
 	var cells: Dictionary = board.get("_cells").duplicate(true)
 	var units: Array = board.get("_units").duplicate(true)
 	var overlay: Dictionary = board.get("_overlay").duplicate(true)
+	var story_art: Dictionary = board.get("_story_art").duplicate(true)
+	var side_road_art: Dictionary = board.get("_side_road_art").duplicate(true)
+	var stock_mission_props: Dictionary = board.get("_stock_mission_props").duplicate(true)
 	var fallback: Array = units.duplicate(true)
 	var visible := 0
 	for unit: Dictionary in fallback:
@@ -334,7 +348,7 @@ func _ready(board: Node, case: Dictionary, label: String) -> void:
 			_check(unit.get("cast_key") == case.get("cast_key"), "Figure %s has authored cast binding" % unit.id)
 			unit.erase("cast_key")
 	_check(visible > 0, "Requested character is present on the rendered board")
-	board.call("set_render_state", cells, fallback, overlay)
+	board.call("set_render_state", cells, fallback, overlay, story_art, side_road_art, stock_mission_props)
 	board.set_process(false)
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -346,7 +360,7 @@ func _ready(board: Node, case: Dictionary, label: String) -> void:
 			if maxf(absf(delta.r), maxf(absf(delta.g), absf(delta.b))) > 4.0 / 255.0:
 				changed += 1
 	_check(changed > 100, "Requested character's visible ready art differs from placeholder")
-	board.call("set_render_state", cells, units, overlay)
+	board.call("set_render_state", cells, units, overlay, story_art, side_road_art, stock_mission_props)
 	board.set_process(false)
 
 

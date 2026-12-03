@@ -7,6 +7,7 @@ const SummonCases = preload("res://tests/fixtures/smith_playback_performance_sum
 const TacticalCases = preload("res://tests/fixtures/smith_playback_tactical_cases.gd")
 const Driver = preload("res://tests/support/storybook_driver.gd")
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
+const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
 const Reactions = preload("res://rules/alchemy_reactions.gd")
 
@@ -457,6 +458,19 @@ func _test_dosed_zombie_lifetime(example: Dictionary) -> void:
 	if example.is_empty():
 		return
 	var opening: Dictionary = example.state
+	# This synthetic playback case needs the life that gets dosed to be the
+	# one that Plays Dead. It does not test stock Potion eligibility.
+	var defs: Dictionary = opening.catalog.defs.duplicate(true)
+	var capabilities: Array = Catalog.profile(defs, "zombie").capabilities.duplicate()
+	if "healable" not in capabilities:
+		capabilities.append("healable")
+	defs.characters.zombie.capabilities = capabilities
+	var potion: Dictionary = defs.abilities.alchemist_potion
+	potion.params.amount = 1
+	potion.targeting.range = 1
+	potion.targeting.erase("teams") # Potion still requires a friendly recipient.
+	opening.catalog = Catalog.FrozenCatalog.new(defs)
+
 	var zombie: Dictionary = opening.units.filter(func(unit): return unit.character_id == "zombie")[0]
 	var id: String = zombie.id
 	zombie.hp = 1
@@ -486,15 +500,16 @@ func _test_dosed_zombie_lifetime(example: Dictionary) -> void:
 	var summon := _event(raised, "summon")
 	if summon.is_empty():
 		return
-	_check(id == dead.summon_id and id == summon.summon_id and summon.hp > 2,
-		"Distinct max HP separates the two lives that reuse this zombie ID")
+	_check(dead.target_id == "corpse" and id == dead.summon_id and id == summon.summon_id
+		and summon.hp > 2, "The original corpse and distinct HP identify the two lives of this zombie ID")
 	_check(_row(id).get("hp") == 1 and _row(dead.target_id).is_empty(),
 		"Before dose, the old zombie is injured and has no visible corpse duplicate")
 	_reach("alchemist_potion", "impact")
 	_check(_row(id).get("hp") == 2 and _row(dead.target_id).is_empty(),
 		"Ordinary dose updates only the existing zombie and cannot reveal the later corpse")
 	_reach("play_dead", "handoff")
-	_check(_row(id).is_empty() and _row(dead.target_id).get("cell") == dead.position,
+	var corpse := _row(dead.target_id)
+	_check(_row(id).is_empty() and corpse.get("hp") == 0 and corpse.get("cell") == dead.position,
 		"Play Dead removes the dosed life and its HP so only the original corpse is drawn")
 	_reach("raise_dead", "impact")
 	_check(_row(id).get("hp") == summon.hp and _row(id).get("cell") == dead.position \

@@ -10,6 +10,8 @@ var failures: Array[String] = []
 
 func _initialize() -> void:
 	defs = preload("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(catalog.read_default())
+	defs.abilities.healing_sonnet.params.damage = 1
+	defs.abilities.knight_shield_throw.params.damage = 3
 	defs.abilities.healer_bonk.params.damage = 2
 	defs.abilities.healer_heal.params.amount = 4
 	defs.abilities.wizard_blast.params.damage = 4

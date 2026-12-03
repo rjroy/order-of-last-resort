@@ -9,7 +9,16 @@ var failures: Array[String] = []
 
 
 func _initialize() -> void:
+	_test_stock_potion_targets()
 	defs = preload("res://tests/fixtures/rules_catalog.gd").add_fixed_escort(catalog.read_default())
+	# The mechanics below exercise controlled values and broad recipient eligibility,
+	# independently of the separate stock targeting contract.
+	defs.abilities.alchemist_potion.params.amount = 1
+	defs.abilities.alchemist_potion.targeting.range = 1
+	defs.abilities.alchemist_potion.targeting.erase("teams")
+	defs.abilities.alchemist_potion.targeting.erase("capabilities")
+	defs.abilities.alchemist_acid.params.damage = 1
+	defs.abilities.alchemist_acid.targeting.range = 3
 	defs.characters.harpooner.behavior = "hold"
 	defs.characters.ferryman.behavior = "hold"
 	var state := _state()
@@ -92,6 +101,35 @@ func _option(state: Dictionary, kind: String, label: String) -> String:
 
 func _ids(options: Array) -> Array:
 	return options.map(func(option: Dictionary) -> Variant: return option.get("id"))
+
+
+func _test_stock_potion_targets() -> void:
+	# Use the unmodified production catalog. Keep every candidate adjacent so
+	# the stock range is not itself a balance assertion.
+	var stock: Dictionary = catalog.read_default()
+	var state: Dictionary = rules.open_mission(stock, "company_rescue", ["alchemist", "knight", "wizard"])
+	if state.is_empty():
+		_check(false, "Stock Potion targeting mission opens")
+		return
+	state.width = 12
+	state.height = 12
+	state.default_tile = "stone"
+	state.terrain = []
+	state.obstacles = []
+	state.units = [_unit("alchemist", "alchemist", Vector2i(5, 5)),
+		_unit("ally", "knight", Vector2i(4, 5)),
+		_unit("civilian", "ferryman", Vector2i(5, 4)),
+		_unit("summon", "skeleton", Vector2i(6, 5)),
+		_unit("sheep", "frontier_sheep", Vector2i(5, 6))]
+	_entity(state, "summon")["summoner_id"] = "alchemist"
+	var potion := "alchemist_potion"
+	var targets := _ids(rules.targets(state, "alchemist", potion))
+	for id in ["alchemist", "ally", "civilian"]:
+		_check(id in targets and rules.preview(state, "alchemist", potion, id).get("valid", false),
+			"Stock Potion permits healable " + id)
+	for id in ["summon", "sheep"]:
+		_check(id not in targets and not rules.preview(state, "alchemist", potion, id).get("valid", false),
+			"Stock Potion rejects nonhealable " + id)
 
 
 func _test_targets(state: Dictionary, potion: String, acid: String) -> void:
@@ -433,6 +471,7 @@ func _test_nearest_self(potion: String) -> void:
 
 func _test_authored_status_collision(potion: String) -> void:
 	var fixture := defs.duplicate(true)
+	fixture.abilities.alchemist_potion.params.amount = 2
 	fixture.statuses["emergency_crust"] = fixture.statuses.knockdown.duplicate(true)
 	fixture.abilities.wizard_blast.params.status = "emergency_crust"
 	fixture.abilities.enemy_attack.params.damage = 2
@@ -471,11 +510,13 @@ func _test_authored_status_collision(potion: String) -> void:
 	var result: Dictionary = rules.apply_plan(dose.state, dose.plan)
 	_check(result == dose.plan.get("result") and rules.has_status_handler(result, "enemy", "skip_action"),
 		"Reaction commits without replacing the unrelated authored status")
+	_check(_entity(dose.state, "ally").hp == 10 and _entity(result, "ally").hp == 12,
+		"Controlled Potion heals the recipient from 10 to 12 before the protected hit")
 	var hit: Dictionary = rules.preview(result, "attacker", "enemy_attack", "ally")
 	_check(hit.get("valid", false), "Attacker can test the same-ID reaction")
 	if hit.get("valid", false):
 		var struck: Dictionary = rules.apply_plan(result, hit)
-		_check(struck == hit.get("result") and _entity(struck, "ally").hp == 10
+		_check(struck == hit.get("result") and _entity(struck, "ally").hp == 11
 			and rules.has_status_handler(struck, "enemy", "skip_action"),
 			"Emergency Crust reduces one hit without changing the authored skip status")
 

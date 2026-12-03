@@ -531,7 +531,7 @@ static func _threat(state: Dictionary, actor: Dictionary, params: Dictionary) ->
 
 	# these are sets of preferred targets
 	var preference_sets : Array = []
-	if state.objective.handler != "escort":
+	if state.objective.handler != "escort" and state.objective.has("subject"):
 		preference_sets.append([Board.entity(state, state.objective.subject)])
 	for fallback_team in params.fallback_teams:
 		preference_sets.append(Board.occupants(state, {"teams": [fallback_team]}))

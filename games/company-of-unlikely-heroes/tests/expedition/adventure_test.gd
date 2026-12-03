@@ -361,17 +361,24 @@ func _test_authored_victories() -> void:
 			"rescue": [
 				["wizard", "wizard_blast", "near_north"],
 				["wizard", "wizard_blast", "crate"],
-				["wizard", "wizard_blast", "near_north"],
+				["wizard", "wizard_blast", "near_south"],
 				["wizard", "wizard_blast", "near_south"],
 				["wizard", "move", "0,0"], # Block the first north respawn.
+				{"orders": hold_wizard, "command": ["wizard", "wizard_blast", "crate"]},
+				["knight", "move", "2,1"],
+				["wizard", "move", "0,1"],
+				["wizard", "move", "1,1"],
+				["wizard", "wizard_blast", "harpooner"],
 				["wizard", "wizard_blast", "near_south_wave_6"],
-				{"orders": hold_wizard, "command": ["healer", "move", "2,3"]},
-				{"orders": advance_knight, "command": ["wizard", "wizard_blast", "near_south_wave_6"]},
-				# The Knight opens the lane by nudging the Ferryman ahead.
+				["wizard", "wizard_blast", "near_north_wave_12"],
+				["wizard", "wizard_blast", "near_south_wave_12"],
+				["wizard", "wizard_blast", "near_south_wave_12"],
+				["wizard", "wizard_pull", "knight"],
+				{"orders": advance_knight, "command": ["knight", "move", "1,2"]},
 				["knight", "knight_push", "civilian"],
-				["knight", "move", "2,2"],
+				{"orders": {"wizard": "order_blast"}, "command": ["knight", "move", "2,2"]},
 				["knight", "knight_push", "civilian"],
-				{"orders": {"wizard": "order_blast"}, "command": ["knight", "move", "3,2"]},
+				["knight", "move", "3,2"],
 				["knight", "knight_push", "civilian"],
 				["knight", "move", "4,2"],
 				["knight", "knight_push", "civilian"],
@@ -392,10 +399,17 @@ func _test_authored_victories() -> void:
 				{}, # Wizard recovers from Pull.
 				["wizard", "wizard_blast", "harpooner"],
 				["wizard", "wizard_blast", "near_south"],
-				{"orders": advance_knight, "command": ["wizard", "wizard_blast", "near_south"]},
-				["knight", "knight_push", "civilian"],
+				["wizard", "wizard_blast", "near_south"],
+				["wizard", "wizard_blast", "crate"],
+				["wizard", "wizard_blast", "crate"],
 				["wizard", "wizard_blast", "near_south_wave_6"],
+				{}, # Guard reflects the last hit from the southern Harpooner.
+				["knight", "move", "1,2"],
 				["knight", "knight_push", "civilian"],
+				["knight", "move", "2,2"],
+				["wizard", "wizard_blast", "near_south_wave_12"],
+				["wizard", "wizard_blast", "near_south_wave_12"],
+				{"orders": advance_knight, "command": ["knight", "knight_push", "civilian"]},
 				["knight", "move", "3,2"],
 				["knight", "knight_push", "civilian"],
 				["knight", "move", "4,2"],
@@ -419,12 +433,14 @@ func _test_authored_victories() -> void:
 				["healer", "move", "2,1"],
 				{"orders": {"healer": "order_healer_triage", "knight": "order_knight_advance_move"},
 					"command": ["alchemist", "move", "0,0"]},
-				["knight", "knight_push", "civilian"],
-				{"orders": {"knight": "order_guard"}, "command": ["healer", "wizard_blast", "near_south"]},
-				["knight", "move", "2,2"],
+				{"orders": {"knight": "order_guard"}, "command": ["healer", "wizard_blast", "crate"]},
+				["healer", "wizard_blast", "crate"],
+				["knight", "move", "1,2"],
 				{"orders": {"healer": "order_support"}, "command": ["knight", "knight_push", "civilian"]},
-				["knight", "move", "3,2"],
+				["knight", "move", "2,2"],
 				{"orders": {"healer": "order_healer_triage"}, "command": ["knight", "knight_push", "civilian"]},
+				["knight", "move", "3,2"],
+				["knight", "knight_push", "civilian"],
 				["knight", "move", "4,2"],
 				["knight", "knight_push", "civilian"],
 			],
@@ -438,16 +454,17 @@ func _test_authored_victories() -> void:
 				["wizard", "wizard_blast", "raider_three"],
 				["wizard", "wizard_blast", "raider_three"],
 				{},
+				{},
 			],
 			"rescue_loadouts": [pursue, samples, "wizard:utility=rogue_confusing_dodge"],
 			"rescue": [
 				# Without a Knight, position the Wizard to swap the Ferryman onto the landing.
 				{"orders": {"wizard": "order_wizard_dodge"},
 					"command": ["wizard", "rogue_confusing_dodge", "alchemist"]},
-				["alchemist", "alchemist_acid", "near_north"],
+				["alchemist", "alchemist_acid", "harpooner"],
 				{"orders": {"wizard": "order_wizard_stand_back"},
 					"command": ["alchemist", "alchemist_potion", "civilian"]},
-				["alchemist", "alchemist_potion", "civilian"],
+				["alchemist", "alchemist_acid", "harpooner"],
 				["wizard", "rogue_confusing_dodge", "civilian"],
 			],
 		},
@@ -470,6 +487,9 @@ func _test_authored_defeat() -> void:
 	for round_index in range(20):
 		if state.get("outcome") != "ongoing":
 			break
+		if round_index == 0:
+			# Leave the other two heroes outside the Knight's aura.
+			state = _stage_route_command(state, ["knight", "move", "2,1"], "Defeat route round 1")
 		var before := state.duplicate(true)
 		var plan: Dictionary = rules.preview_round(state)
 		_check(state == before and plan.get("valid", false), "Defeat route previews without mutation")

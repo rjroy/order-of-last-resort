@@ -6,19 +6,25 @@ extends SceneTree
 const Rules = preload("res://rules/rules.gd")
 const AudioTestTeardown = preload("res://tests/support/audio_test_teardown.gd")
 const SIZE := Vector2i(1280, 820)
-# Move Marta down the south lane while standing Blast clears the A1 Harpooner.
-# Move the Knight up so Guard can reflect the far-bank Harpooner's ranged shot,
-# then push the Ferryman forward to draw a close thrust. Direct Blast and
-# another reflection defeat the Harpooner before the Knight finishes the escort.
+# Clear C3 so the far-bank Harpooner pursues and fires at the Ferryman. Guard
+# reflects the ranged shots. Pull the Harpooner to B2 for a close thrust that
+# Guard reflects back at him, then clear B3 for the Knight to escort the Ferryman.
 const RESCUE_ROUTE := [
 	["healer", "move", "0,3"],
 	["healer", "move", "1,3"],
-	["healer", "move", "2,3"],
+	["knight", "move", "2,1"],
+	["knight", "knight_push", "crate"],
+	["wizard", "wizard_blast", "crate"],
+	["healer", "move", "1,2"],
+	["healer", "healer_heal", "knight"],
+	["wizard", "move", "1,1"],
+	["wizard", "wizard_pull", "harpooner"],
+	["knight", "move", "1,1"],
+	["wizard", "wizard_pull", "near_south"],
+	["healer", "move", "0,2"],
 	["knight", "move", "1,2"],
-	["wizard", "move", "0,2"],
 	["knight", "knight_push", "civilian"],
 	["knight", "move", "2,2"],
-	["wizard", "wizard_blast", "harpooner"],
 	["knight", "knight_push", "civilian"],
 	["knight", "move", "3,2"],
 	["knight", "knight_push", "civilian"],

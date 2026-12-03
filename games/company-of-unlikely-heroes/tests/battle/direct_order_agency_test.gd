@@ -181,8 +181,9 @@ func _apply_padding() -> void:
 	if not defs.abilities.has("healer_apply_padding"):
 		_check(false, "Apply Padding ability exists for direct and standing use")
 		return
-	# Keep the authored class valid and scope the range change to this fixture.
+	# Keep the authored class valid and own the buffer and reach in this fixture.
 	var fixture_defs := defs.duplicate(true)
+	fixture_defs.abilities.healer_apply_padding.params.amount = 2
 	fixture_defs.abilities.healer_apply_padding.targeting.range = 5
 	var state := _state("healer", "order_support", fixture_defs)
 	var habits: Dictionary = fixture_defs.classes.healer.habits.duplicate(true)

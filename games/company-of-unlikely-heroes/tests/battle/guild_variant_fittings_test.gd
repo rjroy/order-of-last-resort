@@ -27,6 +27,9 @@ func _initialize() -> void:
 			defs.characters[row[0]].abilities = kit
 		else:
 			_check(false, row[1] + ": variant must be authored")
+	if defs.abilities.has("healer_apply_padding"):
+		# Crash Padding derives its damage from the owned Padding amount.
+		defs.abilities.healer_apply_padding.params.amount = 2
 	_wall()
 	_padding()
 	_through()

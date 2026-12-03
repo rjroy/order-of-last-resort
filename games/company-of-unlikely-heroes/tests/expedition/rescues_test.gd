@@ -3,23 +3,32 @@ extends SceneTree
 # Run with: godot --headless --path games/company-of-unlikely-heroes --script res://tests/expedition/rescues_test.gd
 # Each round has optional "orders": [{unit, order}] and
 # "action": {unit, ability, target}. Empty rounds use standing orders.
+# Clear the east-bank guard, then pull across the still-blocked bridge.
 const PULL_RESCUE: Array = [
+	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "harpooner"}},
+	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "harpooner"}},
 	{"action": {"unit": "wizard", "ability": "wizard_pull", "target": "civilian"}},
 	{},
 	{"action": {"unit": "wizard", "ability": "move", "target": "6,2"}},
 	{"action": {"unit": "wizard", "ability": "move", "target": "6,1"}},
 	{}
 ]
+# Clear the same guard, then break the crate and lead the Ferryman across.
 const NO_PULL_RESCUE: Array = [
 	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "harpooner"}},
-	{"action": {"unit": "wizard", "ability": "move", "target": "5,2"}},
-	{"action": {"unit": "wizard", "ability": "move", "target": "5,3"}},
 	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "harpooner"}},
-	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "near_south"}},
-	{"action": {"unit": "wizard", "ability": "move", "target": "6,3"}},
-	{}
+	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "crate"}},
+	{"action": {"unit": "wizard", "ability": "wizard_blast", "target": "crate"}},
+	{"action": {"unit": "wizard", "ability": "move", "target": "5,2"}},
+	{"action": {"unit": "wizard", "ability": "move", "target": "5,1"}},
+	{"action": {"unit": "wizard", "ability": "move", "target": "6,1"}},
+	{}, {}
 ]
-const LOSS: Array = [{}, {}, {}, {}, {}, {}]
+# Pulling under fire leaves the Ferryman exposed after the Wizard falls.
+const LOSS: Array = [
+	{"action": {"unit": "wizard", "ability": "wizard_pull", "target": "civilian"}},
+	{}, {}, {}, {}, {}
+]
 
 var failures: Array[String] = []
 var rules: RefCounted

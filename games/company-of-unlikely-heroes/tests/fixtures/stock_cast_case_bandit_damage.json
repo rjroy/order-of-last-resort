@@ -25,6 +25,7 @@
               "target": "bandit_guard_2"
             }
           },
+          {},
           {}
         ],
         "triggers": [

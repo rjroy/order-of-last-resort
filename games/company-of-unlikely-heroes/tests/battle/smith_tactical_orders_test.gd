@@ -13,6 +13,7 @@ func _initialize() -> void:
 	defs.abilities.healer_bonk.params.damage = 2
 	defs.abilities.healer_heal.params.amount = 3
 	defs.abilities.wizard_blast.params.damage = 4
+	defs.abilities.wizard_blast.targeting.range = 4
 	defs.abilities.enemy_attack.params.damage = 4
 	defs.characters.test_enemy = defs.characters.grunt.duplicate(true)
 	defs.characters.test_enemy.behavior = "hold"
@@ -227,14 +228,25 @@ func _triage_multiple_opponents() -> void:
 
 func _fallback_blast() -> void:
 	var s := _state("wizard")
-	_unit(s, "knight").hp = 20
+	# No deployed hero needs Mending Blast. The Knight is one tile away; the
+	# foe and Smith are both in ordinary Blast range but two tiles away.
+	for id: String in s.party:
+		var hero := _unit(s, id)
+		hero.hp = hero.max_hp
 	_unit(s, "blacksmith").position = Vector2i(1, 3)
+	_unit(s, "foe").position = Vector2i(3, 5)
 	s.orders.wizard = "order_blast"
+	var slot: Dictionary = rules.state_before_action(s, "wizard")
+	var targets: Array = rules.targets(slot, "wizard", "wizard_blast")
+	_check(targets.any(func(target: Dictionary): return target.id == "foe"),
+		"standing Blast fallback: foe is also a legal ordinary Blast target")
 	var result := _round(s, "standing Blast fallback")
 	if not result.is_empty():
 		_check(_unit(result, "wizard").get("fitted_by") == "blacksmith"
 			and _unit(result, "knight").hp == 16,
 			"standing Blast fallback: ordinary nearest friend hit retains fitting")
+		_check(_unit(result, "foe").hp == _unit(s, "foe").hp,
+			"standing Blast fallback: farther legal foe is unharmed")
 
 
 func _invalid_selected_target() -> void:

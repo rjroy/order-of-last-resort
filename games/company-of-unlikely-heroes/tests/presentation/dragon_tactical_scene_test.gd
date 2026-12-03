@@ -189,7 +189,7 @@ func _schedule(mission: String) -> void:
 		await _blocked_projection()
 	elif mission == "unreasonable_eviction":
 		_badges(next, expected, 9)
-		state.round = 9
+		state.round = int(state.objective.turns)
 		_check(_refresh().get("badges", []).is_empty(), mission + " shows no wave beyond the deadline")
 	elif mission == "modest_retirement":
 		_check(next.get("badges", []).is_empty(), mission + " has no past schedule tabs")

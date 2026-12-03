@@ -21,6 +21,17 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(scene.current_screen() == "battle", "Squad mission opens in battle")
+	var fixture: Dictionary = scene.battle_snapshot()
+	if _position(fixture, "hookhand") == null:
+		_check(false, "Opening fixture includes Hookhand")
+		_finish()
+		return
+	# Keep unrelated enemy movement from occupying the forecasted pull landing.
+	fixture.units = fixture.units.filter(func(unit: Dictionary) -> bool:
+		return unit.id in fixture.party or unit.id == "hookhand")
+	scene.call("_show_battle", fixture)
+	await process_frame
+
 	var opening: Dictionary = scene.get("_plan")
 	_check(_has_event(opening.get("events", []), "pull", "hookhand", "healer", Vector2i(2, 2)),
 		"Standing round forecasts Hookhand pulling Healer from B3 to C3")

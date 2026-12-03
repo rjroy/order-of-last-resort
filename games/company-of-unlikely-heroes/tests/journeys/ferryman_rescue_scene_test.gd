@@ -7,14 +7,31 @@ const Rules = preload("res://rules/rules.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Sprites = preload("res://presentation/cast/cast_sprites.gd")
 const Cues = preload("res://presentation/cast/cast_cues.gd")
+# Shared with the commission replay. With the Wizard on Hold, open the lane
+# and use Guard to clear the far bank. Push the Ferryman as far as F3, then
+# lead from G2 so the terminal round queues his own travel before safe_bank.
 const ROUTE := [
-	["healer", "move", "0,3"], ["healer", "move", "1,3"], ["healer", "move", "2,3"],
-	["knight", "move", "1,2"], ["knight", "knight_push", "civilian"],
-	["knight", "move", "2,2"], ["wizard", "move", "1,1"],
-	["wizard", "wizard_blast", "harpooner"], ["knight", "knight_push", "civilian"],
-	["knight", "move", "3,2"], ["knight", "knight_push", "civilian"],
-	["knight", "move", "4,2"], ["knight", "move", "4,1"],
-	["knight", "move", "5,1"], ["knight", "move", "6,1"]
+	["healer", "move", "0,3"],
+	["healer", "move", "1,3"],
+	["knight", "move", "2,1"],
+	["knight", "knight_push", "crate"],
+	["knight", "move", "1,1"],
+	["knight", "move", "1,2"],
+	["healer", "healer_heal", "civilian"],
+	["knight", "knight_push", "civilian"],
+	["knight", "move", "2,2"],
+	["knight", "knight_push", "crate"],
+	["healer", "healer_heal", "knight"],
+	["healer", "healer_heal", "healer"],
+	["healer", "healer_heal", "healer"],
+	["knight", "knight_push", "civilian"],
+	["healer", "healer_heal", "knight"],
+	["knight", "move", "3,2"],
+	["knight", "knight_push", "civilian"],
+	["knight", "move", "4,2"],
+	["knight", "move", "4,1"],
+	["knight", "move", "5,1"],
+	["knight", "move", "6,1"],
 ]
 
 var scene: Node

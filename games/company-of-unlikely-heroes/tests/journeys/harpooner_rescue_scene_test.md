@@ -23,10 +23,10 @@ the direct commands to commit in order; leave the standing orders unchanged.
 
 | Rounds | Direct commands | What to see |
 | --- | --- | --- |
-| 1–3 | Healer moves to A4, B4, C4. | Standing Blast defeats the A1 Harpooner in two rounds. The crossing clears and the Harpooner who starts on the far bank pursues in round 3. |
-| 4–5 | Knight moves to B3; Wizard moves to A3. | The far-bank Harpooner pursues again in round 4. In round 5 his ranged cast from E3 at the Ferryman on C3 is reflected by Guard, damaging but not defeating him. |
-| 6–8 | Knight pushes the Ferryman, Knight moves to C3, Wizard directly Blasts the far-bank Harpooner. | The Harpooner uses close thrust against the Ferryman at D3. Direct Blast and reflected damage defeat the Harpooner in round 8. |
-| 9–13 | Knight pushes the Ferryman, moves to D3, pushes again, moves to E3, and pushes once more. | The Ferryman reaches G3 in round 13 for a committed victory. |
+| 1–5 | Healer moves to A4, then B4. Knight moves to C2 and pushes the crate. Wizard Blasts the crate. | Blast and Guard defeat the A1 Harpooner. Moving the crate clears C3 for the Ferryman, and the far-bank Harpooner pursues in rounds 4 and 5. |
+| 6–9 | Healer moves to B3, then heals the Knight. Wizard moves to B2, then pulls the far-bank Harpooner. | Guard sends the round-6 ranged shot into the crate and reflects the next two ranged shots back at the Harpooner. After the Pull, he thrusts at the Knight on C2; Guard reflects the final hit. |
+| 10–13 | Knight moves to B2. Wizard pulls the south Harpooner. Healer moves to A3. Knight moves to B3. | The Knight gets behind the Ferryman without moving into his occupied tile. |
+| 14–20 | Knight pushes the Ferryman, then alternates stepping to C3, D3, E3 with another push from each tile. | The Ferryman reaches G3 at 5/5 HP in round 20 for a committed victory. |
 
 The `ready`, action, flight and rest images show the normal board, not a
 separate sprite viewer. The test checks that forecasting leaves the board
@@ -58,3 +58,8 @@ stock journey through victory. That journey's round-3 Pull targeted the A1
 Harpooner (`near_north`). Since `635409e`, Blast Nearest favors enemies tied
 with allies, so standing Blast defeats him before that Pull. Those earlier
 sequences are historical, not recipes for the current stock launch.
+
+Commit `2954eb1` replaced that route with a 13-round rescue. The threat
+refactor in `6271ee1` made the Harpooners try heroes before the escort
+subject. The old round-4 move to B3 then failed because C3 was still blocked
+and the Ferryman had not left B3. The current route clears C3 explicitly.

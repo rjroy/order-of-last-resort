@@ -5,6 +5,12 @@ extends "res://tests/battle/smith_committed_board_test.gd"
 ## Installed production cast sheets are required; no fixture sprites are used.
 ## Pass -- --case=prone-companions to isolate the prone undead paths.
 
+class FrameSample:
+	var image: Image
+	var map_to_canvas: Transform2D
+	var canvas_to_image: Transform2D
+
+
 var _output := ""
 var _render_pixels := false
 var _wrote_samples := 0
@@ -70,7 +76,7 @@ func _recall_choreography(example: Dictionary) -> void:
 	_seek(child, child.clip.time_at_source_frame(9) + 1.0)
 	_check(_drawn_action(event.target_id) == child and _source_frame(child) == 9, "Skeleton draws its own later tuck")
 	var settling := await _sample("recall", "destination-tuck-f9", event.target_id, "recall_tuck", 9)
-	_pixel_change(arrived, settling, _screen_point(_board._unit_foot(event.position)),
+	_pixel_change(arrived, settling, _board._unit_foot(event.position),
 		"Skeleton tuck visibly changes on the destination; no duplicate source Skeleton")
 	_seek(child, child.clip.total_ms + 1.0)
 	_check(_drawn_action(event.target_id) != child and _drawn_row(event.target_id).get("cell") == event.position,
@@ -99,7 +105,7 @@ func _play_dead_choreography(example: Dictionary) -> void:
 		and _drawn_row(event.summon_id).get("cell") == event.position and _drawn_row(event.target_id).is_empty(),
 		"Actual Zombie draws its own lowering F15 alone on the handoff cell")
 	var lowering := await _sample("play-dead", "zombie-lowering-f15", event.summon_id, "play_dead", 15)
-	_pixel_change(upright, lowering, _screen_point(_board._unit_foot(event.position)),
+	_pixel_change(upright, lowering, _board._unit_foot(event.position),
 		"Zombie's own silhouette visibly lowers on the real board")
 	_seek(child, child.clip.total_ms - 1.0)
 	_check(_source_frame(child) == 26 and _drawn_action(event.summon_id) == child \
@@ -113,7 +119,7 @@ func _play_dead_choreography(example: Dictionary) -> void:
 	if _render_pixels:
 		_check(_draws_only_play_dead_corpse(event.target_id, event.summon_id),
 			"Actual paint contains the original corpse, no Zombie or combat-death caption after F26")
-	_pixel_change(terminal, corpse, _screen_point(_board._unit_foot(event.position)),
+	_pixel_change(terminal, corpse, _board._unit_foot(event.position),
 		"The original corpse visibly replaces the terminal Zombie pose")
 
 
@@ -169,7 +175,7 @@ func _prone_companion(example: Dictionary, role: String) -> void:
 			"The visible minion uses the normal prone convention, not an upright companion pose")
 	_seek(child, child.clip.total_ms + 1.0)
 	if recall:
-		_pixel_change(before, held, _screen_point(_board._unit_foot(event.position)),
+		_pixel_change(before, held, _board._unit_foot(event.position),
 			"Real viewport draws the prone Skeleton at the new cell")
 		var ending := _lookup(plan.result.units, id)
 		_check(not Rules.new().knocked_down(plan.result, ending.id) and not _drawn_row(id).get("prone", true),
@@ -178,7 +184,7 @@ func _prone_companion(example: Dictionary, role: String) -> void:
 		if _render_pixels:
 			_check(not _board.actual_draw_snapshot().actors.get(id, {}).get("turned_down", true),
 				"The actual draw returns to upright Ready after the earlier prone lifecycle")
-		_pixel_change(held, recovered, _screen_point(_board._unit_foot(event.position)),
+		_pixel_change(held, recovered, _board._unit_foot(event.position),
 			"The actual drawing changes from prone to Ready after the paired interval")
 		if _check(later_child != null, "An upright second Recall was queued for the same Skeleton"):
 			_seek(later_child, 1.0)
@@ -196,7 +202,7 @@ func _prone_companion(example: Dictionary, role: String) -> void:
 			_check(_board.actual_draw_snapshot().marks.any(func(mark):
 				return mark.kind == "fallen" and mark.target_id == "ordinary_corpse_control"),
 				"The unrelated ordinary corpse still draws its FALLEN caption")
-		_pixel_change(held, corpse, _screen_point(_board._unit_foot(event.position)),
+		_pixel_change(held, corpse, _board._unit_foot(event.position),
 			"The original corpse visibly replaces the already-prone Zombie")
 		_tick(3.0)
 		_scene.call("_refresh_board")
@@ -252,7 +258,7 @@ func _lend_choreography(example: Dictionary) -> void:
 				and prop.clip == entry.clip.release_clip and prop.atlas == entry.gift.path \
 				and prop.position == flying.position) and tile not in drawn.shields,
 			"The actual paint contains the detached prop but no ground shield while airborne")
-	_pixel_change(split_image, flight_image, _screen_point(flying.get("position", source)),
+	_pixel_change(split_image, flight_image, flying.get("position", source),
 		"Detached shield changes visible pixels along its real flight path")
 	_seek(entry, entry.impact_ms + 1.0)
 	_check(_board._gift_pose(entry).is_empty() and _board._presentation_shields().count(tile) == 1 \
@@ -265,7 +271,7 @@ func _lend_choreography(example: Dictionary) -> void:
 		_check(tile in drawn.shields and not drawn.props.any(func(prop): return prop.actor_id == example.actor) \
 			and drawn.marks.any(func(mark): return mark.kind == "cover" and mark.target_id == example.target),
 			"The actual paint has one shield marker and the recipient's Cover after arrival")
-	_pixel_change(flight_image, landing, _screen_point(_board._tile_origin(tile) + BridgeArt.SHIELD_MARK_CENTER),
+	_pixel_change(flight_image, landing, _board._tile_origin(tile) + BridgeArt.SHIELD_MARK_CENTER,
 		"The resolved tile visibly changes when shield and Cover arrive")
 
 
@@ -314,12 +320,12 @@ func _jump_choreography(example: Dictionary, takeoff_frame: int) -> void:
 	_check(_source_frame(entry) == 12 and mid.distance_to(origin) > 4.0 and mid.distance_to(landing) > 4.0 \
 		and _visible_foot(locator) == locator_foot, "F12 shows only the active wearer translated between cells")
 	var airborne := await _sample(example.actor + "-jump", "airborne-f12", example.actor, "clear_jump", 12)
-	_pixel_change(ready, airborne, _screen_point(mid), "Jump visibly traverses the game board")
+	_pixel_change(ready, airborne, mid, "Jump visibly traverses the game board")
 	_seek(entry, land + 1.0)
 	_check(_source_frame(entry) == 17 and _visible_foot(example.actor) == landing \
 		and _visible_foot(locator) == locator_foot, "F17 plants the wearer beside the unchanged locator")
 	var planted := await _sample(example.actor + "-jump", "landing-f17", example.actor, "clear_jump", 17)
-	_pixel_change(airborne, planted, _screen_point(landing), "Landing visibly plants at the resolved destination")
+	_pixel_change(airborne, planted, landing, "Landing visibly plants at the resolved destination")
 
 
 func _entry(id: String, clip: String, after_order := -1):
@@ -366,12 +372,7 @@ func _draws_only_play_dead_corpse(corpse_id: String, zombie_id: String) -> bool:
 		and not draw.marks.any(func(mark): return mark.kind == "fallen" and mark.target_id == corpse_id)
 
 
-func _screen_point(logical: Vector2) -> Vector2:
-	return _board.get_global_transform_with_canvas() \
-		* (_board.get("_map_origin") + logical * _board.get("_map_scale"))
-
-
-func _sample(example: String, stage: String, actor_id := "", clip := "", source_frame := -1) -> Image:
+func _sample(example: String, stage: String, actor_id := "", clip := "", source_frame := -1) -> FrameSample:
 	if not _render_pixels:
 		return null
 	_board.set_actual_draw_capture_enabled(true)
@@ -385,24 +386,46 @@ func _sample(example: String, stage: String, actor_id := "", clip := "", source_
 			and (source_frame < 0 or pose.get("source_frame") == source_frame),
 			"%s: actual paint used the expected wearer, atlas, and source frame" % stage)
 		print("DRAW ", example, " ", stage, " frame_serial=", drawn.get("frame_serial"), " actor=", pose)
-	if _check(image != null and not image.is_empty() and _board.is_visible_in_tree(),
-			"Capture sees the actual game board in the visible window: " + stage) and not _output.is_empty():
+	if not _check(image != null and not image.is_empty() and _board.is_visible_in_tree(),
+			"Capture sees the actual game board in the visible window: " + stage):
+		return null
+	if not _output.is_empty():
 		var path := _output.path_join("%02d-%s-%s.png" % [_wrote_samples, example, stage])
 		_check(image.save_png(path) == OK, "Capture writes " + path)
 		_wrote_samples += 1
-	return image
+	var sample := FrameSample.new()
+	sample.image = image
+	var map_scale: float = _board.get("_map_scale")
+	var map_origin: Vector2 = _board.get("_map_origin")
+	var map_to_board := Transform2D(0.0, Vector2.ONE * map_scale, 0.0, map_origin)
+	sample.map_to_canvas = _board.get_global_transform_with_canvas() * map_to_board
+	sample.canvas_to_image = root.get_stretch_transform()
+	return sample
 
 
-func _pixel_change(older: Image, newer: Image, point: Vector2, message: String) -> void:
+func _pixel_change(older: FrameSample, newer: FrameSample, map_point: Vector2, message: String) -> void:
 	if not _render_pixels:
 		return
 	if not _check(older != null and newer != null, "Both viewport images exist: " + message):
 		return
-	var box := Rect2i(Vector2i(point) - Vector2i(27, 66), Vector2i(54, 82)) \
-		.intersection(Rect2i(Vector2i.ZERO, older.get_size()))
+	var image_size := older.image.get_size()
+	if not _check(image_size == newer.image.get_size() and older.map_to_canvas == newer.map_to_canvas \
+			and older.canvas_to_image == newer.canvas_to_image,
+			"Viewport capture geometry changed: %s (size %s -> %s, map-to-canvas %s -> %s, canvas-to-image %s -> %s)" \
+			% [message, image_size, newer.image.get_size(), older.map_to_canvas, newer.map_to_canvas,
+				older.canvas_to_image, newer.canvas_to_image]):
+		return
+	# Keep the 54 × 82 region in logical canvas units, then project the whole box to image pixels.
+	var canvas_point := older.map_to_canvas * map_point
+	var pixels := older.canvas_to_image * Rect2(canvas_point - Vector2(27, 66), Vector2(54, 82))
+	var first := Vector2i(pixels.position.floor())
+	var box := Rect2i(first, Vector2i(pixels.end.ceil()) - first) \
+		.intersection(Rect2i(Vector2i.ZERO, image_size))
 	var changed := 0
 	for y in range(box.position.y, box.end.y):
 		for x in range(box.position.x, box.end.x):
-			if older.get_pixel(x, y) != newer.get_pixel(x, y):
+			if older.image.get_pixel(x, y) != newer.image.get_pixel(x, y):
 				changed += 1
+	print("PIXELS ", message, ": image=", image_size, " stretch=", older.canvas_to_image,
+		" box=", box, " changed=", changed)
 	_check(changed >= 24, "%s (%d changed local pixels)" % [message, changed])

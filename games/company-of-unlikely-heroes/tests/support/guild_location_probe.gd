@@ -41,11 +41,13 @@ func _run() -> void:
 	var path: String = scene.get("_profile_path")
 	if "--probe-renew" in OS.get_cmdline_user_args() and not profile.is_empty() and not profile.has("error"):
 		profile = load("res://guild/guild_profile.gd").renew(path, profile, 987654)
+	var diagnostic := scene.find_child("ProfileErrorText", true, false) as Label
 	print("GUILD_LOCATION_PROBE=" + JSON.stringify({
 		"user_dir": ProjectSettings.globalize_path("user://"),
 		"path": ProjectSettings.globalize_path(path),
 		"initial_screen": initial_screen,
 		"screen": scene.current_screen(),
 		"profile": profile,
+		"profile_error": diagnostic.text if diagnostic != null else "",
 	}))
 	quit()

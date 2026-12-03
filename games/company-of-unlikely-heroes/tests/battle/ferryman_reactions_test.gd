@@ -8,6 +8,7 @@ const Cues = preload("res://presentation/cast/cast_cues.gd")
 const Fixtures = preload("res://tests/fixtures/rules_catalog.gd")
 const Reactions = preload("res://rules/alchemy_reactions.gd")
 const Sprites = preload("res://presentation/cast/cast_sprites.gd")
+const HARPOON_DAMAGE := 2
 
 var failures: Array[String] = []
 var rules := Rules.new()
@@ -22,7 +23,7 @@ func _initialize() -> void:
 			"Packaged " + name + " is loadable")
 	var hit := _state("harpooner", 10)
 	_attack(hit, "enemy_harpoon", "civilian", "flinch")
-	var lethal := _state("harpooner", 2)
+	var lethal := _state("harpooner", HARPOON_DAMAGE)
 	_attack(lethal, "enemy_harpoon", "civilian", "down")
 	var knockdown := _state("wizard", 10, true)
 	var plan: Dictionary = rules.preview(knockdown, "attacker", "wizard_blast")
@@ -63,7 +64,10 @@ func _initialize() -> void:
 
 
 func _state(attacker: String, hp: int, knockdown_attack := false) -> Dictionary:
-	var defs: Dictionary = Fixtures.add_fixed_escort(Catalog.read_default())
+	var defs: Dictionary = Fixtures.add_fixed_escort(Catalog.read_default().duplicate(true))
+	# Choose the victim in the fixture; this checks reactions, not escort threat priorities.
+	defs.behaviors.harpooner.params.fallback_teams = ["civilian"]
+	defs.abilities.enemy_harpoon.params.damage = HARPOON_DAMAGE
 	if knockdown_attack:
 		defs.abilities.wizard_blast.params["status"] = "knockdown"
 	var state: Dictionary = rules.new_game(defs, "test_escort")
@@ -203,7 +207,7 @@ func _test_prone_hit(hp: int) -> void:
 				and event.get("reaction_id") == "jelly_knees" and event.get("applied", false):
 			down_index = i
 		if event.get("type") == "damage" and event.get("source_id") == "harpooner" \
-				and event.get("target_id") == "civilian" and event.get("amount", 0) > 0:
+				and event.get("target_id") == "civilian" and event.get("amount") == HARPOON_DAMAGE:
 			hit_index = i
 		if event.get("type") == "recover" and event.get("unit_id") == "civilian" \
 				and event.get("reaction_id") == "jelly_knees":
@@ -213,8 +217,8 @@ func _test_prone_hit(hp: int) -> void:
 	for cue: Dictionary in Cues.build(state, plan.result, events):
 		if cue.get("unit_id") == "civilian" and cue.get("cast_key") == "ferryman":
 			clips.append(cue.get("clip"))
-	if hp > 2:
-		_check(recover_index > hit_index and _unit(plan.result, "civilian").hp > 0 \
+	if hp > HARPOON_DAMAGE:
+		_check(recover_index > hit_index and _unit(plan.result, "civilian").hp == hp - HARPOON_DAMAGE \
 			and not rules.knocked_down(plan.result, "civilian"), "Surviving Ferryman actually recovers")
 		_check(clips == ["down", "recover"],
 			"Already-prone survivor must not restart upright flinch: %s" % [clips])
@@ -245,7 +249,7 @@ func _test_initially_prone_hit(hp: int) -> void:
 	var cues: Array = Cues.build(before, attack.result, attack.events)
 	_check(not _has(cues, "flinch") and not _has(cues, "down") and not _has(cues, "recover"),
 		"Initially prone victim does not replay an upright reaction or invent recovery at %d HP" % hp)
-	_check((_unit(attack.result, "civilian").hp <= 0) == (hp <= 2),
+	_check(_unit(attack.result, "civilian").hp == maxi(0, hp - HARPOON_DAMAGE),
 		"Initially prone victim has the expected survival outcome")
 
 

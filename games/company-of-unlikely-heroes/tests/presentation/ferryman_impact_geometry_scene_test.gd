@@ -43,12 +43,15 @@ func _run() -> void:
 	await process_frame
 	var opening: Dictionary = Rules.open_mission(Catalog.read_default(), "company_rescue",
 		["knight", "healer", "wizard"])
-	# Set up the precise impact geometry without relying on a particular rescue route.
+	# Keep the company beyond the C1 Harpooner's pursuit range, with the G3 landing open.
+	# The Harpooner can hit the Ferryman at C3 before he crosses onto D3.
 	for unit: Dictionary in opening.units:
 		match unit.id:
-			"knight": unit.position = Vector2i(3, 1)
+			"knight": unit.position = Vector2i(5, 3)
+			"healer": unit.position = Vector2i(6, 3)
+			"wizard": unit.position = Vector2i(6, 4)
 			"civilian": unit.position = Vector2i(2, 2)
-			"harpooner": unit.position = Vector2i(3, 3)
+			"harpooner": unit.position = Vector2i(2, 0)
 	for obstacle: Dictionary in opening.obstacles:
 		if obstacle.id == "crate":
 			obstacle.position = Vector2i(2, 3)

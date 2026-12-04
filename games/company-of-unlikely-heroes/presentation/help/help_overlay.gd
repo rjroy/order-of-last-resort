@@ -628,9 +628,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _update_next_step() -> void:
+	if _current_screen == "commissions":
+		_tip.hide()
+		return
 	var steps := {
 		"guild_creation": "Enter a guild name, then create your guild.",
-		"commissions": "Choose a commission to recruit your company.",
 		"guild": "Recruit three heroes, then read the field reports.",
 		"routes": "Read the reports and choose a route.",
 		"battle": "Select a hero to plan a command, then compare the forecast.",
@@ -846,6 +848,8 @@ func _hint_for(button: BaseButton) -> String:
 		return "Choose the target for the selected direct action."
 	if node_name == "actions":
 		return "Choose a direct action for the selected hero this round."
+	if node_name == "guildhonors":
+		return button.accessibility_description
 	if "create guild" in text:
 		return "Create your guild and begin the practice lesson." if get_parent().get("_uses_builtin_catalog") \
 			else "Create your guild and choose a commission."

@@ -15,25 +15,8 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	bind_cover(26 if _compact else 32, 24 if _compact else 39, 30 if _compact else 43)
 	page.add_theme_constant_override("separation", 8 if _compact else 16)
 	_build_header(page, model.guild_name, str(model.get("guild_title", "")), model.balance, model.petitions)
-	var honors_notice := str(model.get("honors_notice", ""))
-	# Keep a short notice beside the hint on compact spreads, not a full line
-	# of extra chrome. Single-leaf widths can still wrap it below the rule.
-	var inline_notice := _compact and viewport_size.x >= 900 and not honors_notice.is_empty()
-	var margin := row(page, 16)
-	var hint := Control.new()
-	hint.name = "HelpHintSlot"
-	hint.custom_minimum_size = Vector2(388 if inline_notice else 0, 22 if _compact else 24)
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(hint)
-	if inline_notice:
-		var notice := text(margin, honors_notice, 16, FOREST, "display")
-		notice.name = "HonorsNotice"
-		notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		notice.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rule(page, PRINT_RULE)
-	_build_board_status(page, model, inline_notice)
+	_build_board_status(page, model)
 	if not str(model.get("warning", "")).is_empty():
 		text(page, str(model.warning), 16 if _compact else 19, RUST, "display").name = "BoardWarning"
 
@@ -148,7 +131,7 @@ func _inset_heading(parent: Control) -> VBoxContainer:
 	return stack(inset_title, -3)
 
 
-func _build_board_status(page: Control, model: Dictionary, inline_notice: bool) -> void:
+func _build_board_status(page: Control, model: Dictionary) -> void:
 	var notices := stack(page, 4)
 	if model.refresh_failed:
 		text(notices, "The board wasn’t refreshed. These commissions are from the current saved guild.",
@@ -160,8 +143,6 @@ func _build_board_status(page: Control, model: Dictionary, inline_notice: bool) 
 		["honors_warning", "HonorsWarning", RUST],
 		["title_warning", "BoardTitleWarning", RUST],
 	]:
-		if inline_notice and status[0] == "honors_notice":
-			continue
 		var words := str(model.get(status[0], ""))
 		if not words.is_empty():
 			text(notices, words, 16 if _compact else 19, status[2], "display").name = status[1]

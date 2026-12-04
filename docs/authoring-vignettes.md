@@ -3,8 +3,9 @@
 Vignettes are short stories about how the heroes change around each other.
 Default to one illustrated page per scene. Add a page only when a new picture
 earns the turn, not just to reveal another line of dialogue. The first scene,
-Marta and Edwin, is a [CLI-only preview][preview]. It has no unlock logic or
-guild save dependency.
+Marta and Edwin, unlocks as **Not So Bad** in [Guild honors][preview] after
+three recorded commission wins with both heroes. The command-line preview
+remains independent of the guild save.
 
 ## Make the page move
 
@@ -45,6 +46,6 @@ change before introducing manual paint work or a rig.
   records exact inputs, offsets, commands, and pixel checks. The
   [vignette design record][design] explains the choices and alternatives.
 
-[preview]: ../games/company-of-unlikely-heroes/README.md#preview-a-vignette
+[preview]: ../games/company-of-unlikely-heroes/README.md#play-a-vignette
 [recipe]: ../games/company-of-unlikely-heroes/assets-source/vignettes/marta-edwin/README.md
 [design]: ../.lore/work/design/painted-paper-vignette-pipeline.md

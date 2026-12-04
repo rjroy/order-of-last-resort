@@ -644,6 +644,8 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 			picks = ["wizard", "healer", "knight"]
 		elif index == 2:
 			picks = ["knight", "healer", "alchemist"]
+		_check("healer" in picks and "knight" in picks,
+			"Every chapter victory fixture includes Marta and Edwin")
 		var run := _play(defs, profile, offer, -1, false, picks)
 		if run.is_empty():
 			return
@@ -673,13 +675,23 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 			if "healer" in row.get("hero_ids", []) and "knight" in row.get("hero_ids", []):
 				shared_pair += int(row.get("count", 0))
 		_check(shared_pair == index + 1, "A later criterion can sum all lineups sharing a pair")
+		var earned: Array = profile.get("guild_honors", {}).get("earned_ids", [])
+		var new_honors: Array = result.get("newly_earned_ids", [])
+		_check(("not_so_bad" in earned) == (index >= 2),
+			"Not So Bad persists only after the third matching victory")
+		_check(("not_so_bad" in new_honors) == (index == 2),
+			"Only the third matching victory reports Not So Bad")
 		_check(profile.get("story_wins", {}).get(story_id, []) == CHAPTERS.slice(0, index + 1),
 			"Settled victory records exactly the ordered chapter prefix")
 		_check(profile.get("lifetime_points") == before.get("lifetime_points", 0) + (14 if index == 3 else 9),
 			"Settled chapter credits its earned lifetime points")
 		_sample_side_roads(defs, profile, index + 1, "chapter %d settled and reloaded" % (index + 1))
-		GuildProfile.settle_return(path, before, run, 1603 + index)
-		_check(GuildProfile.load_profile(path) == profile, "Retry cannot duplicate a chapter win or payout")
+		var settled_bytes := FileAccess.get_file_as_bytes(path)
+		var retry := GuildProfile.settle_return(path, before, run, 1603 + index)
+		_check(not retry.has("error") and retry.get("newly_earned_ids", []).is_empty()
+			and FileAccess.get_file_as_bytes(path) == settled_bytes
+			and GuildProfile.load_profile(path) == profile,
+			"Retry writes no revision or honor delta and cannot duplicate a chapter win or payout")
 		if index == 0:
 			var purchased := GuildProfile.purchase(path, profile, defs, "order_knight_advance")
 			_check(not purchased.has("error"), "A chapter payout can be spent on a petition")

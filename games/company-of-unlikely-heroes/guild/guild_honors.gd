@@ -30,8 +30,9 @@ static func read_stock() -> Dictionary:
 ## Validate authored entries against the effective stock character profiles.
 ## The result preserves author order and has a single label lookup by award ID.
 static func build_register(data: Variant, defs: Dictionary) -> Dictionary:
-	if not data is Dictionary or data.size() != 1 or not data.get("entries") is Array \
-			or data.entries.is_empty():
+	if not data is Dictionary or data.size() not in [1, 2] or not data.get("entries") is Array \
+			or data.entries.is_empty() or (data.size() == 2 and not data.has("vignettes")) \
+			or (data.has("vignettes") and not data.vignettes is Array):
 		return {"error": "Expected a nonempty entries array."}
 	var entries: Array[Dictionary] = []
 	var family_ids := {}
@@ -51,7 +52,49 @@ static func build_register(data: Variant, defs: Dictionary) -> Dictionary:
 	for entry in entries:
 		if entry.category == "slayer" and titles.has(entry.id):
 			return {"error": "Slayer entry '%s' also identifies another award." % entry.id}
-	return Catalog.FrozenCatalog.new({"entries": entries, "titles": titles}).defs
+	var vignettes: Array[Dictionary] = []
+	var vignette_ids := {}
+	var vignette_paths := {}
+	for raw in data.get("vignettes", []):
+		var vignette := _build_vignette(raw, defs)
+		if vignette.has("error"):
+			return vignette
+		if family_ids.has(vignette.id) or titles.has(vignette.id) or vignette_ids.has(vignette.id):
+			return {"error": "Duplicate honor ID '%s'." % vignette.id}
+		if vignette_paths.has(vignette.vignette_id):
+			return {"error": "Duplicate vignette '%s'." % vignette.vignette_id}
+		vignette_ids[vignette.id] = vignette
+		vignette_paths[vignette.vignette_id] = true
+		vignettes.append(vignette)
+	return Catalog.FrozenCatalog.new({"entries": entries, "titles": titles, "vignettes": vignettes,
+		"vignette_by_id": vignette_ids}).defs
+
+
+static func _build_vignette(raw: Variant, defs: Dictionary) -> Dictionary:
+	if not raw is Dictionary or raw.size() != 5 or not _is_authored_id(raw.get("id")) \
+			or not _has_text(raw.get("label")) or not raw.get("vignette_id") is String \
+			or vignette_page_path(raw.vignette_id).is_empty() \
+			or not raw.get("hero_ids") is Array or raw.hero_ids.is_empty() \
+			or not _is_integer(raw.get("threshold")) or int(raw.threshold) <= 0:
+		return {"error": "Invalid vignette honor definition."}
+	var roster: Variant = defs.get("commission_settings", {}).get("recruitment_roster", [])
+	if not roster is Array:
+		return {"error": "Invalid commission recruitment roster."}
+	var seen := {}
+	for id in raw.hero_ids:
+		if not _is_authored_id(id) or seen.has(id) or id not in roster \
+				or Catalog.profile(defs, id).get("team") != "heroes":
+			return {"error": "Invalid or repeated vignette hero ID in '%s'." % raw.id}
+		seen[id] = true
+	return {"id": raw.id, "label": raw.label, "vignette_id": raw.vignette_id,
+		"hero_ids": raw.hero_ids.duplicate(), "threshold": int(raw.threshold)}
+
+
+static func vignette_page_path(id: String) -> String:
+	match id:
+		"marta-edwin":
+			return "res://presentation/book/vignette_page.gd"
+	return ""
 
 
 static func _build_entry(raw: Variant, defs: Dictionary) -> Dictionary:
@@ -118,6 +161,21 @@ static func eligible_ids(register: Dictionary, record: Dictionary) -> Array[Stri
 		for award: Dictionary in entry.awards:
 			if count >= award.threshold:
 				result.append(award.id)
+	for vignette: Dictionary in register.get("vignettes", []):
+		var count := 0
+		for row: Dictionary in record.get("completed_outings", []):
+			var matches := true
+			for hero in vignette.hero_ids:
+				if hero not in row.hero_ids:
+					matches = false
+					break
+			if matches:
+				if count >= GuildRecord.MAX_COUNT - row.count:
+					count = GuildRecord.MAX_COUNT
+				else:
+					count += row.count
+		if count >= vignette.threshold:
+			result.append(vignette.id)
 	return result
 
 
@@ -150,6 +208,19 @@ static func grouped_new_labels(register: Dictionary, ids: Array) -> Array[String
 			if award.id in ids:
 				result.append(award.label)
 				break
+	for vignette: Dictionary in register.get("vignettes", []):
+		if vignette.id in ids:
+			result.append(vignette.label)
+	return result
+
+
+static func vignette_rows(register: Dictionary, profile: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var earned: Array = profile.get("guild_honors", {}).get("earned_ids", [])
+	for vignette: Dictionary in register.get("vignettes", []):
+		if vignette.id in earned:
+			result.append({"id": vignette.id, "label": vignette.label,
+				"vignette_id": vignette.vignette_id})
 	return result
 
 

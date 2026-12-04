@@ -138,9 +138,7 @@ func _ready() -> void:
 		_show_launch_error(launch.error)
 		return
 	if not launch.vignette.is_empty():
-		var vignette = load("res://presentation/book/vignette_page.gd").new()
-		var page := _book_page("vignette", -1.0, vignette)
-		vignette.populate(page, func() -> void: get_tree().quit())
+		_show_vignette(launch.vignette, func() -> void: get_tree().quit())
 		return
 	var path: String = launch.content if not launch.content.is_empty() else Catalog.DEFAULT_PATH
 	var content := Catalog.read_source(path, launch.content.is_empty())
@@ -321,7 +319,7 @@ func _read_launch_options(args: PackedStringArray) -> Dictionary:
 			launch[key] = value
 		seen[key] = true
 	if seen.has("vignette"):
-		if launch.vignette != "marta-edwin":
+		if GuildHonors.vignette_page_path(launch.vignette).is_empty():
 			return {"error": "Unknown vignette '%s'. Use --vignette=marta-edwin." % launch.vignette}
 		for key in ["mission", "content", "party", "loadout"]:
 			if seen.has(key):
@@ -341,6 +339,18 @@ func _show_launch_error(message: String, guidance := "") -> void:
 	var page := _book_page("error", -1.0, notice)
 	notice.heading(page, "Could not start the game", "Check your launch options and try again.", true)
 	notice.launch_detail(page, "LaunchErrorText", message + ("" if guidance.is_empty() else "\n" + guidance))
+
+
+func _show_vignette(id: String, close_requested: Callable, allow_cancel := false) -> void:
+	var path := GuildHonors.vignette_page_path(id)
+	if path.is_empty():
+		return
+	var script := load(path) as GDScript
+	if script == null:
+		return
+	var vignette = script.new()
+	var page := _book_page("vignette", -1.0, vignette)
+	vignette.populate(page, close_requested, allow_cancel)
 
 
 func _book_page(screen: String, gutter := -1.0, book: GuildBookPage = null) -> VBoxContainer:
@@ -548,7 +558,16 @@ func _reconcile_guild_honors() -> String:
 	var count: int = result.newly_earned_ids.size()
 	if count == 0:
 		return ""
-	return "Your guild record earned %d %s." % [count, "title" if count == 1 else "titles"]
+	var register := GuildHonors.read_stock()
+	var title_count := 0
+	for id: String in result.newly_earned_ids:
+		if not GuildHonors.title_label(register, id).is_empty():
+			title_count += 1
+	if title_count == count:
+		return "Your guild record earned %d %s." % [count, "title" if count == 1 else "titles"]
+	if title_count == 0:
+		return "Your guild record unlocked %d %s." % [count, "vignette" if count == 1 else "vignettes"]
+	return "Your guild record earned %d honors." % count
 
 
 func _return_honors_notice(ids: Array) -> String:
@@ -559,13 +578,23 @@ func _return_honors_notice(ids: Array) -> String:
 	return "New guild honors: %s%s." % [labels[0], extra]
 
 
-func _show_guild_honors() -> void:
+func _show_guild_honors(focus_vignette_id := "") -> void:
 	var honors := GuildHonorsPage.new()
 	var page := _book_page("honors", -1.0, honors)
 	honors.back_requested.connect(_back_from_guild_honors)
 	honors.title_requested.connect(_save_guild_title)
 	honors.title_reload_requested.connect(_reload_guild_title)
-	honors.populate(page, _guild_honors_model())
+	honors.vignette_requested.connect(_open_honors_vignette)
+	honors.populate(page, _guild_honors_model(), focus_vignette_id)
+
+
+func _open_honors_vignette(id: String) -> void:
+	if _screen != "honors":
+		return
+	for entry: Dictionary in GuildHonors.vignette_rows(GuildHonors.read_stock(), _guild_profile):
+		if entry.id == id:
+			_show_vignette(entry.vignette_id, _show_guild_honors.bind(id), true)
+			return
 
 
 func _guild_honors_model(feedback := "") -> Dictionary:
@@ -579,6 +608,7 @@ func _guild_honors_model(feedback := "") -> Dictionary:
 		display_profile.guild_honors.equipped_title_id = null
 	return {
 		"rows": GuildHonors.rows(register, display_profile),
+		"vignettes": GuildHonors.vignette_rows(register, display_profile),
 		"guild_name": _guild_profile.name,
 		"equipped_label": GuildHonors.equipped_title_label(register, display_profile),
 		"has_stored_title": title_id != null and not _honors_title_unconfirmed,

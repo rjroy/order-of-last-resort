@@ -54,6 +54,7 @@ func _run() -> void:
 	await _blocked_catchup_and_reload(store)
 	await _ambiguous_title_readback()
 	await _incompatible_board_back(store)
+	await _vignette_from_honors(store)
 	_cleanup()
 
 
@@ -70,6 +71,7 @@ func _empty_register() -> void:
 	_check("No honors recorded yet. Titles appear as your company defeats enemies and returns to the guild." in _visible_text(),
 		"Empty register explains how titles appear")
 	_check(_node("Honor_goblin_slayer") == null, "Undiscovered families are hidden")
+	_check(_node("Vignette_not_so_bad") == null, "Unearned vignette button is hidden")
 	var back := _node("BackToCommissions") as BaseButton
 	_check(back != null and viewport.gui_get_focus_owner() == back,
 		"Empty register focuses page Back")
@@ -77,6 +79,56 @@ func _empty_register() -> void:
 		await _press("BackToCommissions")
 		_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Back focuses Guild honors")
 	_check(FileAccess.get_file_as_bytes(profile_path) == before, "Browsing empty honors does not write")
+
+
+func _vignette_from_honors(store) -> void:
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(profile_path))
+	if not disk is Dictionary:
+		_check(false, "Vignette scene fixture reads the profile")
+		return
+	disk.guild_record.completed_outings = [
+		{"hero_ids": ["bard", "healer", "knight"], "count": "1"},
+		{"hero_ids": ["healer", "knight", "wizard"], "count": "2"},
+	]
+	if not _write_bytes(JSON.stringify(disk).to_utf8_buffer()):
+		return
+	await _launch_normal()
+	var saved: Dictionary = store.load_profile(profile_path)
+	_check("not_so_bad" in saved.get("guild_honors", {}).get("earned_ids", []),
+		"Normal launch catches up the earned vignette")
+	var entry := _node("GuildHonors") as BaseButton
+	if entry == null or entry.disabled or not entry.is_visible_in_tree():
+		_check(false, "Board exposes Honors for vignette")
+		return
+	var before := FileAccess.get_file_as_bytes(profile_path)
+	await _press("GuildHonors")
+	_check("Vignettes" in _visible_text(), "Honors shows the Vignettes section")
+	var action := _node("Vignette_not_so_bad") as BaseButton
+	_check(action != null and action.is_visible_in_tree() and not action.disabled,
+		"Earned Not So Bad vignette is available")
+	if action == null or not action.is_visible_in_tree() or action.disabled:
+		return
+	await _press("Vignette_not_so_bad")
+	_check(scene.current_screen() == "vignette", "Honors opens the actual vignette")
+	_check("You held the line, Edwin. Rather well." in _visible_text(),
+		"Vignette displays Marta's complete caption")
+	var replay := _node("VignetteReplay") as BaseButton
+	_check(replay != null and replay.is_visible_in_tree() and not replay.disabled,
+		"Book vignette offers Replay")
+	if replay != null and replay.is_visible_in_tree() and not replay.disabled:
+		await _press("VignetteReplay")
+		_check("You held the line, Edwin. Rather well." in _visible_text(),
+			"Replay retains the vignette caption")
+	var close := _node("VignetteClose") as BaseButton
+	_check(close != null and close.is_visible_in_tree() and not close.disabled,
+		"Book vignette offers Close")
+	if close != null and close.is_visible_in_tree() and not close.disabled:
+		await _press("VignetteClose")
+		action = _node("Vignette_not_so_bad") as BaseButton
+		_check(action != null and action.is_visible_in_tree() and viewport.gui_get_focus_owner() == action,
+			"Closing returns to Honors and focuses the vignette button")
+	_check(FileAccess.get_file_as_bytes(profile_path) == before,
+		"Opening, replaying and closing the vignette are read-only")
 
 
 func _write_v5_history() -> bool:

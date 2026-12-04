@@ -3,8 +3,12 @@ extends "res://presentation/book/guild_book_page.gd"
 
 const CAPTION := "You held the line, Edwin. Rather well."
 
+var _close_requested: Callable
 
-func populate(page: VBoxContainer, close_requested: Callable) -> void:
+
+func populate(page: VBoxContainer, close_requested: Callable, allow_cancel := false) -> void:
+	_close_requested = close_requested
+	set_process_unhandled_input(allow_cancel)
 	page.add_theme_constant_override("separation", 12)
 	var title := text(page, "Marta and Edwin", 36, INK, "display")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -31,6 +35,14 @@ func populate(page: VBoxContainer, close_requested: Callable) -> void:
 	var close := button(actions, "VignetteClose", "Close")
 	close.focus_mode = Control.FOCUS_ALL
 	close.pressed.connect(close_requested)
+	if allow_cancel:
+		close.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_requested.call()
 
 
 class Illustration extends Control:

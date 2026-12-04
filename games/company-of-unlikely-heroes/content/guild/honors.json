@@ -160,5 +160,14 @@
       "member_ids": ["captain"],
       "awards": [{"id": "out_of_office_permanently", "rank": 0, "threshold": 3}]
     }
+  ],
+  "vignettes": [
+    {
+      "id": "not_so_bad",
+      "label": "Not So Bad",
+      "vignette_id": "marta-edwin",
+      "hero_ids": ["healer", "knight"],
+      "threshold": 3
+    }
   ]
 }

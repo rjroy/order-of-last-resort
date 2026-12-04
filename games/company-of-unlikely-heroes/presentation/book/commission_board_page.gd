@@ -3,6 +3,8 @@ extends "res://presentation/book/guild_bound_page.gd"
 
 const PRINT_RULE := Color("#8c7654")
 const LONG_STAMP := Color("#97471f")
+const AchievementToast := preload("res://presentation/book/guild_achievement_toast.gd")
+const CONFIRMED_TOAST_SECONDS := 10.0
 
 var _compact := false
 var _illustrated_postings: Array[Dictionary] = []
@@ -40,9 +42,16 @@ func _build_footer(page: Control, model: Dictionary) -> void:
 	var foot := BoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	page.add_child(foot)
-	var note := text(foot, "The mission count includes the final mission.", 16 if _compact else 21, INK, "italic")
-	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var note_slot := MarginContainer.new()
+	note_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(note_slot)
+	var note := text(note_slot, "The mission count includes the final mission.", 16 if _compact else 21, INK, "italic")
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var awards: Dictionary = model.get("honors_awards", {})
+	if not awards.is_empty():
+		_show_footer_award(note_slot, note, awards, model.get("honors_catch_up", false))
 	var utility := HFlowContainer.new()
 	utility.alignment = FlowContainer.ALIGNMENT_END
 	utility.add_theme_constant_override("h_separation", 8 if _compact else 10)
@@ -78,6 +87,21 @@ func _build_footer(page: Control, model: Dictionary) -> void:
 		utility.custom_minimum_size.x = 0.0 if foot.vertical else required_width
 	resized.connect(reflow)
 	reflow.call()
+
+
+func _show_footer_award(slot: Control, note: Label, awards: Dictionary, catch_up: bool) -> void:
+	var status := "Earned"
+	var compact_status := status
+	if catch_up:
+		status = "Earned from your guild record"
+	elif awards.reward_kind == "vignette":
+		status = "Vignette unlocked"
+		compact_status = "Unlocked"
+	var toast := AchievementToast.new()
+	slot.add_child(toast)
+	toast.expired.connect(note.show)
+	note.hide()
+	toast.present(awards, status, compact_status, _face, 16 if _compact else 19, CONFIRMED_TOAST_SECONDS)
 
 
 func _build_header(page: Control, guild_name: String, guild_title: String, points: int,
@@ -139,7 +163,6 @@ func _build_board_status(page: Control, model: Dictionary) -> void:
 	if not str(model.receipt).is_empty():
 		text(notices, model.receipt, 16 if _compact else 19, SUBTLE, "display")
 	for status: Array in [
-		["honors_notice", "HonorsNotice", FOREST],
 		["honors_warning", "HonorsWarning", RUST],
 		["title_warning", "BoardTitleWarning", RUST],
 	]:

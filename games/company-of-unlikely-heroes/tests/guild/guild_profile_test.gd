@@ -154,6 +154,7 @@ func _test_profile() -> void:
 	_test_honors_schema()
 	_test_honors_return()
 	_test_honors_catalog()
+	_test_honors_catalog_rows()
 	_test_honors_mutations()
 	_test_vignette_catchup()
 
@@ -649,6 +650,68 @@ func _test_honors_catalog() -> void:
 		invalid.vignettes[0].hero_ids = ["healer", summon]
 		_check(honors.build_register(invalid, defs).has("error"),
 			"Non-recruitable stock hero %s is rejected from vignette requirements" % summon)
+	_check(stock.vignettes[0].get("hidden_until_earned") == true,
+		"Not So Bad authors its hidden-until-earned disclosure")
+	invalid = stock.duplicate(true)
+	invalid.vignettes[0]["hidden_until_earned"] = "yes"
+	_check(honors.build_register(invalid, defs).has("error"),
+		"Vignette hidden-until-earned must be boolean")
+
+
+func _test_honors_catalog_rows() -> void:
+	var honors: Script = load("res://guild/guild_honors.gd")
+	var register: Dictionary = honors.read_stock()
+	if register.has("error"):
+		_check(false, "Catalog rows fixture loads stock honors")
+		return
+	var profile := {"guild_record": {"enemy_kills": {}, "completed_outings": []},
+		"guild_honors": {"earned_ids": [], "equipped_title_id": null}}
+	var rows: Array = honors.rows(register, profile)
+	var actual_ids: Array = []
+	var award_ids: Array = []
+	for row: Dictionary in rows:
+		actual_ids.append(row.get("id"))
+		_check(row.get("count", -1) == 0 and not str(row.get("requirement", "")).is_empty(),
+			"Fresh public family exposes zero progress and requirement: " + str(row.get("id")))
+		for rank: Dictionary in row.get("ranks", []):
+			award_ids.append(rank.get("id"))
+			_check(rank.get("earned") == false and rank.get("equipped") == false
+				and rank.get("requirement_met") == false and rank.get("threshold", 0) > 0,
+				"Fresh public award is unearned with its threshold: " + str(rank.get("id")))
+	var expected_ids: Array = []
+	var expected_awards: Array = []
+	for entry: Dictionary in register.entries:
+		expected_ids.append(entry.id)
+		for award: Dictionary in entry.awards:
+			expected_awards.append(award.id)
+	_check(rows.size() == 16 and actual_ids == expected_ids,
+		"Fresh catalog lists all 16 title families in authored order")
+	_check(award_ids.size() == 32 and award_ids == expected_awards,
+		"Fresh catalog lists all 32 title awards in authored order")
+
+	var locked: Array = honors.vignette_rows(register, profile)
+	_check(locked.size() == 1, "Fresh catalog includes the hidden vignette")
+	if locked.size() == 1:
+		var row: Dictionary = locked[0]
+		_check(row.get("id") == "not_so_bad" and row.get("label") == "Not So Bad",
+			"Hidden vignette retains its real identity")
+		for key in ["requirement", "progress", "count", "threshold", "hero_ids",
+				"vignette_id", "action", "reward", "caption"]:
+			_check(not row.has(key) or row[key] == null or row[key] == "",
+				"Unearned hidden vignette does not expose " + key)
+	profile.guild_record.completed_outings = [{"hero_ids": ["healer", "knight"], "count": 3}]
+	_check("not_so_bad" in honors.eligible_ids(register, profile.guild_record),
+		"Hidden vignette remains eligible from its recorded criterion")
+	var added: Array = honors.grant_eligible(register, profile)
+	_check("not_so_bad" in added and honors.grant_eligible(register, profile).is_empty(),
+		"Hidden vignette grants once")
+	_check(honors.title_label(register, "not_so_bad").is_empty(),
+		"Vignette grant is not an equippable title")
+	var unlocked: Array = honors.vignette_rows(register, profile)
+	_check(unlocked.size() == 1 and unlocked[0].get("id") == "not_so_bad"
+		and unlocked[0].get("label") == "Not So Bad"
+		and unlocked[0].get("vignette_id") == "marta-edwin",
+		"Earned vignette exposes its real opening action without changing identity")
 
 
 func _test_vignette_catchup() -> void:

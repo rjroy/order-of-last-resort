@@ -1,0 +1,222 @@
+{
+  "source_sha256": "a77cbaf04843ed65b4e3400a9e72bfdb19de8e485bbc6bae5f9ca6cd5baf1d03",
+  "source_dimensions_px": [
+    1774,
+    887
+  ],
+  "source_colorspace": "sRGB",
+  "blank_cell": "284x272+1490+615",
+  "viewBox": [
+    0,
+    0,
+    64,
+    64
+  ],
+  "contact_sha256": "578a6d17a0f4d3b3ed909ca13a50b1eb2cf3ca736826787de885fe8da9351b05",
+  "motifs": [
+    {
+      "file": "goblin_slayer.svg",
+      "crop": "295x320+0+0",
+      "file_sha256": "cbb8a4aa3366cdd67ba0b54af0d091b1a2c3e2ec0047feaed91310a4659b3f11",
+      "ink_margins_px_at_256": [
+        48,
+        16,
+        48,
+        16
+      ],
+      "source_mask_iou": 0.9749
+    },
+    {
+      "file": "bruiser_slayer.svg",
+      "crop": "295x320+295+0",
+      "file_sha256": "ec1517f284ab264e25c4a005ca69fed731cf359e9ffd671fd91b91207c5950ce",
+      "ink_margins_px_at_256": [
+        23,
+        16,
+        23,
+        16
+      ],
+      "source_mask_iou": 0.9832
+    },
+    {
+      "file": "grunt_slayer.svg",
+      "crop": "295x320+590+0",
+      "file_sha256": "51260a18a6965342f07b301298b31c7bbb625b4dd53747a9197303b768ab1925",
+      "ink_margins_px_at_256": [
+        23,
+        16,
+        23,
+        16
+      ],
+      "source_mask_iou": 0.9905
+    },
+    {
+      "file": "archer_slayer.svg",
+      "crop": "295x320+885+0",
+      "file_sha256": "10120b3a306473b7f32aae2d8aa0365772c5eba2d9b2e6e63f8b141435e7b838",
+      "ink_margins_px_at_256": [
+        20,
+        16,
+        19,
+        16
+      ],
+      "source_mask_iou": 0.9788
+    },
+    {
+      "file": "harpooner_slayer.svg",
+      "crop": "310x320+1180+0",
+      "file_sha256": "1f2943ade491df44b9948a144f3867e8775033a56020d9c405931e5a7523aaf5",
+      "ink_margins_px_at_256": [
+        16,
+        80,
+        16,
+        80
+      ],
+      "source_mask_iou": 0.9716
+    },
+    {
+      "file": "hookhand_slayer.svg",
+      "crop": "284x320+1490+0",
+      "file_sha256": "65d17b0ec12112ae775199429b34c6f615853270defd00b80f44ce15f42c5e69",
+      "ink_margins_px_at_256": [
+        48,
+        16,
+        48,
+        16
+      ],
+      "source_mask_iou": 0.9802
+    },
+    {
+      "file": "raider_slayer.svg",
+      "crop": "295x295+0+320",
+      "file_sha256": "90a1f87cff0e270513ac75b882a516cc019b0da48b9250a6fe5948aff85e85e9",
+      "ink_margins_px_at_256": [
+        18,
+        16,
+        18,
+        16
+      ],
+      "source_mask_iou": 0.9826
+    },
+    {
+      "file": "slayer_of_slayers.svg",
+      "crop": "295x295+295+320",
+      "file_sha256": "b590ffcc66d1e08bd53f33208a11a9c84c0b54b855ada4bde2fc6402bf9f1a9a",
+      "ink_margins_px_at_256": [
+        26,
+        16,
+        26,
+        16
+      ],
+      "source_mask_iou": 0.9909
+    },
+    {
+      "file": "tall_order.svg",
+      "crop": "295x295+590+320",
+      "file_sha256": "bdf9863819d2daf1fa23c886b4d099e9f8124636c0d67aed9c10b70ff82ce9ee",
+      "ink_margins_px_at_256": [
+        36,
+        16,
+        36,
+        16
+      ],
+      "source_mask_iou": 0.9933
+    },
+    {
+      "file": "no_more_encores.svg",
+      "crop": "295x295+885+320",
+      "file_sha256": "e9d5f798bb7cfd4855522bb94977b19015d82251d2b4a8c7451e70df73032040",
+      "ink_margins_px_at_256": [
+        16,
+        20,
+        16,
+        20
+      ],
+      "source_mask_iou": 0.9667
+    },
+    {
+      "file": "shield_complaint_department.svg",
+      "crop": "310x295+1180+320",
+      "file_sha256": "05401c026234d15d62a0c767e3ff8fee0fde8612527218e482001b3c1c403faf",
+      "ink_margins_px_at_256": [
+        32,
+        16,
+        32,
+        16
+      ],
+      "source_mask_iou": 0.9938
+    },
+    {
+      "file": "three_points_of_disagreement.svg",
+      "crop": "284x295+1490+320",
+      "file_sha256": "4c4c1820d03357b52e92719ca81cfc27626c564b0b588cedae622708915ef1bb",
+      "ink_margins_px_at_256": [
+        40,
+        16,
+        40,
+        16
+      ],
+      "source_mask_iou": 0.9848
+    },
+    {
+      "file": "duel_process.svg",
+      "crop": "295x272+0+615",
+      "file_sha256": "0be7c7e1c96bb808ed5b8c325dbc99745d696813860d0847b881ac09745747db",
+      "ink_margins_px_at_256": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "source_mask_iou": 0.965
+    },
+    {
+      "file": "the_other_company.svg",
+      "crop": "295x272+295+615",
+      "file_sha256": "741a5283dafffd52bd157717a191cbe1e28005dd51978f5172cd689437a5a7db",
+      "ink_margins_px_at_256": [
+        16,
+        47,
+        16,
+        47
+      ],
+      "source_mask_iou": 0.9715
+    },
+    {
+      "file": "collections_department.svg",
+      "crop": "295x272+590+615",
+      "file_sha256": "5ad7c7aed5cfce562f0af6adefaaacab5f216b7322f6af234691993f1e2c5a9b",
+      "ink_margins_px_at_256": [
+        23,
+        16,
+        23,
+        16
+      ],
+      "source_mask_iou": 0.9891
+    },
+    {
+      "file": "out_of_office_permanently.svg",
+      "crop": "295x272+885+615",
+      "file_sha256": "d3ff4365997e6e8f53b2ca21d911764d3e7b8b29b2daafae44ed4ba3d8302138",
+      "ink_margins_px_at_256": [
+        28,
+        16,
+        28,
+        16
+      ],
+      "source_mask_iou": 0.9854
+    },
+    {
+      "file": "not_so_bad.svg",
+      "crop": "310x272+1180+615",
+      "file_sha256": "94df03dcf25d223db35cbe6844de5f1d974bef9c692ec3e4a4bfff9b413f1ef6",
+      "ink_margins_px_at_256": [
+        16,
+        43,
+        16,
+        43
+      ],
+      "source_mask_iou": 0.9779
+    }
+  ]
+}

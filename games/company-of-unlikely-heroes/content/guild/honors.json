@@ -4,6 +4,7 @@
       "id": "goblin_slayer",
       "category": "slayer",
       "label": "Goblin Slayer",
+      "deed_subject": "goblins",
       "requirement": "Defeat goblins in stock campaign commissions.",
       "member_ids": ["goblin"],
       "awards": [
@@ -16,6 +17,7 @@
       "id": "bruiser_slayer",
       "category": "slayer",
       "label": "Bruiser Slayer",
+      "deed_subject": "bruisers",
       "requirement": "Defeat bruisers in stock campaign commissions.",
       "member_ids": ["bruiser", "road_windup_bruiser"],
       "awards": [
@@ -28,6 +30,7 @@
       "id": "grunt_slayer",
       "category": "slayer",
       "label": "Grunt Slayer",
+      "deed_subject": "grunts",
       "requirement": "Defeat grunts in stock campaign commissions.",
       "member_ids": ["grunt"],
       "awards": [
@@ -40,6 +43,7 @@
       "id": "archer_slayer",
       "category": "slayer",
       "label": "Archer Slayer",
+      "deed_subject": "archers",
       "requirement": "Defeat archers in stock campaign commissions.",
       "member_ids": ["archer", "road_crate_archer", "road_longbow_archer"],
       "awards": [
@@ -52,6 +56,7 @@
       "id": "harpooner_slayer",
       "category": "slayer",
       "label": "Harpooner Slayer",
+      "deed_subject": "harpooners",
       "requirement": "Defeat harpooners in stock campaign commissions.",
       "member_ids": ["harpooner"],
       "awards": [
@@ -64,6 +69,7 @@
       "id": "hookhand_slayer",
       "category": "slayer",
       "label": "Hookhand Slayer",
+      "deed_subject": "hookhands",
       "requirement": "Defeat hookhands in stock campaign commissions.",
       "member_ids": ["hookhand"],
       "awards": [
@@ -76,6 +82,7 @@
       "id": "raider_slayer",
       "category": "slayer",
       "label": "Raider Slayer",
+      "deed_subject": "certain raider foes",
       "requirement": "Counts certain raider foes. Goblins don't count, even when a field report calls them raiders.",
       "member_ids": ["frontier_wagon_raider", "road_valley_raider", "dragon_valley_raider"],
       "awards": [
@@ -88,6 +95,7 @@
       "id": "slayer_of_slayers",
       "category": "slayer",
       "label": "Slayer of Slayers",
+      "deed_subject": "slayers",
       "requirement": "Defeat slayers in stock campaign commissions.",
       "member_ids": ["dragon_slayer", "sale_shield_slayer"],
       "awards": [
@@ -100,6 +108,7 @@
       "id": "tall_order",
       "category": "other",
       "label": "Tall Order",
+      "deed_subject": "ogres or swinging giants",
       "requirement": "Defeat ogres or swinging giants in stock campaign commissions.",
       "member_ids": ["road_swing_giant", "ogre"],
       "awards": [{"id": "tall_order", "rank": 0, "threshold": 5}]
@@ -108,6 +117,7 @@
       "id": "no_more_encores",
       "category": "other",
       "label": "No More Encores",
+      "deed_subject": "war drummers",
       "requirement": "Defeat war drummers in stock campaign commissions.",
       "member_ids": ["frontier_war_drummer"],
       "awards": [{"id": "no_more_encores", "rank": 0, "threshold": 3}]
@@ -116,6 +126,7 @@
       "id": "shield_complaint_department",
       "category": "other",
       "label": "Shield Complaint Department",
+      "deed_subject": "certain shield-bearing foes",
       "requirement": "Defeat certain shield-bearing foes in stock campaign commissions.",
       "member_ids": ["shieldbearer", "sale_shield_slayer"],
       "awards": [{"id": "shield_complaint_department", "rank": 0, "threshold": 5}]
@@ -124,6 +135,7 @@
       "id": "three_points_of_disagreement",
       "category": "other",
       "label": "Three Points of Disagreement",
+      "deed_subject": "long spearmen",
       "requirement": "Defeat long spearmen in stock campaign commissions.",
       "member_ids": ["road_long_spearman"],
       "awards": [{"id": "three_points_of_disagreement", "rank": 0, "threshold": 5}]
@@ -132,6 +144,7 @@
       "id": "duel_process",
       "category": "other",
       "label": "Duel Process",
+      "deed_subject": "duelists",
       "requirement": "Defeat duelists in stock campaign commissions.",
       "member_ids": ["duelist"],
       "awards": [{"id": "duel_process", "rank": 0, "threshold": 4}]
@@ -140,6 +153,7 @@
       "id": "the_other_company",
       "category": "other",
       "label": "The Other Company",
+      "deed_subject": "rival company members",
       "requirement": "Defeat members of the rival company in stock campaign commissions.",
       "member_ids": ["rival_knight", "rival_wizard", "rival_healer"],
       "awards": [{"id": "the_other_company", "rank": 0, "threshold": 6}]
@@ -148,6 +162,7 @@
       "id": "collections_department",
       "category": "other",
       "label": "Collections Department",
+      "deed_subject": "armor lenders",
       "requirement": "Defeat armor lenders in stock campaign commissions.",
       "member_ids": ["road_armor_lender"],
       "awards": [{"id": "collections_department", "rank": 0, "threshold": 3}]
@@ -156,6 +171,7 @@
       "id": "out_of_office_permanently",
       "category": "other",
       "label": "Out of Office, Permanently",
+      "deed_subject": "cowardly captains",
       "requirement": "Defeat cowardly captains in stock campaign commissions.",
       "member_ids": ["captain"],
       "awards": [{"id": "out_of_office_permanently", "rank": 0, "threshold": 3}]
@@ -165,9 +181,11 @@
     {
       "id": "not_so_bad",
       "label": "Not So Bad",
+      "deed_subject": "wins with Marta and Edwin",
       "vignette_id": "marta-edwin",
       "hero_ids": ["healer", "knight"],
-      "threshold": 3
+      "threshold": 3,
+      "hidden_until_earned": true
     }
   ]
 }

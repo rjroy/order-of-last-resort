@@ -20,6 +20,16 @@ func _run() -> void:
 		_cleanup()
 		return
 	await _empty_register()
+	viewport.size = Vector2i(720, 615)
+	await _launch_normal()
+	var fresh_entry := _node("GuildHonors") as BaseButton
+	if fresh_entry != null and fresh_entry.is_visible_in_tree() and not fresh_entry.disabled:
+		await _press("GuildHonors")
+		await _check_identity_end_visible()
+		await _press("BackToCommissions")
+	else:
+		_check(false, "Fresh narrow board exposes Guild honors")
+	viewport.size = VIEWPORT_SIZE
 	if not _write_v5_history():
 		_cleanup()
 		return
@@ -30,13 +40,12 @@ func _run() -> void:
 	for id in ["goblin_slayer_1", "goblin_slayer_2", "goblin_slayer_3", "tall_order"]:
 		_check(id in earned, "Normal launch catches up recorded award " + id)
 	_check(honors.get("equipped_title_id") == null, "Catch-up does not equip a title")
-	_check("Your guild record earned 4 titles." in _visible_text(),
-		"Catch-up announces one summary for all four awards")
+	_check_catchup_toast()
 	for size in [Vector2i(1280, 820), Vector2i(960, 615)]:
 		viewport.size = size
 		await _launch_normal()
 		_check(store.load_profile(profile_path) == caught_up, "Repeated launch does not rewrite awards")
-		_check("Your guild record earned 4 titles." not in _visible_text(), "Catch-up notice does not repeat")
+		_check_no_achievement_toast("Catch-up notice does not repeat")
 		if size == Vector2i(960, 615):
 			_check_compact_board_illustrations()
 		await _browse_and_equip(store, size)
@@ -58,6 +67,25 @@ func _run() -> void:
 	_cleanup()
 
 
+func _check_catchup_toast() -> void:
+	var toast := _node("GuildAchievementToast") as Control
+	_check(toast != null and toast.is_visible_in_tree(), "Catch-up shows the achievement toast")
+	if toast == null or not toast.is_visible_in_tree():
+		return
+	var words := ""
+	for node in [toast] + toast.find_children("*", "", true, false):
+		if node is Control and node.is_visible_in_tree() \
+				and (node is Label or node is RichTextLabel or node is BaseButton):
+			words += " " + str(node.text)
+	_check("Goblin Slayer III" in words and "100" in words and "goblin" in words.to_lower(),
+		"Catch-up toast names Goblin Slayer III and its recorded deed")
+
+
+func _check_no_achievement_toast(message: String) -> void:
+	var toast := _node("GuildAchievementToast") as Control
+	_check(toast == null or not toast.is_visible_in_tree(), message)
+
+
 func _empty_register() -> void:
 	var entry := _node("GuildHonors") as BaseButton
 	_check(entry != null and entry.is_visible_in_tree() and not entry.disabled,
@@ -68,17 +96,107 @@ func _empty_register() -> void:
 		return
 	var before := FileAccess.get_file_as_bytes(profile_path)
 	await _press("GuildHonors")
-	_check("No honors recorded yet. Titles appear as your company defeats enemies and returns to the guild." in _visible_text(),
-		"Empty register explains how titles appear")
-	_check(_node("Honor_goblin_slayer") == null, "Undiscovered families are hidden")
-	_check(_node("Vignette_not_so_bad") == null, "Unearned vignette button is hidden")
+	for id in ["goblin_slayer", "bruiser_slayer", "grunt_slayer", "archer_slayer",
+			"harpooner_slayer", "hookhand_slayer", "raider_slayer", "slayer_of_slayers",
+			"tall_order", "no_more_encores", "shield_complaint_department",
+			"three_points_of_disagreement", "duel_process", "the_other_company",
+			"collections_department", "out_of_office_permanently"]:
+		var row := _node("Honor_" + id) as BaseButton
+		_check(row != null and row.is_visible_in_tree(), "Fresh catalog lists " + id)
+	for heading in ["Slayer titles", "Other titles", "Vignettes"]:
+		_check(heading in _visible_text(), "Fresh catalog shows " + heading)
+	var family := _node("Honor_goblin_slayer") as BaseButton
+	if family != null and family.is_visible_in_tree():
+		await _press("Honor_goblin_slayer")
+		_check("0 / 10 recorded kills" in _visible_text(), "Public unearned rank shows zero progress")
+		for id in ["goblin_slayer_1", "goblin_slayer_2", "goblin_slayer_3"]:
+			var rank := _node("HonorRank_" + id) as BaseButton
+			_check(rank != null and rank.is_visible_in_tree(), "Fresh family detail lists " + id)
+		var equip := _node("EquipTitle") as BaseButton
+		_check(equip == null or not equip.is_visible_in_tree(), "Unearned title has no Equip action")
+	await _check_identity_end_visible()
+	var vignette := _node("Vignette_not_so_bad") as Control
+	_check(vignette != null and vignette.is_visible_in_tree(), "Hidden vignette has a register row")
+	if vignette != null and vignette.is_visible_in_tree():
+		_check(not vignette is BaseButton,
+			"Identity-only vignette row does not expose a button action to assistive technology")
+		var slip := vignette.get_parent()
+		var icon := slip.find_child("HonorIcon", true, false) as Control
+		_check(icon != null and icon.is_visible_in_tree() and icon.size.x > 0 and icon.size.y > 0,
+			"Hidden vignette has a visible neutral icon mark")
+		if icon is Label:
+			_check(not (icon as Label).text.strip_edges().is_empty(), "Neutral icon label contains a mark")
+		var disclosure := ""
+		for node in [slip] + slip.find_children("*", "", true, false):
+			if node is Control and node.is_visible_in_tree():
+				disclosure += str(node.accessibility_name) + " " + str(node.accessibility_description) \
+					+ " " + str(node.tooltip_text) + " "
+				if node is Label or node is BaseButton:
+					disclosure += str(node.text) + " "
+		_check("Not So Bad" in disclosure, "Hidden vignette exposes its actual name")
+		for forbidden in ["Marta", "Edwin", "commission", "3", "/", "Open vignette", "locked"]:
+			_check(forbidden.to_lower() not in disclosure.to_lower(),
+				"Hidden vignette row does not disclose " + forbidden)
+		_check(vignette.tooltip_text.is_empty(), "Hidden vignette row has no tooltip")
+		vignette.grab_focus()
+		await process_frame
+		_check(viewport.gui_get_focus_owner() == vignette, "Hidden vignette row accepts keyboard focus")
+		await _honors_action("ui_up")
+		_check(viewport.gui_get_focus_owner() != vignette,
+			"Keyboard can navigate away from the hidden vignette row")
+		await _honors_action("ui_down")
+		_check(viewport.gui_get_focus_owner() == vignette,
+			"Keyboard can navigate back to the hidden vignette row")
+		var text_before_accept := _visible_text()
+		var screen_before_accept: String = scene.current_screen()
+		await _honors_action("ui_accept")
+		_check(scene.current_screen() == screen_before_accept and _visible_text() == text_before_accept,
+			"Activating the identity-only row does not open a detail or reward")
+		_check(_node("OpenVignette_not_so_bad") == null \
+			or not (_node("OpenVignette_not_so_bad") as Control).is_visible_in_tree(),
+			"Unearned vignette has no reward action")
 	var back := _node("BackToCommissions") as BaseButton
-	_check(back != null and viewport.gui_get_focus_owner() == back,
-		"Empty register focuses page Back")
+	_check(back != null and back.is_visible_in_tree(), "Fresh catalog provides page Back")
 	if back != null and not back.disabled:
 		await _press("BackToCommissions")
 		_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Back focuses Guild honors")
 	_check(FileAccess.get_file_as_bytes(profile_path) == before, "Browsing empty honors does not write")
+
+
+func _check_identity_end_visible() -> void:
+	var register := _node("HonorRegisterScroll") as ScrollContainer
+	var first := _node("Honor_goblin_slayer") as Control
+	var identity := _node("Vignette_not_so_bad") as Control
+	if register == null or first == null or identity == null:
+		_check(false, "Fresh register exposes the first and hidden last rows at %s" % viewport.size)
+		return
+	first.grab_focus()
+	await process_frame
+	await process_frame
+	await _honors_action("ui_end")
+	await process_frame
+	await process_frame
+	_check(viewport.gui_get_focus_owner() == identity,
+		"End focuses the hidden last row at %s" % viewport.size)
+	# Identity is a Label inside a line inside the paper Sheet. The focus
+	# outline is drawn inside that Sheet, not around the smaller Label.
+	var sheet := identity.get_parent().get_parent() as PanelContainer
+	_check(sheet != null and sheet.is_visible_in_tree() and sheet.get("keyboard_focused") == true,
+		"Hidden row paper draws its keyboard focus outline at %s" % viewport.size)
+	if sheet == null:
+		return
+	var clip := register.get_global_rect()
+	var scrollbar := register.get_v_scroll_bar()
+	if scrollbar.is_visible_in_tree():
+		clip.end.x = minf(clip.end.x, scrollbar.get_global_rect().position.x)
+	var paper_rect := sheet.get_global_rect()
+	var icon := sheet.find_child("HonorIcon", true, false) as Control
+	# Half a logical pixel permits rounding; the 3px focus stroke is inset 7px
+	# from the paper edge, so containing the paper also contains the stroke.
+	_check(clip.grow(0.5).encloses(paper_rect),
+		"End reveals the entire hidden vignette paper and focus outline inside register clipping bounds at %s" % viewport.size)
+	_check(icon != null and clip.grow(0.5).encloses(icon.get_global_rect()),
+		"End reveals the entire hidden vignette stamp inside register clipping bounds at %s" % viewport.size)
 
 
 func _vignette_from_honors(store) -> void:
@@ -103,12 +221,33 @@ func _vignette_from_honors(store) -> void:
 	var before := FileAccess.get_file_as_bytes(profile_path)
 	await _press("GuildHonors")
 	_check("Vignettes" in _visible_text(), "Honors shows the Vignettes section")
-	var action := _node("Vignette_not_so_bad") as BaseButton
-	_check(action != null and action.is_visible_in_tree() and not action.disabled,
-		"Earned Not So Bad vignette is available")
-	if action == null or not action.is_visible_in_tree() or action.disabled:
+	var row := _node("Vignette_not_so_bad") as BaseButton
+	_check(row != null and row.is_visible_in_tree() and not row.disabled,
+		"Earned Not So Bad catalog row is available")
+	if row == null or not row.is_visible_in_tree() or row.disabled:
 		return
 	await _press("Vignette_not_so_bad")
+	_check(scene.current_screen() != "vignette", "Selecting the row inspects without opening the reward")
+	var action := _node("OpenVignette_not_so_bad") as BaseButton
+	_check(action != null and action.is_visible_in_tree() and not action.disabled,
+		"Earned vignette detail offers Open vignette")
+	if action == null or not action.is_visible_in_tree() or action.disabled:
+		return
+	var register := _node("HonorRegisterScroll") as ScrollContainer
+	_check(viewport.size == Vector2i(1280, 820) and register != null and register.is_visible_in_tree(),
+		"Vignette scroll restoration uses the wide register")
+	var scroll_before := -1
+	if register != null and register.is_visible_in_tree():
+		# Leave the selected vignette detail open while the register is scrolled
+		# away from its row, as a player can do with the scrollbar.
+		register.scroll_vertical = 0
+		await process_frame
+		await process_frame
+		scroll_before = register.scroll_vertical
+		_check(not register.get_global_rect().intersects(row.get_global_rect()),
+			"Selected vignette row is offscreen at the captured register position")
+		_check(action.is_visible_in_tree(), "Vignette detail stays open while the register scrolls away")
+	await _press("OpenVignette_not_so_bad")
 	_check(scene.current_screen() == "vignette", "Honors opens the actual vignette")
 	_check("You held the line, Edwin. Rather well." in _visible_text(),
 		"Vignette displays Marta's complete caption")
@@ -124,9 +263,16 @@ func _vignette_from_honors(store) -> void:
 		"Book vignette offers Close")
 	if close != null and close.is_visible_in_tree() and not close.disabled:
 		await _press("VignetteClose")
-		action = _node("Vignette_not_so_bad") as BaseButton
-		_check(action != null and action.is_visible_in_tree() and viewport.gui_get_focus_owner() == action,
-			"Closing returns to Honors and focuses the vignette button")
+		row = _node("Vignette_not_so_bad") as BaseButton
+		_check(row != null and row.is_visible_in_tree() and viewport.gui_get_focus_owner() == row,
+			"Closing returns to Honors and focuses the vignette row")
+		await process_frame
+		await process_frame
+		register = _node("HonorRegisterScroll") as ScrollContainer
+		_check(scroll_before >= 0 and register != null and register.scroll_vertical == scroll_before,
+			"Closing restores the exact captured register scroll even with the focused row offscreen")
+		_check(row != null and viewport.gui_get_focus_owner() == row,
+			"Restored scroll does not displace focus from the vignette row")
 	_check(FileAccess.get_file_as_bytes(profile_path) == before,
 		"Opening, replaying and closing the vignette are read-only")
 
@@ -160,7 +306,8 @@ func _browse_and_equip(store, size: Vector2i) -> void:
 	await _press("GuildHonors")
 	var family := _node("Honor_goblin_slayer") as BaseButton
 	_check(family != null and family.is_visible_in_tree(), "Earned Goblin family is listed")
-	_check(_node("Honor_archer_slayer") == null, "Unrecorded Archer family remains hidden")
+	var archer := _node("Honor_archer_slayer") as BaseButton
+	_check(archer != null and archer.is_visible_in_tree(), "Unrecorded Archer family remains listed")
 	if family == null:
 		return
 	var before := FileAccess.get_file_as_bytes(profile_path)
@@ -388,8 +535,7 @@ func _blocked_catchup_and_reload(store) -> void:
 	_check(scene.current_screen() == "commissions", "Blocked catch-up leaves commissions available")
 	_check("Couldn't update guild honors. Commissions are still available." in _visible_text(),
 		"Blocked catch-up displays the nonblocking board warning")
-	_check("Your guild record earned" not in _visible_text() and "New guild honors:" not in _visible_text(),
-		"Blocked catch-up does not announce unconfirmed awards")
+	_check_no_achievement_toast("Blocked catch-up does not announce unconfirmed awards")
 	_check(FileAccess.get_file_as_bytes(profile_path) == v5_bytes, "Blocked catch-up does not write")
 	var entry := _node("GuildHonors") as BaseButton
 	if entry != null and entry.is_visible_in_tree() and not entry.disabled:
@@ -413,6 +559,7 @@ func _blocked_catchup_and_reload(store) -> void:
 			await _press("BackToCommissions")
 			_check(FileAccess.get_file_as_bytes(profile_path) == v5_bytes,
 				"Ordinary Honors Back does not reconcile after lock clears")
+			_check_no_achievement_toast("Ordinary Honors Back does not announce an unconfirmed award")
 		else:
 			_check(false, "Blocked register provides Back")
 	else:
@@ -442,8 +589,7 @@ func _blocked_catchup_and_reload(store) -> void:
 				_check(scene.current_screen() == "commissions"
 					and "goblin_slayer_3" in reconciled.get("guild_honors", {}).get("earned_ids", []),
 					"Explicit profile Reload catches up eligible history after repair")
-				_check("Your guild record earned 4 titles." in _visible_text(),
-					"Successful explicit reload announces its new award batch")
+				_check_catchup_toast()
 			else:
 				_check(false, "Recovery offers Reload profile")
 	_remove_blocked_fixture()

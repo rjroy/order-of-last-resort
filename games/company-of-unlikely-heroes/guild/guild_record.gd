@@ -9,7 +9,7 @@ static func empty() -> Dictionary:
 	return {"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}
 
 
-## Decode a v5 record. An empty dictionary means the record is invalid.
+## Decode a scoped record (v5 onward). An empty dictionary means it is invalid.
 static func decode(value: Variant) -> Dictionary:
 	if not value is Dictionary or value.size() != 3 or not value.get("completed_outings") is Array:
 		return {}

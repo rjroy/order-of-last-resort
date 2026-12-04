@@ -4,7 +4,8 @@ extends RefCounted
 const DEFAULT_PATH := "user://guild_profile_v1.json"
 const CUSTOM_PATH := "user://custom_guild_profile_v1.json"
 const MAX_NAME_LENGTH := 80
-const FORMAT_VERSION := 5
+const FORMAT_VERSION := 6
+const RECORD_FORMAT_VERSION := 5
 const STORY_FORMAT_VERSION := 4
 const UNSCOPED_FORMAT_VERSION := 3
 const FOUNDERS := ["knight", "healer", "wizard"]
@@ -13,6 +14,7 @@ const MAX_COUNTER := 9223372036854775807
 const Adventure = preload("res://expedition/adventure.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Commissions = preload("res://expedition/commissions.gd")
+const GuildHonors = preload("res://guild/guild_honors.gd")
 const GuildRecord = preload("res://guild/guild_record.gd")
 const Progression = preload("res://guild/guild_progression.gd")
 const StoryChains = preload("res://expedition/story_chains.gd")
@@ -60,7 +62,12 @@ static func _with_write_lock(path: String, operation: Callable) -> Dictionary:
 	var result: Dictionary = operation.call()
 	error = DirAccess.remove_absolute(lock)
 	if error != OK:
-		return {"error": "Could not release profile lock %s: %s. If no game is running, remove this empty directory and retry." % [lock, error_string(error)]}
+		var diagnostic := "Could not release profile lock %s: %s. If no game is running, remove this empty directory and retry." % [lock, error_string(error)]
+		if result.has("error"):
+			return {"error": "%s\n%s" % [result.error, diagnostic]}
+		# The operation may already have replaced the canonical file. Don't
+		# return its candidate snapshot or any per-transaction award delta.
+		return {"error": diagnostic, "publication_unknown": true}
 	return result
 
 
@@ -169,7 +176,7 @@ static func load_profile(path: String) -> Dictionary:
 	# JSON numbers arrive as floats; Array membership uses strict variant types.
 	if not (version is int or version is float) \
 			or float(version) not in [1.0, 2.0, float(UNSCOPED_FORMAT_VERSION),
-				float(STORY_FORMAT_VERSION), float(FORMAT_VERSION)]:
+				float(STORY_FORMAT_VERSION), float(RECORD_FORMAT_VERSION), float(FORMAT_VERSION)]:
 		return {"error": "Unsupported or invalid profile format."}
 	if not data.get("name") is String or not data.get("board_seed") is String:
 		return {"error": "Invalid profile fields."}
@@ -278,6 +285,7 @@ static func _initialize_story_board(profile: Dictionary, defs: Dictionary, finge
 	profile["story_wins"] = {}
 	profile["story_replay_preferences"] = []
 	profile["guild_record"] = GuildRecord.empty()
+	profile["guild_honors"] = GuildHonors.empty()
 	profile["story_board"] = StoryChains.next_snapshot(defs, profile, fingerprint)
 
 
@@ -391,6 +399,75 @@ static func valid_loadouts(defs: Dictionary, profile: Dictionary, loadouts: Dict
 	return Progression.valid_loadouts(defs, profile, loadouts)
 
 
+## Read back the same scoped guild without preparing a board or awarding titles.
+static func load_honors_profile(path: String, expected_profile: Dictionary) -> Dictionary:
+	var current := _load_story_guild(path, expected_profile)
+	if not current.has("error") and not current.has("story_board"):
+		return {"error": "Guild honors are only available to a stock campaign guild."}
+	return current
+
+
+## Explicit catch-up for stock campaign entry. Rebase on the locked record
+## and write only when the current earned set gains an award.
+static func reconcile_honors(path: String, expected_profile: Dictionary) -> Dictionary:
+	print_verbose("Reconciling guild honors from the saved record.")
+	var result := _with_write_lock(path, func() -> Dictionary:
+		return _reconcile_honors_locked(path, expected_profile))
+	if result.has("error"):
+		print_verbose("Could not confirm guild honors reconciliation: %s" % result.error)
+	else:
+		print_verbose("Guild honors reconciliation confirmed %d new awards." % result.newly_earned_ids.size())
+	return result
+
+
+static func _reconcile_honors_locked(path: String, expected_profile: Dictionary) -> Dictionary:
+	var current := load_honors_profile(path, expected_profile)
+	if current.has("error"):
+		return current
+	var register := GuildHonors.read_stock()
+	if register.has("error"):
+		return register
+	var next := current.duplicate(true)
+	var added := GuildHonors.grant_eligible(register, next)
+	if added.is_empty():
+		return {"profile": current, "newly_earned_ids": added}
+	var written := _write_profile(path, next)
+	return written if written.has("error") else {"profile": written, "newly_earned_ids": added}
+
+
+## Select a known earned title (or clear with null) against the latest same guild.
+static func equip_title(path: String, expected_profile: Dictionary, title_id: Variant) -> Dictionary:
+	print_verbose("Updating guild title selection to %s." % str(title_id))
+	var result := _with_write_lock(path, func() -> Dictionary:
+		return _equip_title_locked(path, expected_profile, title_id))
+	if result.has("error"):
+		print_verbose("Could not confirm guild title selection: %s" % result.error)
+	else:
+		print_verbose("Guild title selection confirmed.")
+	return result
+
+
+static func _equip_title_locked(path: String, expected_profile: Dictionary, title_id: Variant) -> Dictionary:
+	var current := load_honors_profile(path, expected_profile)
+	if current.has("error"):
+		return current
+	if title_id != null:
+		var register := GuildHonors.read_stock()
+		if register.has("error"):
+			return register
+		if GuildHonors.title_label(register, title_id).is_empty() \
+				or title_id not in current.guild_honors.earned_ids:
+			return {"error": "Choose a known title this guild has earned."}
+	if is_same(current.guild_honors.equipped_title_id, title_id):
+		return {"profile": current}
+	var next := current.duplicate(true)
+	next.guild_honors.equipped_title_id = title_id
+	var written := _write_profile(path, next)
+	return written if written.has("error") else {"profile": written}
+
+
+## Success keeps the flat profile result, with newly_earned_ids present only
+## when this transaction wrote new honors and lock release succeeded.
 static func settle_return(path: String, profile: Dictionary, run: Dictionary, new_seed: int) -> Dictionary:
 	return _with_write_lock(path, func() -> Dictionary: return _settle_return_locked(path, profile, run, new_seed))
 
@@ -419,18 +496,29 @@ static func _settle_return_locked(path: String, profile: Dictionary, run: Dictio
 		return {"error": "The guild point balance is too large."}
 	next.points += receipt.points
 	next.last_receipt = receipt
+	var added: Array[String] = []
 	if current.has("story_board"):
 		if current.lifetime_points > MAX_COUNTER - receipt.points:
 			return {"error": "The guild lifetime point total is too large."}
 		if not GuildRecord.merge_outing(next.guild_record, run.get("guild_record_delta", {})):
 			return {"error": "The outing could not be added to the guild record."}
+		var register := GuildHonors.read_stock()
+		if register.has("error"):
+			return register
+		added = GuildHonors.grant_eligible(register, next)
 		next.lifetime_points += receipt.points
 		if _is_story_win(receipt):
 			if not next.story_wins.has(receipt.story_id):
 				next.story_wins[receipt.story_id] = []
 			next.story_wins[receipt.story_id].append(receipt.destination_id)
 		next.story_board = StoryChains.next_snapshot(run.catalog.defs, next, current.story_board.fingerprint)
-	return _write_profile(path, next)
+	var written := _write_profile(path, next)
+	if written.has("error") or added.is_empty():
+		return written
+	# Keep the transient notice outside the candidate passed to the writer.
+	var result := written.duplicate()
+	result["newly_earned_ids"] = added
+	return result
 
 
 ## Verify readback separately from the write diagnostic. A failed lock release
@@ -470,7 +558,11 @@ static func _current_profile(path: String, profile: Dictionary) -> Dictionary:
 	var current := _load_existing_profile(path)
 	if current.has("error"):
 		return current
-	if current != profile:
+	var expected := profile
+	if profile.has("newly_earned_ids"):
+		expected = profile.duplicate()
+		expected.erase("newly_earned_ids")
+	if current != expected:
 		return {"error": "Guild profile has changed or is invalid."}
 	return current
 
@@ -499,8 +591,9 @@ static func _new_profile(guild_name: String, seed: int, guild_id: String, recrui
 
 static func _read_progression(data: Dictionary, seed: int, version: int) -> Dictionary:
 	var story_format := version >= STORY_FORMAT_VERSION
-	var has_record := version == FORMAT_VERSION
-	var field_count := (14 if story_format else 10) + int(has_record)
+	var has_record := version >= RECORD_FORMAT_VERSION
+	var has_honors := version >= FORMAT_VERSION
+	var field_count := (14 if story_format else 10) + int(has_record) + int(has_honors)
 	var points: Variant = _parse_int(data.get("points"))
 	var generation: Variant = _parse_int(data.get("board_generation"))
 	var guild_id: Variant = data.get("guild_id")
@@ -526,7 +619,25 @@ static func _read_progression(data: Dictionary, seed: int, version: int) -> Dict
 		if record.is_empty():
 			return {"error": "Invalid guild record fields."}
 		result["guild_record"] = record
+		var honors := _read_honors(data.get("guild_honors")) if has_honors else GuildHonors.empty()
+		if honors.is_empty():
+			return {"error": "Invalid guild honors fields."}
+		result["guild_honors"] = honors
 	return result
+
+
+## Stored honors use profile IDs, not the narrower current catalogue syntax.
+## Preserve unknown earned IDs, including an equipped one.
+static func _read_honors(value: Variant) -> Dictionary:
+	if not value is Dictionary or value.size() != 2 or not value.has("equipped_title_id") \
+			or not _is_id_array(value.get("earned_ids")):
+		return {}
+	var equipped: Variant = value.equipped_title_id
+	if equipped != null and (not _is_id(equipped) or equipped not in value.earned_ids):
+		return {}
+	var earned: Array = value.earned_ids.duplicate()
+	earned.sort()
+	return {"earned_ids": earned, "equipped_title_id": equipped}
 
 
 static func _read_story_progress(profile: Dictionary) -> bool:

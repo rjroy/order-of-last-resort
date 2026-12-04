@@ -117,6 +117,7 @@ func _test_record_schema(path: String, profile: Dictionary, defs: Dictionary) ->
 	file.close()
 	data.version = 4
 	data.erase("guild_record")
+	data.erase("guild_honors")
 	var story_id := "the_dragon_who_retired"
 	var expected_board := {"fingerprint": Commissions.offer_fingerprint(defs),
 		"story_id": story_id, "destination_id": CHAPTERS[1], "replay_story_ids": []}
@@ -169,8 +170,9 @@ func _test_record_schema(path: String, profile: Dictionary, defs: Dictionary) ->
 	file = FileAccess.open(path, FileAccess.READ)
 	var written: Dictionary = JSON.parse_string(file.get_as_text())
 	file.close()
-	_check(written.get("version") == 5 and written.get("guild_record", {}) == empty,
-		"Next scoped write emits v5 with the required record")
+	_check(written.get("version") == 6 and written.get("guild_record", {}) == empty
+		and written.get("guild_honors") == {"earned_ids": [], "equipped_title_id": null},
+		"Next scoped write emits v6 with the required record and empty honors")
 
 	# Use unknown IDs deliberately: history must survive catalog changes.
 	data.version = 5
@@ -491,6 +493,7 @@ func _test_story_returns(stock: Dictionary) -> void:
 func _test_record_overflow(path: String, profile: Dictionary, loss: Dictionary, victory: Dictionary) -> void:
 	var original := FileAccess.get_file_as_bytes(path)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.erase("guild_honors")
 	for aggregate in ["mission_wins", "enemy_kills", "completed_outings"]:
 		data.version = 5
 		data["guild_record"] = {"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}
@@ -967,6 +970,7 @@ func _test_custom_record_boundary(stock: Dictionary) -> void:
 		if not profile.has("error"):
 			var scoped_disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 			scoped_disk.version = 5
+			scoped_disk.erase("guild_honors")
 			scoped_disk["guild_record"] = {"mission_wins": {"retired_road": "2"},
 				"enemy_kills": {"retired_enemy": "3"}, "completed_outings": [
 					{"hero_ids": ["healer", "knight", "wizard"], "count": "1"}]}

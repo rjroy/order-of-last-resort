@@ -1,0 +1,203 @@
+extends RefCounted
+## The stock register, earned-title set, and read-only book rows.
+
+const Catalog = preload("res://content/catalog.gd")
+const GuildRecord = preload("res://guild/guild_record.gd")
+const STOCK_PATH := "res://content/guild/honors.json"
+const RANK_LABELS := ["", "I", "II", "III"]
+const MAX_EXACT_JSON_INTEGER := 9007199254740991.0
+
+static var _stock_register: Dictionary = {}
+
+
+## Loaded only by campaign honors, not by the mission or custom catalog loader.
+static func read_stock() -> Dictionary:
+	if not _stock_register.is_empty():
+		return _stock_register
+	var source := Catalog.read_json_object(STOCK_PATH)
+	if source.has("error"):
+		return source
+	var stock := Catalog.read_source(Catalog.DEFAULT_PATH)
+	if stock.has("error"):
+		return stock
+	var register := build_register(source.definitions, stock.definitions)
+	if register.has("error"):
+		return {"error": "Invalid guild honors in \"%s\": %s" % [STOCK_PATH, register.error]}
+	_stock_register = register
+	return _stock_register
+
+
+## Validate authored entries against the effective stock character profiles.
+## The result preserves author order and has a single label lookup by award ID.
+static func build_register(data: Variant, defs: Dictionary) -> Dictionary:
+	if not data is Dictionary or data.size() != 1 or not data.get("entries") is Array \
+			or data.entries.is_empty():
+		return {"error": "Expected a nonempty entries array."}
+	var entries: Array[Dictionary] = []
+	var family_ids := {}
+	var titles := {}
+	for i in data.entries.size():
+		var entry := _build_entry(data.entries[i], defs)
+		if entry.has("error"):
+			return {"error": "Entry %d: %s" % [i + 1, entry.error]}
+		if family_ids.has(entry.id):
+			return {"error": "Duplicate honor entry '%s'." % entry.id}
+		family_ids[entry.id] = true
+		for award: Dictionary in entry.awards:
+			if titles.has(award.id):
+				return {"error": "Duplicate award '%s'." % award.id}
+			titles[award.id] = award.label
+		entries.append(entry)
+	for entry in entries:
+		if entry.category == "slayer" and titles.has(entry.id):
+			return {"error": "Slayer entry '%s' also identifies another award." % entry.id}
+	return Catalog.FrozenCatalog.new({"entries": entries, "titles": titles}).defs
+
+
+static func _build_entry(raw: Variant, defs: Dictionary) -> Dictionary:
+	if not raw is Dictionary or raw.size() != 6 or not _is_authored_id(raw.get("id")) \
+			or not _has_text(raw.get("label")) or not _has_text(raw.get("requirement")) \
+			or not raw.get("category") is String or raw.category not in ["slayer", "other"] \
+			or not raw.get("member_ids") is Array or raw.member_ids.is_empty() \
+			or not raw.get("awards") is Array:
+		return {"error": "Expected an ID, category, label, requirement, member IDs and awards."}
+	var members := {}
+	for id in raw.member_ids:
+		if not _is_authored_id(id) or members.has(id):
+			return {"error": "Invalid or repeated member ID in '%s'." % raw.id}
+		if Catalog.profile(defs, id).get("team") != "enemies":
+			return {"error": "'%s' in '%s' is not a stock enemy character." % [id, raw.id]}
+		members[id] = true
+	var ladder: bool = raw.category == "slayer"
+	if raw.awards.size() != (3 if ladder else 1):
+		return {"error": "'%s' must have %d award(s)." % [raw.id, 3 if ladder else 1]}
+	var awards: Array[Dictionary] = []
+	var previous := 0
+	for i in raw.awards.size():
+		var rank: int = i + 1 if ladder else 0
+		var id: String = "%s_%d" % [raw.id, rank] if ladder else raw.id
+		var award: Variant = raw.awards[i]
+		if not award is Dictionary or award.size() != 3 or not is_same(award.get("id"), id) \
+				or not _is_integer(award.get("rank")) or int(award.rank) != rank \
+				or not _is_integer(award.get("threshold")) or int(award.threshold) <= previous:
+			return {"error": "Invalid award '%s': check ID, rank and ascending positive threshold." % id}
+		previous = int(award.threshold)
+		var rank_label: String = RANK_LABELS[rank]
+		var label: String = "%s %s" % [raw.label, rank_label] if ladder else raw.label
+		awards.append({"id": id, "rank": rank, "rank_label": rank_label, "label": label,
+			"threshold": previous})
+	return {"id": raw.id, "category": raw.category, "label": raw.label,
+		"requirement": raw.requirement, "member_ids": raw.member_ids.duplicate(), "awards": awards}
+
+
+static func empty() -> Dictionary:
+	return {"earned_ids": [], "equipped_title_id": null}
+
+
+static func _is_authored_id(value: Variant) -> bool:
+	return value is String and value.is_valid_identifier()
+
+
+## The profile has already validated individual counters; the sum is for honors
+## only and never changes the original per-character totals.
+static func count_for(record: Dictionary, member_ids: Array) -> int:
+	var counts: Dictionary = record.get("enemy_kills", {})
+	var total := 0
+	for id in member_ids:
+		var count: int = counts.get(id, 0)
+		if total >= GuildRecord.MAX_COUNT - count:
+			return GuildRecord.MAX_COUNT
+		total += count
+	return total
+
+
+static func eligible_ids(register: Dictionary, record: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	for entry: Dictionary in register.get("entries", []):
+		var count := count_for(record, entry.member_ids)
+		for award: Dictionary in entry.awards:
+			if count >= award.threshold:
+				result.append(award.id)
+	return result
+
+
+## Only mutate a detached candidate under the profile lock.
+static func grant_eligible(register: Dictionary, profile: Dictionary) -> Array[String]:
+	var earned: Array = profile.guild_honors.earned_ids
+	var added: Array[String] = []
+	for id in eligible_ids(register, profile.guild_record):
+		if id not in earned:
+			added.append(id)
+	if not added.is_empty():
+		earned.append_array(added)
+		earned.sort()
+	return added
+
+
+static func title_label(register: Dictionary, title_id: Variant) -> String:
+	return register.get("titles", {}).get(title_id, "") if title_id is String else ""
+
+
+static func equipped_title_label(register: Dictionary, profile: Dictionary) -> String:
+	return title_label(register, profile.get("guild_honors", {}).get("equipped_title_id"))
+
+
+static func grouped_new_labels(register: Dictionary, ids: Array) -> Array[String]:
+	var result: Array[String] = []
+	for entry: Dictionary in register.get("entries", []):
+		for i in range(entry.awards.size() - 1, -1, -1):
+			var award: Dictionary = entry.awards[i]
+			if award.id in ids:
+				result.append(award.label)
+				break
+	return result
+
+
+## Only discovered entries; preview state never replaces confirmed equip state.
+## ID fields in a row use an empty string when no matching rank exists.
+static func rows(register: Dictionary, profile: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var honors: Dictionary = profile.get("guild_honors", {})
+	var earned: Array = honors.get("earned_ids", [])
+	var equipped: Variant = honors.get("equipped_title_id")
+	var record: Dictionary = profile.get("guild_record", {})
+	for entry: Dictionary in register.get("entries", []):
+		var row := _entry_row(entry, count_for(record, entry.member_ids), earned, equipped)
+		if not row.is_empty():
+			result.append(row)
+	return result
+
+
+static func _entry_row(entry: Dictionary, count: int, earned: Array, equipped: Variant) -> Dictionary:
+	var ranks: Array[Dictionary] = []
+	var strongest_id := ""
+	var next_id := ""
+	var equipped_id := ""
+	for award: Dictionary in entry.awards:
+		var rank := award.duplicate()
+		rank["earned"] = award.id in earned
+		rank["equipped"] = rank.earned and is_same(award.id, equipped)
+		rank["requirement_met"] = count >= award.threshold
+		if rank.earned:
+			strongest_id = award.id
+		elif next_id.is_empty():
+			next_id = award.id
+		if rank.equipped:
+			equipped_id = award.id
+		ranks.append(rank)
+	if count == 0 and strongest_id.is_empty():
+		return {}
+	var default_id := equipped_id if not equipped_id.is_empty() else strongest_id
+	return {"id": entry.id, "category": entry.category, "label": entry.label,
+		"requirement": entry.requirement, "count": count, "ranks": ranks,
+		"strongest_earned_id": strongest_id, "next_rank_id": next_id,
+		"equipped_title_id": equipped_id, "default_title_id": next_id if default_id.is_empty() else default_id}
+
+
+static func _has_text(value: Variant) -> bool:
+	return value is String and not value.strip_edges().is_empty()
+
+
+static func _is_integer(value: Variant) -> bool:
+	return value is int or (value is float and absf(value) <= MAX_EXACT_JSON_INTEGER \
+		and floorf(value) == value)

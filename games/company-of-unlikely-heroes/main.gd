@@ -15,6 +15,7 @@ const Catalog = preload("res://content/catalog.gd")
 const Adventure = preload("res://expedition/adventure.gd")
 const Commissions = preload("res://expedition/commissions.gd")
 const GuildProfile = preload("res://guild/guild_profile.gd")
+const GuildHonors = preload("res://guild/guild_honors.gd")
 const Progression = preload("res://guild/guild_progression.gd")
 const GuildBookPage = preload("res://presentation/book/guild_book_page.gd")
 const GuildBookArt = preload("res://presentation/book/guild_book_art.gd")
@@ -22,6 +23,7 @@ const GuildCreationPage = preload("res://presentation/book/guild_creation_page.g
 const GUILD_COVER := preload("res://assets/guild-book/order-of-last-resort-cover-transparent.webp")
 const GuildBoundPage = preload("res://presentation/book/guild_bound_page.gd")
 const CommissionBoardPage = preload("res://presentation/book/commission_board_page.gd")
+const GuildHonorsPage = preload("res://presentation/book/guild_honors_page.gd")
 const FieldReportsPage = preload("res://presentation/book/field_reports_page.gd")
 const MissionDebriefPage = preload("res://presentation/book/mission_debrief_page.gd")
 const RunResultPage = preload("res://presentation/book/run_result_page.gd")
@@ -32,6 +34,10 @@ const PracticeEncounter = preload("res://content/practice/practice_encounter.gd"
 const PracticeLesson = preload("res://presentation/battle/practice_lesson.gd")
 const PracticeInstructions = preload("res://presentation/help/practice_instructions.gd")
 const TERMINAL_REPLAY_STALL_MS := 3200
+const HONORS_UPDATE_WARNING := "Couldn't update guild honors. Commissions are still available."
+const TITLE_UNCONFIRMED := "Couldn't confirm the guild title."
+
+enum GuildEntry { NAVIGATION, LAUNCH, PROFILE_RELOAD }
 
 const PAPER := Color("#f1dfb8")
 const MUTED := Color("#c0c7ad")
@@ -66,6 +72,8 @@ var _return_error := ""
 var _return_conflict := false
 var _return_unconfirmed := false
 var _board_warning := ""
+var _honors_update_error := ""
+var _honors_title_unconfirmed := false
 var _return_seed: Variant = null
 var _loadouts: Dictionary = {}
 var _selected_hero_id := ""
@@ -171,7 +179,7 @@ func _ready() -> void:
 		_show_battle(_opening_state.duplicate(true))
 		return
 	if not _definitions.get("commission_settings", {}).is_empty():
-		_open_commission_hub()
+		_open_commission_hub(false, GuildEntry.LAUNCH)
 		return
 	_show_launch_error("The content has no commissions. " + _fixed_mission_help())
 
@@ -363,7 +371,8 @@ func _book_heading(page: Control, title: String, detail: String,
 	_book.rule(page)
 
 
-func _open_commission_hub(board_refresh_failed := false) -> void:
+func _open_commission_hub(board_refresh_failed := false, entry := GuildEntry.NAVIGATION,
+		honors_notice := "") -> void:
 	_commission = {}
 	_picked_recruits.clear()
 	_run = {}
@@ -380,7 +389,11 @@ func _open_commission_hub(board_refresh_failed := false) -> void:
 		_show_guild_creation(board_refresh_failed)
 	else:
 		print_verbose("Guild profile loaded.")
-		_show_commissions(board_refresh_failed)
+		if not _prepare_commission_board():
+			return
+		if _uses_builtin_catalog and entry in [GuildEntry.LAUNCH, GuildEntry.PROFILE_RELOAD]:
+			honors_notice = _reconcile_guild_honors()
+		_render_commissions(board_refresh_failed, honors_notice)
 
 
 func _show_profile_error(message: String) -> void:
@@ -390,7 +403,8 @@ func _show_profile_error(message: String) -> void:
 	notice.error_detail(page, "ProfileErrorText", message)
 	notice.file_detail(page, "ProfilePath", "Check the guild profile file and try again:",
 		ProjectSettings.globalize_path(_profile_path))
-	notice.primary_action(page, "ReloadGuild", "Reload profile", _open_commission_hub)
+	notice.primary_action(page, "ReloadGuild", "Reload profile",
+		_open_commission_hub.bind(false, GuildEntry.PROFILE_RELOAD))
 
 
 func _show_guild_creation(after_missing_profile := false) -> void:
@@ -459,13 +473,23 @@ func _leave_practice(reason: String) -> void:
 	_last_events.clear()
 
 
-func _show_commissions(board_refresh_failed := false) -> void:
+func _prepare_commission_board() -> bool:
 	if _uses_builtin_catalog:
 		var prepared := GuildProfile.prepare_story_board(_profile_path, _guild_profile, _definitions)
 		if prepared.has("error"):
 			_show_profile_error(str(prepared.error))
-			return
+			return false
 		_guild_profile = prepared
+		_honors_title_unconfirmed = false
+	return true
+
+
+func _show_commissions() -> void:
+	if _prepare_commission_board():
+		_render_commissions()
+
+
+func _render_commissions(board_refresh_failed := false, honors_notice := "") -> void:
 	var board := CommissionBoardPage.new()
 	var page := _book_page("commissions", -1.0, board)
 	var postings: Array[Dictionary] = []
@@ -488,11 +512,125 @@ func _show_commissions(board_refresh_failed := false) -> void:
 		"balance": GuildProfile.balance(_guild_profile),
 		"receipt": _board_receipt() if _uses_builtin_catalog else "",
 		"warning": _board_warning,
+		"guild_title": GuildHonors.equipped_title_label(GuildHonors.read_stock(), _guild_profile)
+			if _uses_builtin_catalog and not _honors_title_unconfirmed else "",
+		"honors_notice": honors_notice,
+		"honors_warning": HONORS_UPDATE_WARNING if not _honors_update_error.is_empty() else "",
+		"title_warning": TITLE_UNCONFIRMED if _honors_title_unconfirmed else "",
+		"honors": _show_guild_honors if _uses_builtin_catalog else Callable(),
 		"play_set": _show_play_set if not _completed_stories().is_empty() and _uses_builtin_catalog else Callable(),
 		"petitions": _show_petitions if _uses_builtin_catalog else Callable(),
 		"replay_practice": replay_practice if can_replay_practice() else Callable(),
 		"postings": postings,
 	})
+
+
+func _reconcile_guild_honors() -> String:
+	var result := GuildProfile.reconcile_honors(_profile_path, _guild_profile)
+	_honors_update_error = str(result.get("error", ""))
+	if result.has("error"):
+		return ""
+	_guild_profile = result.profile
+	var count: int = result.newly_earned_ids.size()
+	if count == 0:
+		return ""
+	return "Your guild record earned %d %s." % [count, "title" if count == 1 else "titles"]
+
+
+func _return_honors_notice(ids: Array) -> String:
+	var labels := GuildHonors.grouped_new_labels(GuildHonors.read_stock(), ids)
+	if labels.is_empty():
+		return ""
+	var extra := " and %d more" % (labels.size() - 1) if labels.size() > 1 else ""
+	return "New guild honors: %s%s." % [labels[0], extra]
+
+
+func _show_guild_honors() -> void:
+	var honors := GuildHonorsPage.new()
+	var page := _book_page("honors", -1.0, honors)
+	honors.back_requested.connect(_back_from_guild_honors)
+	honors.title_requested.connect(_save_guild_title)
+	honors.title_reload_requested.connect(_reload_guild_title)
+	honors.populate(page, _guild_honors_model())
+
+
+func _guild_honors_model(feedback := "") -> Dictionary:
+	var register := GuildHonors.read_stock()
+	var title_id: Variant = _guild_profile.get("guild_honors", {}).get("equipped_title_id")
+	var display_profile := _guild_profile
+	if _honors_title_unconfirmed:
+		# Keep earned awards, but never mark a stale selection as equipped.
+		display_profile = _guild_profile.duplicate()
+		display_profile["guild_honors"] = _guild_profile.guild_honors.duplicate()
+		display_profile.guild_honors.equipped_title_id = null
+	return {
+		"rows": GuildHonors.rows(register, display_profile),
+		"guild_name": _guild_profile.name,
+		"equipped_label": GuildHonors.equipped_title_label(register, display_profile),
+		"has_stored_title": title_id != null and not _honors_title_unconfirmed,
+		"title_unconfirmed": _honors_title_unconfirmed,
+		"feedback": TITLE_UNCONFIRMED if _honors_title_unconfirmed else feedback,
+		"update_warning": HONORS_UPDATE_WARNING if not _honors_update_error.is_empty() else "",
+		"diagnostic": _honors_update_error,
+		"profile_path": ProjectSettings.globalize_path(_profile_path),
+	}
+
+
+func _save_guild_title(title_id: Variant) -> void:
+	if _screen != "honors" or _honors_title_unconfirmed:
+		return
+	var result := GuildProfile.equip_title(_profile_path, _guild_profile, title_id)
+	_handle_guild_title_result(title_id, result)
+
+
+func _handle_guild_title_result(title_id: Variant, result: Dictionary) -> void:
+	var feedback := "Title removed." if title_id == null else "Title equipped."
+	if not result.has("error"):
+		_guild_profile = result.profile
+	elif not result.get("publication_unknown", false):
+		feedback = "Title wasn't saved. Try again."
+	elif _read_guild_honors_profile().is_empty():
+		if not is_same(_guild_profile.guild_honors.equipped_title_id, title_id):
+			feedback = "The current title is different. Review it and try again."
+	else:
+		_honors_title_unconfirmed = true
+	(_book as GuildHonorsPage).update_profile(_guild_honors_model(feedback),
+		"RemoveTitle" if title_id == null else "EquipTitle")
+
+
+func _reload_guild_title() -> void:
+	if _screen != "honors" or not _honors_title_unconfirmed:
+		return
+	var confirmed := _read_guild_honors_profile().is_empty()
+	(_book as GuildHonorsPage).update_profile(
+		_guild_honors_model("Current title confirmed." if confirmed else ""), "ReloadTitle")
+
+
+func _read_guild_honors_profile() -> String:
+	print_verbose("Reading the current guild honors and board.")
+	var current := GuildProfile.load_honors_profile(_profile_path, _guild_profile)
+	if current.has("error"):
+		print_verbose("Could not read the current guild honors and board: %s" % current.error)
+		return str(current.error)
+	_guild_profile = current
+	_honors_title_unconfirmed = false
+	print_verbose("Current guild honors and board confirmed.")
+	return ""
+
+
+func _back_from_guild_honors() -> void:
+	# Back is a read, never a board preparation or a title reconciliation.
+	var error := _read_guild_honors_profile()
+	if not error.is_empty():
+		_show_profile_error(error)
+		return
+	if Commissions.guild_board(_definitions, _guild_profile).size() != Commissions.BOARD_LENGTHS.size():
+		_show_profile_error("The saved commission board doesn't match this version of the game's commissions.")
+		return
+	_render_commissions()
+	var entry := _screen_root.find_child("GuildHonors", true, false) as Control
+	if entry != null:
+		entry.grab_focus()
 
 
 func _select_commission(offer: Dictionary) -> void:
@@ -1365,6 +1503,7 @@ func _return_to_guild() -> void:
 					_return_seed = int(_return_seed) ^ 1
 			print_verbose("Settling guild return after %s." % _run.outcome)
 			var settled := GuildProfile.settle_return(_profile_path, _guild_profile, _run, int(_return_seed))
+			var added: Array = []
 			if settled.has("error"):
 				_return_error = str(settled.error)
 				print_verbose("Could not settle guild return: %s" % _return_error)
@@ -1384,12 +1523,17 @@ func _return_to_guild() -> void:
 					_:
 						_show_result()
 						return
+			else:
+				added = settled.get("newly_earned_ids", [])
+				settled.erase("newly_earned_ids")
 			print_verbose("Guild return settled.")
 			_guild_profile = settled
+			_honors_update_error = ""
 			_return_error = ""
 			_return_conflict = false
 			_return_seed = null
-			_open_commission_hub()
+			var honors_notice := _return_honors_notice(added) if not added.is_empty() else ""
+			_open_commission_hub(false, GuildEntry.NAVIGATION, honors_notice)
 			return
 		var next_seed := randi()
 		if next_seed == int(_guild_profile.board_seed):

@@ -104,13 +104,18 @@ static func mount(parent: Control, active := false, pinned := true, folded := tr
 
 
 static func petition_slip(book: Book, parent: Control, id: String, selected: bool) -> ActionSlip:
-	var slip := ActionSlip.new()
+	var slip := selection_slip(book, parent, "Petition_" + id, selected)
 	slip.name = "PetitionSlip_" + id
+	return slip
+
+
+static func selection_slip(book: Book, parent: Control, action_name: String, selected: bool) -> ActionSlip:
+	var slip := ActionSlip.new()
 	slip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(slip)
 	slip.paper = mount(slip, selected, false, false, PAPER, 14, 8)
 	slip.paper.minimum_size_changed.connect(slip.update_minimum_size)
-	slip.action = book.button(slip, "Petition_" + id, "")
+	slip.action = book.button(slip, action_name, "")
 	slip.action.toggle_mode = true
 	slip.action.set_pressed_no_signal(selected)
 	var transparent := StyleBoxEmpty.new()

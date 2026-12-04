@@ -34,6 +34,7 @@ static func open_mission(definitions_input: Dictionary, mission_id: String, part
 		fallback_dose_seed := 1) -> Dictionary:
 	var state := Catalog.build(definitions_input, mission_id, party_ids, fallback_dose_seed)
 	if not state.is_empty():
+		state["enemy_kills"] = {}
 		if not party_ids.is_empty():
 			state["party"] = party_ids.duplicate()
 		RoadWrinkles.open(state)

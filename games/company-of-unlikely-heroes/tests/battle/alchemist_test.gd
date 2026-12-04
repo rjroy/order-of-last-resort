@@ -40,6 +40,7 @@ func _initialize() -> void:
 		_test_heal_modifiers()
 		_test_reaction_movement()
 		_test_round_end_reactions()
+		_test_recorded_alchemy_hp_loss()
 		_test_nearest_self(potion)
 		_test_authored_status_collision(potion)
 	_test_upgrade_pool()
@@ -682,3 +683,23 @@ func _test_round_end_reactions() -> void:
 		var expired: Dictionary = rules.commit_round(retained, second)
 		_check(not _entity(expired, "ally").get("alchemy_statuses", {}).has("emergency_crust"),
 			"Unused protection expires after the next round")
+
+
+func _test_recorded_alchemy_hp_loss() -> void:
+	var state := _state()
+	state.obstacles = []
+	state.units = [_unit("alchemist", "alchemist", Vector2i(1, 1)),
+		_unit("victim", "harpooner", Vector2i(5, 5)),
+		_unit("neighbor", "wizard", Vector2i(6, 5)),
+		_unit("civilian", "ferryman", Vector2i(10, 10))]
+	_entity(state, "victim").hp = 1
+	_entity(state, "victim")["alchemy_statuses"] = {"stage_fright": {
+		"source_id": "alchemist", "expires_after_round": state.round}}
+	state.orders = {"alchemist": "order_hold", "victim": "order_cautious", "neighbor": "order_hold"}
+	var forecast: Dictionary = rules.preview_round(state)
+	_check(_entity(forecast.get("result", {}), "victim").get("hp", 1) == 0,
+		"Stage Fright fixture causes lethal sourced HP loss")
+	_check(state.get("enemy_kills", {}).is_empty(), "Alchemy forecast leaves the live kill count unchanged")
+	var committed: Dictionary = rules.commit_round(state, forecast)
+	_check(committed.get("enemy_kills", {}) == {"harpooner": 1},
+		"Committed alchemy HP loss credits its hero source")

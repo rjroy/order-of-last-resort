@@ -1,10 +1,11 @@
 extends RefCounted
 
-## Only guild progress and preparation persist. Missions and their rewards do not.
+## Guild progress and preparation persist, not active missions or outing rewards.
 const DEFAULT_PATH := "user://guild_profile_v1.json"
 const CUSTOM_PATH := "user://custom_guild_profile_v1.json"
 const MAX_NAME_LENGTH := 80
-const FORMAT_VERSION := 4
+const FORMAT_VERSION := 5
+const STORY_FORMAT_VERSION := 4
 const UNSCOPED_FORMAT_VERSION := 3
 const FOUNDERS := ["knight", "healer", "wizard"]
 const LEGACY_ROSTER := ["knight", "healer", "wizard", "alchemist", "rogue", "necromancer", "bard"]
@@ -12,6 +13,7 @@ const MAX_COUNTER := 9223372036854775807
 const Adventure = preload("res://expedition/adventure.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Commissions = preload("res://expedition/commissions.gd")
+const GuildRecord = preload("res://guild/guild_record.gd")
 const Progression = preload("res://guild/guild_progression.gd")
 const StoryChains = preload("res://expedition/story_chains.gd")
 
@@ -166,7 +168,8 @@ static func load_profile(path: String) -> Dictionary:
 	var version: Variant = data.get("version")
 	# JSON numbers arrive as floats; Array membership uses strict variant types.
 	if not (version is int or version is float) \
-			or float(version) not in [1.0, 2.0, float(UNSCOPED_FORMAT_VERSION), float(FORMAT_VERSION)]:
+			or float(version) not in [1.0, 2.0, float(UNSCOPED_FORMAT_VERSION),
+				float(STORY_FORMAT_VERSION), float(FORMAT_VERSION)]:
 		return {"error": "Unsupported or invalid profile format."}
 	if not data.get("name") is String or not data.get("board_seed") is String:
 		return {"error": "Invalid profile fields."}
@@ -179,7 +182,7 @@ static func load_profile(path: String) -> Dictionary:
 			return {"error": "Unsupported or invalid profile format."}
 		var legacy_id := ("legacy\n%s\n%s" % [guild_name, data.board_seed]).sha256_text()
 		return _migrate_legacy(_new_profile(guild_name, seed_value, legacy_id, LEGACY_ROSTER))
-	var result := _read_progression(data, seed_value, float(version) == float(FORMAT_VERSION))
+	var result := _read_progression(data, seed_value, int(version))
 	if float(version) == 2.0 and not result.has("error"):
 		return _migrate_legacy(result)
 	return result
@@ -274,6 +277,7 @@ static func _initialize_story_board(profile: Dictionary, defs: Dictionary, finge
 	profile["lifetime_points"] = profile.points
 	profile["story_wins"] = {}
 	profile["story_replay_preferences"] = []
+	profile["guild_record"] = GuildRecord.empty()
 	profile["story_board"] = StoryChains.next_snapshot(defs, profile, fingerprint)
 
 
@@ -396,7 +400,7 @@ static func _settle_return_locked(path: String, profile: Dictionary, run: Dictio
 	if current.has("error"):
 		return current
 	# Only a return can rebase: validate the run against the caller's board,
-	# then apply the payout to the latest snapshot of that exact board.
+	# then apply the payout and record to the latest snapshot of that exact board.
 	if not Adventure.matches_guild(run, profile) or not Adventure.matches_guild(run, current):
 		return {"error": "This commission cannot be settled on the current board."}
 	if not Adventure.matches_board(run, profile) or not Adventure.matches_board(run, current):
@@ -418,6 +422,8 @@ static func _settle_return_locked(path: String, profile: Dictionary, run: Dictio
 	if current.has("story_board"):
 		if current.lifetime_points > MAX_COUNTER - receipt.points:
 			return {"error": "The guild lifetime point total is too large."}
+		if not GuildRecord.merge_outing(next.guild_record, run.get("guild_record_delta", {})):
+			return {"error": "The outing could not be added to the guild record."}
 		next.lifetime_points += receipt.points
 		if _is_story_win(receipt):
 			if not next.story_wins.has(receipt.story_id):
@@ -491,11 +497,14 @@ static func _new_profile(guild_name: String, seed: int, guild_id: String, recrui
 		"preferred_loadouts": {}, "last_receipt": {}}
 
 
-static func _read_progression(data: Dictionary, seed: int, story_format: bool) -> Dictionary:
+static func _read_progression(data: Dictionary, seed: int, version: int) -> Dictionary:
+	var story_format := version >= STORY_FORMAT_VERSION
+	var has_record := version == FORMAT_VERSION
+	var field_count := (14 if story_format else 10) + int(has_record)
 	var points: Variant = _parse_int(data.get("points"))
 	var generation: Variant = _parse_int(data.get("board_generation"))
 	var guild_id: Variant = data.get("guild_id")
-	if data.size() != (14 if story_format else 10) \
+	if data.size() != field_count \
 			or points == null or points < 0 or generation == null or generation < 0 \
 			or not guild_id is String or guild_id.length() != 64 or not guild_id.is_valid_hex_number() \
 			or not _is_id_array(data.get("recruited_ids")) or not _is_id_array(data.get("purchased_ids")) \
@@ -510,8 +519,13 @@ static func _read_progression(data: Dictionary, seed: int, story_format: bool) -
 	result.points = points
 	result.board_generation = generation
 	result.last_receipt = receipt
-	if story_format and not _read_story_progress(result):
-		return {"error": "Invalid guild story progression fields."}
+	if story_format:
+		if not _read_story_progress(result):
+			return {"error": "Invalid guild story progression fields."}
+		var record := GuildRecord.decode(data.get("guild_record")) if has_record else GuildRecord.empty()
+		if record.is_empty():
+			return {"error": "Invalid guild record fields."}
+		result["guild_record"] = record
 	return result
 
 
@@ -691,6 +705,7 @@ static func _write_profile(path: String, profile: Dictionary) -> Dictionary:
 		persisted[field] = str(persisted[field])
 	if persisted.has("story_board"):
 		persisted.lifetime_points = str(persisted.lifetime_points)
+		GuildRecord.encode_in_place(persisted.guild_record)
 	if not persisted.last_receipt.is_empty():
 		for field in ["board_seed", "board_generation"]:
 			persisted.last_receipt[field] = str(persisted.last_receipt[field])

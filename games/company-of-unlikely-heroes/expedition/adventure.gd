@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog = preload("res://content/catalog.gd")
 const Commissions = preload("res://expedition/commissions.gd")
 const EncounterRandom = preload("res://rules/encounter_random.gd")
+const GuildRecord = preload("res://guild/guild_record.gd")
 const Progression = preload("res://guild/guild_progression.gd")
 const Rewards = preload("res://expedition/rewards.gd")
 const Rules = preload("res://rules/rules.gd")
@@ -77,6 +78,8 @@ static func _new_commission(definitions: Dictionary, offer: Dictionary, picks: A
 	var run := _new_run(definitions, picks, outing_seed, reward_seed)
 	if not guild.is_empty():
 		run["_guild"] = Catalog.FrozenCatalog.new(guild)
+		if not guild.fingerprint.is_empty():
+			run["guild_record_delta"] = GuildRecord.empty()
 	run["destination_id"] = offer.destination_id
 	run["mission_count"] = offer.length
 	run["route_rng_state"] = Commissions.starting_rng_state(offer.seed)
@@ -262,6 +265,8 @@ static func settle_mission(run: Dictionary, committed: Dictionary) -> Dictionary
 	var result := run.duplicate(true)
 	result.carry_by_id = run.carry_by_id
 	result.last_result = _summarize_mission(run.party, committed)
+	if result.has("guild_record_delta"):
+		_record_mission(result, committed)
 	if committed.outcome == "victory" and run.mission_index + 1 < mission_count(run):
 		result.carry_by_id = _carry_company(run, committed)
 		result.mission_index += 1
@@ -279,6 +284,24 @@ static func settle_mission(run: Dictionary, committed: Dictionary) -> Dictionary
 		result.outcome = committed.outcome
 		result.phase = "finished"
 	return result
+
+
+static func _record_mission(run: Dictionary, committed: Dictionary) -> void:
+	var delta: Dictionary = run.guild_record_delta
+	if delta.is_empty():
+		return
+	if not GuildRecord.add_counts(delta.enemy_kills, committed.get("enemy_kills", {})):
+		# Keep the terminal outcome, but do not publish a partial record on return.
+		run.guild_record_delta = {}
+		return
+	if committed.outcome != "victory":
+		return
+	var mission_id: String = committed.mission_id
+	delta.mission_wins[mission_id] = delta.mission_wins.get(mission_id, 0) + 1
+	if mission_id == run.destination_id and run.mission_index + 1 == mission_count(run):
+		var heroes: Array = run.party.duplicate()
+		heroes.sort()
+		delta.completed_outings.append({"hero_ids": heroes, "count": 1})
 
 
 static func choose_reward(run: Dictionary, hero_id: String, upgrade_id: String) -> Dictionary:

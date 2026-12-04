@@ -37,6 +37,8 @@ func _run() -> void:
 		await _launch_normal()
 		_check(store.load_profile(profile_path) == caught_up, "Repeated launch does not rewrite awards")
 		_check("Your guild record earned 4 titles." not in _visible_text(), "Catch-up notice does not repeat")
+		if size == Vector2i(960, 615):
+			_check_compact_board_illustrations()
 		await _browse_and_equip(store, size)
 		caught_up = store.load_profile(profile_path)
 		if _node("GuildHonors") == null:
@@ -247,6 +249,20 @@ func _board_postings(book: Node) -> Array:
 		postings.append({"title": button.accessibility_name,
 			"description": button.accessibility_description, "labels": labels})
 	return postings
+
+
+func _check_compact_board_illustrations() -> void:
+	var bounds := Rect2(Vector2.ZERO, Vector2(viewport.size))
+	for index in 3:
+		var posting := _node("CommissionCard_%d" % index) as Control
+		var action := _node("Commission_%d" % index) as Button
+		var paintings := posting.find_children("*", "TextureRect", true, false) if posting != null else []
+		var painting := paintings[0] as TextureRect if not paintings.is_empty() else null
+		_check(painting != null and painting.texture != null and painting.is_visible_in_tree()
+			and action != null and action.is_visible_in_tree() and not action.disabled
+			and painting.size.y > action.size.y and bounds.encloses(painting.get_global_rect())
+			and bounds.encloses(action.get_global_rect()),
+			"Compact posting %d fits a substantial painting and a visible commission action" % index)
 
 
 func _check_narrow_board_actions() -> void:

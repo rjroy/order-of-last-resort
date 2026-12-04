@@ -90,6 +90,7 @@ func _run() -> void:
 			await _activate(skip, "Skip")
 			_check(scene.current_screen() == "commissions", "Skip reaches the commission board")
 			if scene.current_screen() == "commissions":
+				await _test_commission_hints()
 				await _test_petition_filter()
 	# A fixed standalone encounter gives a stable, known objective and legal target.
 	await _launch(PackedStringArray(["--mission=wrong_side_of_the_door"]))
@@ -177,6 +178,52 @@ func _test_founding_hints(name_edit: LineEdit, enabled: bool) -> void:
 		_check("begin the practice lesson" not in _visible_text().to_lower(),
 			"Pointer hover does not show the optional explanation when disabled")
 	await _move_mouse(Vector2(1275, 815))
+
+
+func _test_commission_hints() -> void:
+	var honors := _named_button("GuildHonors")
+	_check(honors != null and honors.is_visible_in_tree(), "Board exposes the Guild honors button")
+	if honors == null:
+		return
+	var description := honors.accessibility_description
+	_check(not description.is_empty(), "Guild honors has an accessibility description")
+	_check(honors.get_tooltip().is_empty(), "Guild honors has no tooltip when hints start off")
+	_check(scene.find_child("HelpHintSlot", true, false) == null,
+		"Commission Board does not reserve a line for optional hints")
+	var posting := scene.find_child("CommissionCard_0", true, false) as Control
+	var choose := _named_button("Commission_0")
+	_check(posting != null and choose != null, "Board shows a posting with a commission action")
+	if posting == null or choose == null:
+		return
+	var before := posting.get_global_rect()
+	for enabled in [true, false]:
+		if not await _open_options():
+			return
+		var hints := _button("Show hints")
+		if hints == null:
+			_check(false, "Board Options has Show hints")
+			await _close_options()
+			return
+		hints.grab_focus()
+		await _key(KEY_ENTER, true)
+		await _key(KEY_ENTER, false)
+		_check(hints.button_pressed == enabled, "Show hints changes on the Commission Board")
+		await _close_options()
+		_check("Choose a commission to recruit your company." not in _visible_text(),
+			"Commission Board has no persistent next-action hint")
+		honors.grab_focus()
+		await process_frame
+		var tooltip := honors.get_tooltip(honors.size / 2.0)
+		_check(tooltip == description if enabled else tooltip.is_empty(),
+			"Guild honors tooltip follows Show hints and explains what the button opens")
+		_check(honors.accessibility_description == description, "Hints do not change the accessibility description")
+		if enabled:
+			choose.grab_focus()
+			await process_frame
+			var choose_tooltip := choose.get_tooltip()
+			_check(not choose_tooltip.is_empty() and choose_tooltip not in _visible_text(),
+				"Focusing a commission keeps its optional hint in the tooltip only")
+		_check(posting.get_global_rect() == before, "Show hints does not move or resize the postings")
 
 
 func _test_petition_filter() -> void:

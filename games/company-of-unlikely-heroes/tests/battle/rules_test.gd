@@ -227,7 +227,7 @@ func _test_crate_actions() -> void:
 
 
 func _test_knight_aura() -> void:
-	# Aura includes allies, the owner, enemy and civilian, but not distant units.
+	# Aura protects the owner and nearby allies, including civilians.
 	for target in ["k", "h", "foe", "civilian", "far"]:
 		var state := _state([
 			_unit("k", "heroes", "knight", Vector2i(1, 1)),
@@ -241,9 +241,9 @@ func _test_knight_aura() -> void:
 		])
 		var protected := _apply(state, _plan(state, "k", "knight_aura"), "knight_aura")
 		var after := _apply(protected, _plan(protected, "attacker", "enemy_attack", target), "enemy_attack")
-		if target == "far":
-			_check(_find(after, "attacker").get("hp", 10) == 10, "Aura must not reflect for a distant unit")
-			_check(_find(after, target).get("hp", 10) < 10, "Distant unit takes the original attack")
+		if target in ["foe", "far"]:
+			_check(_find(after, "attacker").get("hp", 10) == 10, "Aura must not reflect for %s" % target)
+			_check(_find(after, target).get("hp", 10) < 10, "%s takes the original attack" % target)
 		else:
 			_check(_find(after, target).get("hp", 0) == 10, "Aura prevents original damage to %s" % target)
 			var damaged := 0
@@ -302,8 +302,8 @@ func _test_aura_redirects_friendly_attacks() -> void:
 	var invalid: Dictionary = rules.preview(protected, "missing", "wizard_blast")
 	_check(not invalid.valid and invalid.events.is_empty(), "An unknown caster emits no action provenance")
 
-	# A shielded enemy can also be the initial ward. An adjacent obstacle is
-	# the nearest eligible alternate recipient of the healer's attack.
+	# A friendly Bonk still hits an enemy inside the aura, even with an
+	# eligible reflection recipient nearby.
 	var bonk_state := _state([
 		_unit("k", "heroes", "knight", Vector2i(2, 2)),
 		_unit("enemy", "enemies", "enemy", Vector2i(3, 2)),
@@ -314,9 +314,9 @@ func _test_aura_redirects_friendly_attacks() -> void:
 	var bonk_damage: int = 10 - _find(bonk_baseline, "enemy").get("hp", 10)
 	_check(bonk_damage > 0, "Unshielded bonk has positive damage")
 	var bonk_protected := _apply(bonk_state, _plan(bonk_state, "k", "knight_aura"), "knight_aura")
-	var bonk_after := _apply(bonk_protected, _plan(bonk_protected, "h", "healer_bonk", "enemy"), "shielded bonk")
-	_check(_find(bonk_after, "enemy").get("hp", 0) == 10, "Aura prevents bonk damage to shielded enemy")
-	_check(bonk_after.get("obstacles", [{}])[0].get("hp", 10) == 10 - bonk_damage, "Nearest obstacle receives the original bonk damage instead")
+	var bonk_after := _apply(bonk_protected, _plan(bonk_protected, "h", "healer_bonk", "enemy"), "bonk inside aura")
+	_check(_find(bonk_after, "enemy").get("hp", 0) == 10 - bonk_damage, "Bonk deals full damage to an enemy inside the aura")
+	_check(bonk_after.get("obstacles", [{}])[0].get("hp", 0) == 10, "Aura does not redirect the Bonk into the obstacle")
 
 
 func _test_healer_bonk() -> void:

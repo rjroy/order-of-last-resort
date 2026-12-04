@@ -327,7 +327,7 @@ static func reflect_attack(state: Dictionary, ward: Dictionary, damage: int, eve
 	if not Board.capable(state, ward, "protectable"):
 		return {}
 	for protector in state.units:
-		if not Board.alive(protector):
+		if not Board.alive(protector) or not Board.allied(state, protector, ward):
 			continue
 		for id in ids_with_handler(state, protector, "reflect"):
 			var spec := definition(state, id)

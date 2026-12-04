@@ -15,6 +15,7 @@ var failures: Array[String] = []
 func _initialize() -> void:
 	_test_shared_redirect_budget()
 	_test_absorb_and_friendly_blast()
+	_test_wide_guard()
 	_test_uncapped()
 	_test_upgraded_budget()
 	_test_split_blast_retaliates_once()
@@ -127,6 +128,25 @@ func _test_absorb_and_friendly_blast() -> void:
 		"absorbed friendly Blast spends the shared budget and overflow lands")
 	_hit(state, "other", "ward", 2)
 	_check(_unit_at(state, "ward").hp == 25, "friendly Blast at cap is not absorbed")
+
+
+func _test_wide_guard() -> void:
+	for wide in [false, true]:
+		var state := _state()
+		state.catalog.defs["upgrades"] = {"fixture_wide_guard": {
+			"hero_id": "knight", "effect": "wide_guard", "amount": 1}}
+		if wide:
+			_unit_at(state, "k")["upgrades"] = {"fixture_wide_guard": 1}
+		_unit_at(state, "ward").position = Vector2i(2, 0)
+		var events := _hit(state, "other", "attacker", 3)
+		_check(_unit_at(state, "attacker").hp == 27
+			and not events.any(func(event: Dictionary) -> bool: return event.type == "reflect")
+			and not _unit_at(state, "k").has("reflect_spending"),
+			"An enemy two tiles away takes full damage without spending aura budget (Wide Guard: %s)" % wide)
+		_hit(state, "attacker", "ward", 4)
+		_check(_unit_at(state, "ward").hp == (30 if wide else 26)
+			and _unit_at(state, "attacker").hp == (23 if wide else 27),
+			"Only Wide Guard reflects the full hit on an ally two tiles away (Wide Guard: %s)" % wide)
 
 
 func _test_uncapped() -> void:

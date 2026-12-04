@@ -1,0 +1,164 @@
+{
+  "entries": [
+    {
+      "id": "goblin_slayer",
+      "category": "slayer",
+      "label": "Goblin Slayer",
+      "requirement": "Defeat goblins in stock campaign commissions.",
+      "member_ids": ["goblin"],
+      "awards": [
+        {"id": "goblin_slayer_1", "rank": 1, "threshold": 10},
+        {"id": "goblin_slayer_2", "rank": 2, "threshold": 35},
+        {"id": "goblin_slayer_3", "rank": 3, "threshold": 100}
+      ]
+    },
+    {
+      "id": "bruiser_slayer",
+      "category": "slayer",
+      "label": "Bruiser Slayer",
+      "requirement": "Defeat bruisers in stock campaign commissions.",
+      "member_ids": ["bruiser", "road_windup_bruiser"],
+      "awards": [
+        {"id": "bruiser_slayer_1", "rank": 1, "threshold": 5},
+        {"id": "bruiser_slayer_2", "rank": 2, "threshold": 20},
+        {"id": "bruiser_slayer_3", "rank": 3, "threshold": 50}
+      ]
+    },
+    {
+      "id": "grunt_slayer",
+      "category": "slayer",
+      "label": "Grunt Slayer",
+      "requirement": "Defeat grunts in stock campaign commissions.",
+      "member_ids": ["grunt"],
+      "awards": [
+        {"id": "grunt_slayer_1", "rank": 1, "threshold": 10},
+        {"id": "grunt_slayer_2", "rank": 2, "threshold": 35},
+        {"id": "grunt_slayer_3", "rank": 3, "threshold": 100}
+      ]
+    },
+    {
+      "id": "archer_slayer",
+      "category": "slayer",
+      "label": "Archer Slayer",
+      "requirement": "Defeat archers in stock campaign commissions.",
+      "member_ids": ["archer", "road_crate_archer", "road_longbow_archer"],
+      "awards": [
+        {"id": "archer_slayer_1", "rank": 1, "threshold": 5},
+        {"id": "archer_slayer_2", "rank": 2, "threshold": 20},
+        {"id": "archer_slayer_3", "rank": 3, "threshold": 50}
+      ]
+    },
+    {
+      "id": "harpooner_slayer",
+      "category": "slayer",
+      "label": "Harpooner Slayer",
+      "requirement": "Defeat harpooners in stock campaign commissions.",
+      "member_ids": ["harpooner"],
+      "awards": [
+        {"id": "harpooner_slayer_1", "rank": 1, "threshold": 5},
+        {"id": "harpooner_slayer_2", "rank": 2, "threshold": 15},
+        {"id": "harpooner_slayer_3", "rank": 3, "threshold": 40}
+      ]
+    },
+    {
+      "id": "hookhand_slayer",
+      "category": "slayer",
+      "label": "Hookhand Slayer",
+      "requirement": "Defeat hookhands in stock campaign commissions.",
+      "member_ids": ["hookhand"],
+      "awards": [
+        {"id": "hookhand_slayer_1", "rank": 1, "threshold": 3},
+        {"id": "hookhand_slayer_2", "rank": 2, "threshold": 10},
+        {"id": "hookhand_slayer_3", "rank": 3, "threshold": 25}
+      ]
+    },
+    {
+      "id": "raider_slayer",
+      "category": "slayer",
+      "label": "Raider Slayer",
+      "requirement": "Counts certain raider foes. Goblins don't count, even when a field report calls them raiders.",
+      "member_ids": ["frontier_wagon_raider", "road_valley_raider", "dragon_valley_raider"],
+      "awards": [
+        {"id": "raider_slayer_1", "rank": 1, "threshold": 3},
+        {"id": "raider_slayer_2", "rank": 2, "threshold": 10},
+        {"id": "raider_slayer_3", "rank": 3, "threshold": 25}
+      ]
+    },
+    {
+      "id": "slayer_of_slayers",
+      "category": "slayer",
+      "label": "Slayer of Slayers",
+      "requirement": "Defeat slayers in stock campaign commissions.",
+      "member_ids": ["dragon_slayer", "sale_shield_slayer"],
+      "awards": [
+        {"id": "slayer_of_slayers_1", "rank": 1, "threshold": 3},
+        {"id": "slayer_of_slayers_2", "rank": 2, "threshold": 10},
+        {"id": "slayer_of_slayers_3", "rank": 3, "threshold": 25}
+      ]
+    },
+    {
+      "id": "tall_order",
+      "category": "other",
+      "label": "Tall Order",
+      "requirement": "Defeat ogres or swinging giants in stock campaign commissions.",
+      "member_ids": ["road_swing_giant", "ogre"],
+      "awards": [{"id": "tall_order", "rank": 0, "threshold": 5}]
+    },
+    {
+      "id": "no_more_encores",
+      "category": "other",
+      "label": "No More Encores",
+      "requirement": "Defeat war drummers in stock campaign commissions.",
+      "member_ids": ["frontier_war_drummer"],
+      "awards": [{"id": "no_more_encores", "rank": 0, "threshold": 3}]
+    },
+    {
+      "id": "shield_complaint_department",
+      "category": "other",
+      "label": "Shield Complaint Department",
+      "requirement": "Defeat certain shield-bearing foes in stock campaign commissions.",
+      "member_ids": ["shieldbearer", "sale_shield_slayer"],
+      "awards": [{"id": "shield_complaint_department", "rank": 0, "threshold": 5}]
+    },
+    {
+      "id": "three_points_of_disagreement",
+      "category": "other",
+      "label": "Three Points of Disagreement",
+      "requirement": "Defeat long spearmen in stock campaign commissions.",
+      "member_ids": ["road_long_spearman"],
+      "awards": [{"id": "three_points_of_disagreement", "rank": 0, "threshold": 5}]
+    },
+    {
+      "id": "duel_process",
+      "category": "other",
+      "label": "Duel Process",
+      "requirement": "Defeat duelists in stock campaign commissions.",
+      "member_ids": ["duelist"],
+      "awards": [{"id": "duel_process", "rank": 0, "threshold": 4}]
+    },
+    {
+      "id": "the_other_company",
+      "category": "other",
+      "label": "The Other Company",
+      "requirement": "Defeat members of the rival company in stock campaign commissions.",
+      "member_ids": ["rival_knight", "rival_wizard", "rival_healer"],
+      "awards": [{"id": "the_other_company", "rank": 0, "threshold": 6}]
+    },
+    {
+      "id": "collections_department",
+      "category": "other",
+      "label": "Collections Department",
+      "requirement": "Defeat armor lenders in stock campaign commissions.",
+      "member_ids": ["road_armor_lender"],
+      "awards": [{"id": "collections_department", "rank": 0, "threshold": 3}]
+    },
+    {
+      "id": "out_of_office_permanently",
+      "category": "other",
+      "label": "Out of Office, Permanently",
+      "requirement": "Defeat cowardly captains in stock campaign commissions.",
+      "member_ids": ["captain"],
+      "awards": [{"id": "out_of_office_permanently", "rank": 0, "threshold": 3}]
+    }
+  ]
+}

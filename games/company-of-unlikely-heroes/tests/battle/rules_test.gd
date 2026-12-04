@@ -5,6 +5,7 @@ extends SceneTree
 var failures: Array[String] = []
 var rules: RefCounted
 var definitions: Dictionary
+const Combat = preload("res://rules/combat.gd")
 
 
 func _initialize() -> void:
@@ -47,6 +48,7 @@ func _initialize() -> void:
 		_test_modes_and_restart()
 		_test_round_preview()
 		_test_elimination()
+		_test_recorded_kills()
 		_test_movement_forecast_order()
 	if failures.is_empty():
 		print("PASS: company rules")
@@ -754,6 +756,87 @@ func _test_elimination() -> void:
 	_find(wiped, "w")["hp"] = 0
 	var lost: Dictionary = rules.commit_round(wiped, rules.preview_round(wiped))
 	_check(lost.get("outcome") == "defeat", "All heroes knocked out causes defeat")
+
+
+func _test_recorded_kills() -> void:
+	var state := _state([
+		_unit("w", "heroes", "wizard", Vector2i(1, 1)),
+		_unit("e", "enemies", "enemy", Vector2i(2, 1), 1),
+		_unit("civilian", "civilian", "civilian", Vector2i(8, 8))
+	])
+	state = rules.choose_manual(state, "w", "wizard_blast")
+	_check(state.get("overrides", {}).get("w", {}).get("ability_id") == "wizard_blast",
+		"Direct kill fixture stages a legal automatic Blast")
+	var before := state.duplicate(true)
+	var forecast: Dictionary = rules.preview_round(state)
+	_check(state == before and state.get("enemy_kills", {}).is_empty(),
+		"Forecast does not record a kill on the live mission")
+	_check(_find(forecast.get("result", {}), "e").get("hp", 1) == 0,
+		"Direct kill forecast actually defeats the enemy")
+	_check(forecast.get("result", {}).get("enemy_kills", {}) == {"harpooner": 1},
+		"Forecast projects the direct lethal hit by enemy character ID")
+	var committed: Dictionary = rules.commit_round(state, forecast)
+	_check(committed.get("outcome") == "ongoing",
+		"Escort remains ongoing after the qualifying kill")
+	_check(committed.get("enemy_kills", {}) == {"harpooner": 1},
+		"Committed direct lethal hit records one enemy kill")
+	var forfeited: Dictionary = rules.forfeit(committed)
+	_check(rules.is_forfeit(forfeited), "The ongoing mission can be forfeited")
+	_check(forfeited.get("enemy_kills", {}) == {"harpooner": 1},
+		"Forfeit preserves kills from earlier committed rounds")
+
+	var shielded := _state([
+		_unit("k", "heroes", "knight", Vector2i(1, 1)),
+		_unit("ward", "heroes", "healer", Vector2i(1, 2)),
+		_unit("attacker", "enemies", "enemy", Vector2i(2, 2), 1)
+	])
+	shielded = _apply(shielded, _plan(shielded, "k", "knight_aura"), "aura")
+	var reflected := _apply(shielded, _plan(shielded, "attacker", "enemy_attack", "ward"), "reflected attack")
+	_check(_find(reflected, "attacker").get("hp", 1) <= 0,
+		"Reflection fixture actually defeats the attacker")
+	_check(reflected.get("enemy_kills", {}) == {"harpooner": 1},
+		"Hero aura receives kill credit instead of the enemy attacker")
+
+	var enemy_attack := _state([
+		_unit("attacker", "enemies", "enemy", Vector2i(1, 1)),
+		_unit("victim", "heroes", "healer", Vector2i(2, 1), 1)
+	])
+	var enemy_result := _apply(enemy_attack, _plan(enemy_attack, "attacker", "enemy_attack", "victim"), "enemy attack")
+	_check(_find(enemy_result, "victim").get("hp", 1) <= 0,
+		"Enemy-sourced exclusion fixture actually defeats its victim")
+	_check(enemy_result.get("enemy_kills", {}).is_empty(), "A fallen hero is not an enemy kill")
+
+	var blast_defs := definitions.duplicate(true)
+	blast_defs.characters["fixture_bomber"] = {"class": "enemy", "label": "Bomber",
+		"traits": [{"kind": "death_blast", "damage": 2, "range": 1}]}
+	var blast := _state([
+		_unit("w", "heroes", "wizard", Vector2i(0, 0)),
+		_unit("bomber", "enemies", "enemy", Vector2i(3, 3), 1),
+		_unit("victim", "enemies", "enemy", Vector2i(4, 3), 1)
+	], blast_defs)
+	_find(blast, "bomber").character_id = "fixture_bomber"
+	Combat.hurt(blast, _find(blast, "w"), _find(blast, "bomber"), 1, "fixture hit", "", [])
+	_check(_find(blast, "victim").hp == 0, "Bomber death blast actually defeats the adjacent enemy")
+	_check(blast.get("enemy_kills", {}) == {"fixture_bomber": 1},
+		"Company gets bomber credit but not credit for the bomber's enemy-sourced blast")
+	var fallen := _state([_unit("e", "enemies", "enemy", Vector2i(3, 3), 1)])
+	_find(fallen, "e").hp = 0
+	_check(fallen.get("enemy_kills", {}).is_empty(), "A scripted fall without a source adds no kill")
+
+	var overflow_defs := definitions.duplicate(true)
+	overflow_defs.statuses.aura.params["max_reflect_damage_per_round"] = 1
+	var overflow := _state([
+		_unit("k", "heroes", "knight", Vector2i(1, 1)),
+		_unit("ward", "enemies", "enemy", Vector2i(1, 2), 1),
+		_unit("attacker", "enemies", "enemy", Vector2i(2, 2), 10)
+	], overflow_defs)
+	overflow = _apply(overflow, _plan(overflow, "k", "knight_aura"), "overflow aura")
+	Combat.attack(overflow, _find(overflow, "attacker"), _find(overflow, "ward"), 2,
+		{"source_name": "fixture enemy attack"}, [])
+	_check(_find(overflow, "ward").hp == 0 and _find(overflow, "attacker").hp > 0,
+		"Enemy ward dies only from the attack's unreflected overflow")
+	_check(overflow.get("enemy_kills", {}).is_empty(),
+		"Aura overflow keeps the enemy attacker's credit, not the protector's")
 
 
 func _test_movement_forecast_order() -> void:

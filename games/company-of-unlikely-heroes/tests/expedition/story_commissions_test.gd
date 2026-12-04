@@ -24,13 +24,23 @@ func _initialize() -> void:
 		_check(false, "Stock catalog loads: " + str(source.error))
 	else:
 		var defs: Dictionary = source.definitions
+		if "--multiround-only" in OS.get_cmdline_user_args():
+			_test_multiround_return(defs)
+			for failure in failures:
+				push_error("FAIL: " + failure)
+			if failures.is_empty():
+				print("PASS: multi-round guild record")
+			quit(0 if failures.is_empty() else 1)
+			return
 		_test_reports(defs)
 		_test_saved_first_board(defs)
 		_test_story_returns(defs)
+		_test_multiround_return(defs)
 		_test_story_rotation(defs)
 		_test_legacy_profile(defs)
 		_test_unprepared_departure(defs)
 		_test_external_story_rejection(defs)
+		_test_custom_record_boundary(defs)
 	if failures.is_empty():
 		print("PASS: story commissions")
 	else:
@@ -92,10 +102,108 @@ func _test_saved_first_board(defs: Dictionary) -> void:
 			if not reloaded.has("error"):
 				_check(offers == commissions.call("guild_board", defs, reloaded),
 					"Reloading the saved guild does not reroll the board")
+				_test_record_schema(path, reloaded, defs)
 	for owned_path in [path, path + ".backup"]:
 		if FileAccess.file_exists(owned_path):
 			_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(owned_path)) == OK,
 				"Remove disposable profile: " + owned_path)
+
+
+func _test_record_schema(path: String, profile: Dictionary, defs: Dictionary) -> void:
+	var empty := {"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}
+	_check(profile.get("guild_record", {}) == empty, "Scoped guild starts with an empty record")
+	var file := FileAccess.open(path, FileAccess.READ)
+	var data: Dictionary = JSON.parse_string(file.get_as_text())
+	file.close()
+	data.version = 4
+	data.erase("guild_record")
+	data.erase("guild_honors")
+	var story_id := "the_dragon_who_retired"
+	var expected_board := {"fingerprint": Commissions.offer_fingerprint(defs),
+		"story_id": story_id, "destination_id": CHAPTERS[1], "replay_story_ids": []}
+	var expected_receipt := {"board_seed": 147257, "board_generation": 0,
+		"road_wins": 4, "road_points": 4, "destination_outcome": "victory",
+		"destination_points": 5, "points": 9, "attempt_id": "a".repeat(64),
+		"origin": "story", "destination_id": CHAPTERS[0], "story_id": story_id}
+	var expected_progress := {"name": "Story Test Guild", "guild_id": "b".repeat(64),
+		"board_seed": 147258, "board_generation": 1, "points": 9, "lifetime_points": 14,
+		"recruited_ids": ["knight", "healer", "wizard"], "purchased_ids": ["order_knight_advance"],
+		"story_replay_preferences": [], "story_board": expected_board, "last_receipt": expected_receipt}
+	var expected_wins := {}
+	expected_wins[story_id] = [CHAPTERS[0]]
+	expected_progress["story_wins"] = expected_wins
+	data.guild_id = "b".repeat(64)
+	data.board_seed = "147258"
+	data.story_board = expected_board.duplicate(true)
+	data.points = "9"
+	data.lifetime_points = "14"
+	data.board_generation = "1"
+	data.purchased_ids = ["order_knight_advance"]
+	data.story_wins = expected_wins.duplicate(true)
+	data.last_receipt = {"board_seed": "147257", "board_generation": "0",
+		"road_wins": 4, "road_points": 4, "destination_outcome": "victory",
+		"destination_points": 5, "points": 9, "attempt_id": "a".repeat(64),
+		"origin": "story", "destination_id": CHAPTERS[0], "story_id": story_id}
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var old_bytes := FileAccess.get_file_as_bytes(path)
+	var migrated := GuildProfile.load_profile(path)
+	_check(not migrated.has("error") and migrated.get("guild_record", {}) == empty,
+		"Reading a v4 scoped guild exposes an empty record")
+	_check(FileAccess.get_file_as_bytes(path) == old_bytes, "Reading v4 does not rewrite the profile")
+	for field in expected_progress:
+		_check(migrated.get(field) == expected_progress[field],
+			"V4 migration preserves fixture " + field)
+	_check(migrated.get("preferred_loadouts") == {}, "V4 migration preserves empty saved loadouts")
+	if migrated.has("error"):
+		return
+	var loadout := GuildProfile.default_loadout(defs, migrated, "knight")
+	var saved_profile := GuildProfile.save_loadouts(path, migrated, defs, {"knight": loadout})
+	_check(not saved_profile.has("error") and saved_profile.get("guild_record", {}) == empty,
+		"A non-board loadout write preserves the migrated empty record")
+	var reloaded := GuildProfile.load_profile(path)
+	for field in expected_progress:
+		_check(reloaded.get(field) == expected_progress[field], "V5 loadout write preserves fixture " + field)
+	_check(reloaded.get("preferred_loadouts", {}).get("knight") == loadout,
+		"V5 loadout write actually persists the unrelated preference")
+	file = FileAccess.open(path, FileAccess.READ)
+	var written: Dictionary = JSON.parse_string(file.get_as_text())
+	file.close()
+	_check(written.get("version") == 6 and written.get("guild_record", {}) == empty
+		and written.get("guild_honors") == {"earned_ids": [], "equipped_title_id": null},
+		"Next scoped write emits v6 with the required record and empty honors")
+
+	# Use unknown IDs deliberately: history must survive catalog changes.
+	data.version = 5
+	data["guild_record"] = {"mission_wins": {"retired_road": "9007199254740993"},
+		"enemy_kills": {"retired_enemy": "9223372036854775807"},
+		"completed_outings": [{"hero_ids": ["healer", "knight", "wizard"], "count": "9223372036854775807"}]}
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	var large := GuildProfile.load_profile(path)
+	var record: Dictionary = large.get("guild_record", {})
+	_check(record.get("mission_wins", {}).get("retired_road") == 9007199254740993
+		and record.get("enemy_kills", {}).get("retired_enemy") == 9223372036854775807
+		and record.get("completed_outings", []) == [{"hero_ids": ["healer", "knight", "wizard"], "count": 9223372036854775807}],
+		"V5 loads exact int64 counts and retains unknown historical IDs")
+	if not large.has("error"):
+		var saved := GuildProfile.renew(path, large, large.board_seed + 2)
+		_check(not saved.has("error") and saved.get("guild_record", {}) == record,
+			"Unrelated board renewal preserves all large record totals")
+		file = FileAccess.open(path, FileAccess.READ)
+		var roundtrip: Dictionary = JSON.parse_string(file.get_as_text())
+		file.close()
+		_check(roundtrip.get("guild_record", {}) == data.guild_record,
+			"V5 writes every large count as the exact canonical decimal string")
+	for malformed in [1, "01", "-1", "9223372036854775808"]:
+		data.guild_record.mission_wins.retired_road = malformed
+		file = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		_check(GuildProfile.load_profile(path).has("error"),
+			"V5 rejects noncanonical or overflowing count " + str(malformed))
 
 
 # Keep the authored routes, tiers, reports and story, but use one controlled
@@ -127,9 +235,88 @@ func _featured(board: Array) -> Dictionary:
 	return {}
 
 
-func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before_forfeit := -1,
-		defeat := false) -> Dictionary:
+func _test_multiround_return(stock: Dictionary) -> void:
+	var defs := _controlled_stock(stock)
+	var path := "user://story_multiround_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var profile := GuildProfile.create(path, "Multi-round record", 3001)
+	if not profile.has("error"):
+		profile = GuildProfile.prepare_story_board(path, profile, defs)
+	if profile.has("error"):
+		_check(false, "Multi-round guild fixture prepares: " + str(profile))
+	else:
+		_exercise_multiround_return(path, profile, defs)
+	for owned_path in [path, path + ".backup"]:
+		if FileAccess.file_exists(owned_path):
+			_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(owned_path)) == OK,
+				"Remove disposable multi-round profile: " + owned_path)
+
+
+func _exercise_multiround_return(path: String, profile: Dictionary, defs: Dictionary) -> void:
+	var offer := _featured(Commissions.guild_board(defs, profile))
 	var run := Adventure.start_guild_commission(defs, offer, PARTY, profile, {}, 444)
+	var reports: Array = run.get("reports", [])
+	if reports.size() != 2:
+		_check(false, "Multi-round outing has a road to deploy")
+		return
+	run = Adventure.choose_route(run, reports[0].mission_id)
+	var deployed := Adventure.begin_mission(run)
+	if deployed.get("phase") != "mission":
+		_check(false, "Multi-round road deploys")
+		return
+	var state: Dictionary = deployed.mission.duplicate(true)
+	var foe: Dictionary = {}
+	for unit in state.units:
+		if unit.id == "healer":
+			unit.position = Vector2i(5, 6)
+		elif unit.id == "fixture_foe":
+			unit.hp = 1
+			foe = unit.duplicate(true)
+	if foe.is_empty():
+		_check(false, "Multi-round road has its first enemy")
+		return
+	foe.id = "fixture_second_foe"
+	foe.position = Vector2i(7, 6)
+	state.units.append(foe)
+	# Blast can hit the Knight and his aura can redirect it to a distant enemy.
+	state.orders["wizard"] = "order_cautious"
+	var rules := Rules.new()
+	state = rules.choose_manual(state, "healer", "healer_bonk", "fixture_foe")
+	state = rules.commit_round(state, rules.preview_round(state))
+	var one_kill := {"test_commission_enemy": 1}
+	var first_ok: bool = state.get("outcome") == "ongoing" and state.get("enemy_kills", {}) == one_kill
+	_check(first_ok, "First committed round kills one enemy and leaves the mission ongoing")
+	if not first_ok:
+		return
+	state = rules.choose_manual(state, "healer", "move", "6,6")
+	state = rules.commit_round(state, rules.preview_round(state))
+	var second_ok: bool = state.get("outcome") == "ongoing" and state.get("enemy_kills", {}) == one_kill
+	_check(second_ok, "Second committed round retains the earlier kill exactly once")
+	if not second_ok:
+		return
+	var before_forecast := state.duplicate(true)
+	var planned := rules.choose_manual(state, "healer", "healer_bonk", "fixture_second_foe")
+	var discarded: Dictionary = rules.preview_round(planned)
+	_check(discarded.get("result", {}).get("enemy_kills", {}) == {"test_commission_enemy": 2},
+		"Discarded forecast projects the second enemy kill")
+	_check(state == before_forecast and state.get("enemy_kills", {}) == one_kill,
+		"Discarded forecast does not credit the live mission")
+	var terminal := rules.forfeit(state)
+	_check(rules.is_forfeit(terminal), "Multi-round mission actually ends in forfeit")
+	var finished := Adventure.settle_mission(deployed, terminal)
+	var settled := GuildProfile.settle_return(path, profile, finished, 3002)
+	_check(not settled.has("error"), "Multi-round forfeit return settles: " + str(settled))
+	if settled.has("error"):
+		return
+	var record: Dictionary = GuildProfile.load_profile(path).get("guild_record", {})
+	_check(record.get("enemy_kills", {}) == one_kill and record.get("mission_wins", {}).is_empty()
+		and record.get("completed_outings", []).is_empty(),
+		"Reload records the committed kill, not the discarded forecast or a win")
+
+
+func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before_forfeit := -1,
+		defeat := false, picks: Array = PARTY, custom := false) -> Dictionary:
+	var run := Adventure.start_commission(defs, offer, picks, 444) if custom \
+		else Adventure.start_guild_commission(defs, offer, picks, profile, {}, 444)
 	if run.get("phase") != "route":
 		_check(false, "Featured guild outing starts: " + str(offer))
 		return {}
@@ -153,15 +340,18 @@ func _play(defs: Dictionary, profile: Dictionary, offer: Dictionary, wins_before
 		if index == wins_before_forfeit:
 			if defeat:
 				for unit in state.units:
-					if unit.id in PARTY:
+					if unit.id in picks:
 						unit.hp = 0
 				terminal = rules.commit_round(state, rules.preview_round(state))
 			else:
 				terminal = rules.forfeit(state)
 		else:
 			for unit in state.units:
-				if rules.entity_profile(state, unit.id).get("team") == "enemies":
-					unit.hp = 0
+				if unit.id == "healer":
+					unit.position = Vector2i(5, 6)
+				elif rules.entity_profile(state, unit.id).get("team") == "enemies":
+					unit.hp = 1
+			state = rules.choose_manual(state, "healer", "healer_bonk", "fixture_foe")
 			terminal = rules.commit_round(state, rules.preview_round(state))
 			if terminal.get("outcome") != "victory":
 				_check(false, "Controlled mission commits victory at %d" % index)
@@ -300,6 +490,37 @@ func _test_story_returns(stock: Dictionary) -> void:
 				"Remove disposable profile: " + owned_path)
 
 
+func _test_record_overflow(path: String, profile: Dictionary, loss: Dictionary, victory: Dictionary) -> void:
+	var original := FileAccess.get_file_as_bytes(path)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data.erase("guild_honors")
+	for aggregate in ["mission_wins", "enemy_kills", "completed_outings"]:
+		data.version = 5
+		data["guild_record"] = {"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}
+		if aggregate == "mission_wins":
+			data.guild_record.mission_wins[loss.mission_ids[0]] = "9223372036854775807"
+		elif aggregate == "enemy_kills":
+			data.guild_record.enemy_kills["test_commission_enemy"] = "9223372036854775807"
+		else:
+			data.guild_record.completed_outings = [{"hero_ids": ["healer", "knight", "wizard"],
+				"count": "9223372036854775807"}]
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(data))
+		file.close()
+		var before := FileAccess.get_file_as_bytes(path)
+		var loaded := GuildProfile.load_profile(path)
+		_check(not loaded.has("error"), "Overflow fixture loads valid max " + aggregate)
+		if not loaded.has("error"):
+			var run: Dictionary = victory if aggregate == "completed_outings" else loss
+			var result := GuildProfile.settle_return(path, loaded, run, profile.board_seed + 77)
+			_check(result.has("error"), "Overflowing " + aggregate + " rejects settlement")
+			_check(FileAccess.get_file_as_bytes(path) == before,
+				"Overflowing " + aggregate + " leaves previous profile bytes untouched")
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_buffer(original)
+	file.close()
+
+
 func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary, story_id: String) -> void:
 	var board: Array = commissions.call("guild_board", defs, profile)
 	var first := _featured(board)
@@ -313,13 +534,57 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 	var loss := _play(defs, profile, first, 4)
 	if loss.is_empty():
 		return
+	var rival := _play(defs, profile, first, 1)
+	if rival.is_empty():
+		return
+	var victory := _play(defs, profile, first)
+	if victory.is_empty():
+		return
+	_test_record_overflow(path, profile, loss, victory)
 	var prior := profile.duplicate(true)
 	_sample_side_roads(defs, profile, 0, "before settlement")
+	var lock := ProjectSettings.globalize_path(path + ".migration-lock")
+	_check(DirAccess.make_dir_absolute(lock) == OK, "Fixture acquires the return lock")
+	var blocked := GuildProfile.settle_return(path, profile, loss, 1602)
+	_check(blocked.has("error") and GuildProfile.return_status(path, loss).get("status") == "retryable",
+		"Failed locked return remains retryable without granting credit")
+	_check(GuildProfile.load_profile(path) == profile, "Failed return leaves profile and record unchanged")
+	_check(DirAccess.remove_absolute(lock) == OK, "Fixture releases the return lock")
+	var backup := ProjectSettings.globalize_path(path + ".backup")
+	var saved_backup := backup + ".fixture-saved"
+	var original_bytes := FileAccess.get_file_as_bytes(path)
+	var moved_backup := false
+	if FileAccess.file_exists(backup):
+		moved_backup = DirAccess.rename_absolute(backup, saved_backup) == OK
+		_check(moved_backup, "Fixture preserves the existing backup before obstruction")
+	if not FileAccess.file_exists(backup) and (moved_backup or not FileAccess.file_exists(saved_backup)):
+		var obstructed := DirAccess.make_dir_absolute(backup) == OK
+		_check(obstructed, "Fixture obstructs backup publication with a directory")
+		if obstructed:
+			var failed_write := GuildProfile.settle_return(path, profile, loss, 1602)
+			_check(str(failed_write.get("error", "")).contains("backup path is a directory"),
+				"Return reaches backup publication after merging and reports its failure")
+			_check(FileAccess.get_file_as_bytes(path) == original_bytes
+				and GuildProfile.return_status(path, loss).get("status") == "retryable",
+				"Failed publication leaves canonical bytes unchanged and the receipt retryable")
+			_check(DirAccess.remove_absolute(backup) == OK, "Fixture removes the backup obstruction")
+	if moved_backup:
+		_check(DirAccess.rename_absolute(saved_backup, backup) == OK, "Fixture restores the original backup")
 	var settled := GuildProfile.settle_return(path, profile, loss, 1602)
 	if settled.has("error"):
 		_check(false, "Destination forfeit settles: " + str(settled))
 		return
 	profile = GuildProfile.load_profile(path)
+	var loss_record: Dictionary = profile.get("guild_record", {})
+	var expected_wins := {}
+	for id in loss.mission_ids.slice(0, 4):
+		expected_wins[id] = expected_wins.get(id, 0) + 1
+	_check(loss_record.get("mission_wins", {}) == expected_wins,
+		"Destination forfeit records each earlier road win by its exact mission ID")
+	_check(loss_record.get("completed_outings", []) == [],
+		"Destination forfeit does not record a completed lineup")
+	_check(loss_record.get("enemy_kills", {}) == {"test_commission_enemy": 4},
+		"Forfeit preserves the four company kills from committed road wins")
 	_check(profile.get("points") == 4 and profile.get("lifetime_points") == 4,
 		"Forfeit retains four road points in balance and lifetime total")
 	_check(profile.get("story_wins", {}).get(story_id, []).is_empty(), "Forfeit does not win the chapter")
@@ -328,6 +593,13 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 		"Destination forfeit keeps the first chapter eligible")
 	GuildProfile.settle_return(path, prior, loss, 1602)
 	_check(GuildProfile.load_profile(path) == profile, "Retry cannot credit a forfeit twice")
+	_check(GuildProfile.return_status(path, loss).get("status") == "settled",
+		"Retried return remains confirmed by the original receipt")
+	_check(GuildProfile.return_status(path, rival).get("status") == "conflict",
+		"Another attempt on the same board is a conflict")
+	_check(GuildProfile.settle_return(path, prior, rival, 16021).has("error")
+		and GuildProfile.load_profile(path) == profile,
+		"Conflicting attempt cannot add a second payout or record delta")
 	_check(Adventure.start_guild_commission(defs, first, PARTY, profile, {}, 444).is_empty(),
 		"An offer from a settled board is stale")
 	var defeat_offer := _featured(commissions.call("guild_board", defs, profile))
@@ -340,6 +612,19 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 		_check(false, "Destination defeat settles: " + str(defeat_result))
 		return
 	profile = GuildProfile.load_profile(path)
+	var defeat_wins: Dictionary = expected_wins.duplicate()
+	for id in defeated.mission_ids.slice(0, 4):
+		defeat_wins[id] = defeat_wins.get(id, 0) + 1
+	_check(profile.get("guild_record", {}).get("mission_wins", {}) == defeat_wins
+		and profile.get("guild_record", {}).get("enemy_kills", {}) == {"test_commission_enemy": 8}
+		and profile.get("guild_record", {}).get("completed_outings", []) == [],
+		"Later defeat retains earlier road wins and kills but adds no completion")
+	_check(GuildProfile.return_status(path, loss).get("status") == "unconfirmed",
+		"Superseded receipt cannot confirm an older attempt")
+	var after_defeat := profile.duplicate(true)
+	_check(GuildProfile.settle_return(path, prior, loss, 16022).has("error")
+		and GuildProfile.load_profile(path) == after_defeat,
+		"An unconfirmed old attempt has no second credit path")
 	_sample_side_roads(defs, profile, 0, "after defeat")
 	for index in CHAPTERS.size():
 		board = commissions.call("guild_board", defs, profile)
@@ -354,7 +639,12 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 			and offer.get("story_title") == defs.story_chains[story_id].title
 			and offer.get("description") == defs.story_chains[story_id].chapters[index].description,
 			"Story card identifies the story and authored chapter listing")
-		var run := _play(defs, profile, offer)
+		var picks: Array = PARTY
+		if index == 1:
+			picks = ["wizard", "healer", "knight"]
+		elif index == 2:
+			picks = ["knight", "healer", "alchemist"]
+		var run := _play(defs, profile, offer, -1, false, picks)
 		if run.is_empty():
 			return
 		var before := profile.duplicate(true)
@@ -364,6 +654,25 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 			_check(false, "Chapter victory settles: " + str(result))
 			return
 		profile = GuildProfile.load_profile(path)
+		var prior_record: Dictionary = before.get("guild_record", {})
+		var current_record: Dictionary = profile.get("guild_record", {})
+		var expected: Dictionary = prior_record.get("mission_wins", {}).duplicate()
+		for id in run.mission_ids:
+			expected[id] = expected.get(id, 0) + 1
+		_check(current_record.get("mission_wins", {}) == expected,
+			"Victory adds every committed road and finale by exact mission ID")
+		var rows: Array = current_record.get("completed_outings", [])
+		var exact_count: int = [1, 2, 2, 3][index]
+		_check({"hero_ids": ["healer", "knight", "wizard"], "count": exact_count} in rows,
+			"Deployment permutations aggregate under the same sorted lineup")
+		if index >= 2:
+			_check({"hero_ids": ["alchemist", "healer", "knight"], "count": 1} in rows,
+				"A different third hero keeps a separate completed lineup")
+		var shared_pair := 0
+		for row in rows:
+			if "healer" in row.get("hero_ids", []) and "knight" in row.get("hero_ids", []):
+				shared_pair += int(row.get("count", 0))
+		_check(shared_pair == index + 1, "A later criterion can sum all lineups sharing a pair")
 		_check(profile.get("story_wins", {}).get(story_id, []) == CHAPTERS.slice(0, index + 1),
 			"Settled victory records exactly the ordered chapter prefix")
 		_check(profile.get("lifetime_points") == before.get("lifetime_points", 0) + (14 if index == 3 else 9),
@@ -377,6 +686,10 @@ func _exercise_story_returns(path: String, profile: Dictionary, defs: Dictionary
 			if not purchased.has("error"):
 				profile = GuildProfile.load_profile(path)
 				_sample_side_roads(defs, profile, 1, "chapter 1 after spending and reload")
+			purchased = GuildProfile.purchase(path, profile, defs, "recruit_alchemist")
+			_check(not purchased.has("error"), "The third lineup can recruit the Alchemist")
+			if not purchased.has("error"):
+				profile = GuildProfile.load_profile(path)
 	_check(_featured(commissions.call("guild_board", defs, profile)).is_empty(),
 		"Completed story no longer occupies a featured slot")
 	_check(story_id not in profile.get("story_replay_preferences", []), "Replay starts unchecked")
@@ -630,6 +943,55 @@ func _test_unprepared_departure(defs: Dictionary) -> void:
 		if FileAccess.file_exists(owned_path):
 			_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(owned_path)) == OK,
 				"Remove disposable departure profile: " + owned_path)
+
+
+func _test_custom_record_boundary(stock: Dictionary) -> void:
+	var path := "user://custom_record_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var custom := Controlled.build(stock)
+	var profile := GuildProfile.create(path, "Custom Boundary", 2220)
+	if profile.has("error"):
+		_check(false, "Custom profile fixture is created")
+		return
+	var offers := Commissions.board(custom, profile.board_seed)
+	_check(offers.size() == 3, "Custom catalog supplies a commission")
+	if offers.size() == 3:
+		var custom_run := _play(custom, profile, offers[0], -1, false, PARTY, true)
+		_check(not custom_run.is_empty() and Adventure.terminal_receipt(custom_run).is_empty(),
+			"Custom outing does not carry a guild settlement receipt")
+		var renewed := GuildProfile.renew(path, profile, 2221)
+		var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		_check(not renewed.has("error") and not renewed.has("guild_record")
+			and disk is Dictionary and disk.get("version") == 3 and not disk.has("guild_record"),
+			"Custom unscoped play renews v3 without recording facts")
+		profile = GuildProfile.prepare_story_board(path, renewed, stock)
+		_check(not profile.has("error") and profile.get("guild_record", {}) == {
+			"mission_wins": {}, "enemy_kills": {}, "completed_outings": []},
+			"Joining stock initializes an empty scoped record")
+		if not profile.has("error"):
+			var scoped_disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+			scoped_disk.version = 5
+			scoped_disk.erase("guild_honors")
+			scoped_disk["guild_record"] = {"mission_wins": {"retired_road": "2"},
+				"enemy_kills": {"retired_enemy": "3"}, "completed_outings": [
+					{"hero_ids": ["healer", "knight", "wizard"], "count": "1"}]}
+			var file := FileAccess.open(path, FileAccess.WRITE)
+			file.store_string(JSON.stringify(scoped_disk))
+			file.close()
+			profile = GuildProfile.load_profile(path)
+			_check(not profile.has("error"), "Custom scoped preservation fixture loads")
+		if not profile.has("error"):
+			var scoped_offers := Commissions.board(custom, profile.board_seed)
+			if scoped_offers.size() == 3:
+				var scoped_run := _play(custom, profile, scoped_offers[0], -1, false, PARTY, true)
+				_check(not scoped_run.is_empty(), "Custom outing on a scoped profile finishes")
+				var before_record: Dictionary = profile.get("guild_record", {}).duplicate(true)
+				var after := GuildProfile.renew(path, profile, 2222)
+				_check(not after.has("error") and after.get("guild_record", {}) == before_record,
+					"Custom play preserves a scoped guild's record without credit")
+	for owned_path in [path, path + ".backup"]:
+		if FileAccess.file_exists(owned_path):
+			_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(owned_path)) == OK,
+				"Remove disposable custom profile: " + owned_path)
 
 
 func _test_external_story_rejection(defs: Dictionary) -> void:

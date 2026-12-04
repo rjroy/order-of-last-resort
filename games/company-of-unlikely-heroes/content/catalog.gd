@@ -122,7 +122,7 @@ static func read_default() -> Dictionary:
 
 ## Use for explicit content files as well, so built-in and injected JSON share diagnostics.
 static func read_source(path: String, builtin_launch := true) -> Dictionary:
-	var source := _read_json(path)
+	var source := read_json_object(path)
 	if source.has("error"):
 		return source
 	var defs: Dictionary = source.definitions
@@ -134,7 +134,7 @@ static func read_source(path: String, builtin_launch := true) -> Dictionary:
 			if not part is String or part.strip_edges().is_empty() or part.is_absolute_path():
 				return {"error": "Invalid content manifest \"%s\": part paths must be nonempty relative paths." % path}
 			var part_path := path.get_base_dir().path_join(part)
-			var loaded := _read_json(part_path)
+			var loaded := read_json_object(part_path)
 			if loaded.has("error"):
 				return loaded
 			for table in loaded.definitions:
@@ -159,7 +159,8 @@ static func read_source(path: String, builtin_launch := true) -> Dictionary:
 	return {"definitions": defs}
 
 
-static func _read_json(path: String) -> Dictionary:
+## Read authored JSON without silently overwriting duplicate object keys.
+static func read_json_object(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {"error": "Could not open the content file \"%s\": %s" % [

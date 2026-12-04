@@ -47,7 +47,7 @@ static func attack(state: Dictionary, source: Dictionary, intended: Dictionary, 
 		return _strike_hit(state, source, intended, hit, strike, events, retaliation)
 
 	var reflected := {"target": reflection.target, "damage": reflection.damage,
-		"reflect_origin": target.position}
+		"reflect_origin": target.position, "kill_source": reflection.protector}
 	if reflection.overflow == 0:
 		return _strike_hit(state, source, intended, reflected, strike, events, retaliation)
 
@@ -97,7 +97,7 @@ static func _strike_hit(state: Dictionary, source: Dictionary, intended: Diction
 	var presentation := {"data": {"impact_position": impact}, "copy": {}} \
 		if target.has("footprint_offsets") else {}
 	var amount := _hurt_and_chain(state, source, target, maxi(0, damage + primary_bonus - ally_reduction), strike.source_name,
-		status_id, events, presentation, unimproved)
+		status_id, events, presentation, unimproved, hit.get("kill_source"))
 	var defeated_intended: bool = amount > 0 and target.id == intended.id and not Board.alive(target)
 	if has_effects and id == "knight_shield_throw":
 		Shield.dropped(state, source, impact, events)
@@ -209,10 +209,10 @@ static func _retaliate(state: Dictionary, attacker: Dictionary, defender: Dictio
 
 static func _hurt_and_chain(state: Dictionary, source: Dictionary, target: Dictionary, damage: int,
 		source_name: String, status_id: String, events: Array, presentation: Dictionary,
-		unimproved: Dictionary = {}) -> int:
+		unimproved: Dictionary = {}, kill_source: Variant = null) -> int:
 	var blasts: Array[Dictionary] = []
 	var amount := _apply_hit(state, source, target, damage, source_name, status_id, events,
-		presentation, blasts, unimproved)
+		presentation, blasts, unimproved, kill_source)
 	# Finish one blast before processing the next. Only a living-to-fallen
 	# transition queues a blast, so the chain can't detonate a body twice.
 	var index := 0
@@ -236,7 +236,7 @@ static func _hurt_and_chain(state: Dictionary, source: Dictionary, target: Dicti
 
 static func _apply_hit(state: Dictionary, source: Dictionary, target: Dictionary, damage: int,
 		source_name: String, status_id: String, events: Array, presentation: Dictionary,
-		blasts: Array[Dictionary], unimproved: Dictionary = {}) -> int:
+		blasts: Array[Dictionary], unimproved: Dictionary = {}, kill_source: Variant = null) -> int:
 	var hp_loss: bool = presentation.get("hp_loss", false)
 	if not Board.alive(target) or (not hp_loss and not Board.capable(state, target, "damageable")):
 		return -1
@@ -286,6 +286,13 @@ static func _apply_hit(state: Dictionary, source: Dictionary, target: Dictionary
 			{"actor": Board.display_name(state, source), "target": target_name},
 			{"source_id": source.id, "target_id": target.id, "status_id": status_id})
 	if not Board.alive(target):
+		var credited: Dictionary = source if kill_source == null else kill_source
+		if target.has("character_id") and Board.team(state, target) == "enemies" \
+				and credited.has("character_id") and Board.team(state, credited) == "heroes":
+			var kills: Dictionary = state.get("enemy_kills", {})
+			var character_id: String = target.character_id
+			kills[character_id] = int(kills.get(character_id, 0)) + 1
+			state["enemy_kills"] = kills
 		FittingState.clear(target)
 		Statuses.clear_fitting_effects(target)
 		Summons.on_fall(state, target, events)

@@ -383,7 +383,7 @@ static func _intercept(state: Dictionary, protector: Dictionary, ward: Dictionar
 			text += "; %d reaches %s before defenses" % [overflow, ward_name]
 		Board.event(events, "reflect", text + ".", data)
 
-	return {"target": recipient, "damage": amount, "overflow": overflow}
+	return {"target": recipient, "damage": amount, "overflow": overflow, "protector": protector}
 
 
 static func double_recipient(state: Dictionary, target: Dictionary, events: Array) -> Dictionary:

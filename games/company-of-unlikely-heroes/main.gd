@@ -137,6 +137,11 @@ func _ready() -> void:
 	if launch.has("error"):
 		_show_launch_error(launch.error)
 		return
+	if not launch.vignette.is_empty():
+		var vignette = load("res://presentation/book/vignette_page.gd").new()
+		var page := _book_page("vignette", -1.0, vignette)
+		vignette.populate(page, func() -> void: get_tree().quit())
+		return
 	var path: String = launch.content if not launch.content.is_empty() else Catalog.DEFAULT_PATH
 	var content := Catalog.read_source(path, launch.content.is_empty())
 	if content.has("error"):
@@ -278,7 +283,7 @@ func battle_snapshot() -> Dictionary:
 
 
 func _read_launch_options(args: PackedStringArray) -> Dictionary:
-	var launch := {"content": "", "mission": "", "storybook": false, "loadouts": {}}
+	var launch := {"content": "", "mission": "", "vignette": "", "storybook": false, "loadouts": {}}
 	var seen: Dictionary = {}
 	for arg in args:
 		var key := arg.get_slice("=", 0).trim_prefix("--")
@@ -291,7 +296,7 @@ func _read_launch_options(args: PackedStringArray) -> Dictionary:
 			return {"error": "--test-ui is no longer supported. Launch without it to use the battle book."}
 		if arg.begins_with("--") and key == "fixed-outings":
 			return {"error": "--fixed-outings is no longer supported. Launch a commission or standalone mission."}
-		if not arg.begins_with("--") or key not in ["content", "mission", "party", "loadout"]:
+		if not arg.begins_with("--") or key not in ["content", "mission", "party", "loadout", "vignette"]:
 			continue
 		var value := arg.substr(arg.find("=") + 1) if "=" in arg else ""
 		if value.strip_edges().is_empty() or (key != "loadout" and seen.has(key)):
@@ -315,6 +320,12 @@ func _read_launch_options(args: PackedStringArray) -> Dictionary:
 		else:
 			launch[key] = value
 		seen[key] = true
+	if seen.has("vignette"):
+		if launch.vignette != "marta-edwin":
+			return {"error": "Unknown vignette '%s'. Use --vignette=marta-edwin." % launch.vignette}
+		for key in ["mission", "content", "party", "loadout"]:
+			if seen.has(key):
+				return {"error": "--vignette cannot be combined with --%s. Launch the vignette on its own." % key}
 	if launch.mission.is_empty() and (launch.has("party") or not launch.loadouts.is_empty()):
 		return {"error": "--party and --loadout require --mission=<id>."}
 	return launch
@@ -336,7 +347,7 @@ func _book_page(screen: String, gutter := -1.0, book: GuildBookPage = null) -> V
 	_clear_terminal_replay()
 	# Interstitial pages and results keep the last battle's music until the
 	# player actually returns to the guild. The initial reports remain main.
-	if screen not in ["routes", "debrief", "result"]:
+	if screen not in ["routes", "debrief", "result", "vignette"]:
 		_music.set_context("main")
 	if _screen == "petitions" and is_instance_valid(_screen_root):
 		var scroll := _screen_root.find_child("PetitionScroll", true, false) as ScrollContainer

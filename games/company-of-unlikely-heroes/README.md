@@ -62,6 +62,20 @@ check to `https://rjroy.github.io/order-of-last-resort/`. The same happens for
 a manual run on `master`. Confirm the live project path and that the account
 homepage remains unchanged.
 
+### Preview a vignette
+
+The Marta and Edwin vignette is currently available only from the command line:
+
+```sh
+godot --path games/company-of-unlikely-heroes -- --vignette=marta-edwin
+```
+
+Replay restarts the vignette; Close exits the preview. The vignette does not use
+the guild save.
+
+See [Authoring character vignettes](../../docs/authoring-vignettes.md) for the
+art and animation pipeline.
+
 ### Play a battle
 
 Take a commission, recruit your party, and choose a route. Every built-in battle opens on the storybook board. No launch flag is needed. To skip directly to a standalone practice mission:

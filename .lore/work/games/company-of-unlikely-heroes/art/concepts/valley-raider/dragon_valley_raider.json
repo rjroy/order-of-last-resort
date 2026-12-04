@@ -1,0 +1,53 @@
+{
+  "role": "dragon_valley_raider",
+  "title": "Valley Raider",
+  "authorization": "One concept generation attempt, no modeling or integration",
+  "review_status": "Candidate, not accepted",
+  "staged_utc": "2026-11-29T06:46:52.945435+00:00",
+  "route": "Codex native OpenAI image_gen via same-project ChatGPT subscription",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "exit_status": 0,
+  "final_report": "Made one native image generation attempt. The image is in native staging at `/home/rjroy/.codex/generated_images/01a2260c-93c9-7042-a2e1-11ab848ad5ec/exec-53dd65af-3377-41d8-994b-ef315598f122.png`. The image model was not exposed. No project files were changed.",
+  "event_log": "/tmp/opencode/olr-dragon-cast.LIpu54/dragon_valley_raider.jsonl",
+  "stderr_log": "/tmp/opencode/olr-dragon-cast.LIpu54/dragon_valley_raider.stderr",
+  "prompt": {
+    "path": "provenance/dragon_valley_raider.prompt.txt",
+    "sha256": "60a1a7e064d522b314ad986d03f35e2a07b2533f75c285eb92f230708e8dc82e"
+  },
+  "image_verification": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "references": [
+    {
+      "path": ".lore/local/dragon-cast-concepts/review.WGPg48/provenance/references/wagon-raider-first-frame.png",
+      "sha256": "e8e9034beb4151bac3a9dc8f806694ee8db4a181075cdb2b7255a026555bb6b5",
+      "role": "Existing cast style or contrast; not an output design",
+      "original_runtime_sheet": "games/company-of-unlikely-heroes/assets/cast/frontier_wagon_raider.png",
+      "original_runtime_sheet_sha256": "8ea040f8381aa5abb1c4162abb0f903112b11bcab6fbe81e872815254820cca6",
+      "crop": "113x201+0+0",
+      "recipe": "magick <source> -crop <crop> +repage -background '#dfd7c8' -alpha remove -alpha off -bordercolor '#dfd7c8' -border 10 -strip PNG24:<dest>"
+    },
+    {
+      "path": ".lore/local/dragon-cast-concepts/review.WGPg48/provenance/references/goblin-first-frame.png",
+      "sha256": "9bfc73d62133897852533bd5208dd72668e7777afd39a568bbc22476c8c1fea4",
+      "role": "Existing cast style or contrast; not an output design",
+      "original_runtime_sheet": "games/company-of-unlikely-heroes/assets/cast/goblin.png",
+      "original_runtime_sheet_sha256": "4ce27fcf3816adbafab1debd40714a1ff462606021e0f19449d43fa8dc898374",
+      "crop": "89x153+0+0",
+      "recipe": "magick <source> -crop <crop> +repage -background '#dfd7c8' -alpha remove -alpha off -bordercolor '#dfd7c8' -border 10 -strip PNG24:<dest>"
+    }
+  ],
+  "codex_thread": "01a2260c-93c9-7042-a2e1-11ab848ad5ec",
+  "reported_native_path": "/home/rjroy/.codex/generated_images/01a2260c-93c9-7042-a2e1-11ab848ad5ec/exec-53dd65af-3377-41d8-994b-ef315598f122.png",
+  "candidate": {
+    "path_in_package": "native/dragon_valley_raider.png",
+    "format": "PNG",
+    "width": 1024,
+    "height": 1536,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 1969828,
+    "sha256": "aca7b1762645c1687d84e126b428329a2ac089a771779d963bdefad323a36532"
+  }
+}

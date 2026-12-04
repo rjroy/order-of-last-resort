@@ -1,0 +1,54 @@
+{
+  "name": "Mountain Vent Creature",
+  "status": "Exact concept approved to start standalone modeling; no integration",
+  "approval": {
+    "user_quote": "vent creature looks better than expectwd ... you can add that to the model queue",
+    "sha256": "4c171a421c6472306580a0c3ce013b26a2fb8a55c608f6594758ad170e69a01e",
+    "scope": "Standalone Blender modeling candidate only"
+  },
+  "scope": "One repeatable species for Empty Mountain and One Last Flight, not existing goblins elsewhere",
+  "staged_utc": "2026-11-29T06:55:31.185886+00:00",
+  "route": "Codex native OpenAI image_gen via same-project ChatGPT subscription",
+  "codex_version": "codex-cli 0.172.0",
+  "attempts_requested": 1,
+  "exit_status": 0,
+  "image_model": null,
+  "codex_thread": "01a22615-22a5-7ac1-aae0-3a59509aba1e",
+  "codex_final_report": "The single native image generation attempt succeeded. The PNG is staged at `/home/rjroy/.codex/generated_images/01a22615-22a5-7ac1-aae0-3a59509aba1e/exec-da04cd7e-a612-473d-b882-7d0e0c3b1c53.png`. The tool did not disclose the image model. No project files were changed.",
+  "event_log": "/tmp/opencode/olr-vent-concept.ux12yR/events.jsonl",
+  "stderr_log": "/tmp/opencode/olr-vent-concept.ux12yR/stderr.txt",
+  "image_verification": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "prompt": {
+    "path_in_package": "provenance/prompt.txt",
+    "sha256": "6c1750956fe88f5b9702f251158a747f4ac0f0de88b6f7eaaf20ffe7896fecee"
+  },
+  "references": [
+    {
+      "path": "games/company-of-unlikely-heroes/assets/boards/dragon_empty_mountain_board.png",
+      "sha256": "3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4",
+      "role": "Accepted Empty Mountain ground, geological color and texture only"
+    },
+    {
+      "path": ".lore/local/dragon-board-surrounds/review.bZhe5J/refinements/flight-wide-join/proofs/one_last_flight-paired-ground.png",
+      "sha256": "7079a6ff766371485cadf5ab1150de839df727807a94bf7f09980ba03a38f23d",
+      "role": "Flight selected terrain/surround proof, slate, mineral and light character only"
+    },
+    {
+      "path": ".lore/local/dragon-cast-concepts/review.WGPg48/proofs/dragon-cast-concepts.png",
+      "sha256": "86dd42342189137ca34229d9249ccdf4fcd1c989105e760fadd55649465c94b6",
+      "role": "Existing three accepted cast concepts, illustrative style and framing only"
+    }
+  ],
+  "image": {
+    "reported_native_path": "/home/rjroy/.codex/generated_images/01a22615-22a5-7ac1-aae0-3a59509aba1e/exec-da04cd7e-a612-473d-b882-7d0e0c3b1c53.png",
+    "byte_identical_candidate": "native/mountain_vent_creature.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "bit_depth": 8,
+    "color_space": "sRGB",
+    "opaque": true,
+    "bytes": 2771628,
+    "sha256": "4c171a421c6472306580a0c3ce013b26a2fb8a55c608f6594758ad170e69a01e"
+  }
+}

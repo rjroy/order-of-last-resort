@@ -1,0 +1,45 @@
+{
+  "role": "dragon_retiree",
+  "title": "Retired Dragon",
+  "authorization": "One concept generation attempt, no modeling or integration",
+  "review_status": "Candidate, not accepted",
+  "staged_utc": "2026-11-29T06:46:52.820854+00:00",
+  "route": "Codex native OpenAI image_gen via same-project ChatGPT subscription",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "exit_status": 0,
+  "final_report": "One native image generation attempt completed. The image is in native staging at `/home/rjroy/.codex/generated_images/01a2260c-93c9-79f3-be4c-7cf4d7c53f52/exec-ba25cae6-4b71-455a-ae87-d263778dcf6b.png`. The model was not exposed. No project files were changed.",
+  "event_log": "/tmp/opencode/olr-dragon-cast.LIpu54/dragon_retiree.jsonl",
+  "stderr_log": "/tmp/opencode/olr-dragon-cast.LIpu54/dragon_retiree.stderr",
+  "prompt": {
+    "path": "provenance/dragon_retiree.prompt.txt",
+    "sha256": "12a6a0f04e7339ad45deb7b8db8476f4e80ff52083f2b11e21f5537fc181ee58"
+  },
+  "image_verification": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "references": [
+    {
+      "path": ".lore/local/story-destination-art/native/modest_retirement.png",
+      "sha256": "7899e910a97e962413e7870327c436d7c78b0a7ec75c480abf09f6b382266efc",
+      "role": "Approved Commission painting for authored appearance continuity"
+    },
+    {
+      "path": ".lore/local/story-destination-art/native/one_last_flight.png",
+      "sha256": "0e7b6397aa3e72daadd627e5f49c154efd65971c50b7dadcd8d843d44c1bc9cd",
+      "role": "Approved Commission painting for authored appearance continuity"
+    }
+  ],
+  "codex_thread": "01a2260c-93c9-79f3-be4c-7cf4d7c53f52",
+  "reported_native_path": "/home/rjroy/.codex/generated_images/01a2260c-93c9-79f3-be4c-7cf4d7c53f52/exec-ba25cae6-4b71-455a-ae87-d263778dcf6b.png",
+  "candidate": {
+    "path_in_package": "native/dragon_retiree.png",
+    "format": "PNG",
+    "width": 1536,
+    "height": 1024,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2566067,
+    "sha256": "f2e57eb7c095d10dacf58276dc4610a6204ef93f1807b83c37cdedbb2b9bd5df"
+  }
+}

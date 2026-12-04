@@ -504,4 +504,19 @@ func _incompatible_board_back(store) -> void:
 			"Incompatible board exposes no stale actionable commission %d" % index)
 	_check(FileAccess.get_file_as_bytes(profile_path) == altered,
 		"Honors Back does not prepare or write the incompatible canonical board")
+	# A locked reconciliation can adopt this same valid snapshot after board
+	# preparation. Exercise the shared render boundary independently of Back.
+	if not readable.has("error"):
+		scene.set("_guild_profile", readable)
+		scene.call("_render_commissions")
+		await process_frame
+		_check(scene.current_screen() == "profile_error",
+			"Common stock renderer rejects an adopted incompatible board snapshot")
+		reload = _node("ReloadGuild") as BaseButton
+		_check(reload != null and reload.is_visible_in_tree() and not reload.disabled,
+			"Common renderer fingerprint recovery offers Reload profile")
+		_check(_node("Commission_0") == null or not (_node("Commission_0") as Control).is_visible_in_tree(),
+			"Common renderer does not expose a commission screen for incompatible content")
+		_check(FileAccess.get_file_as_bytes(profile_path) == altered,
+			"Common renderer rejects incompatible content without preparing or writing the board")
 	_check(_write_bytes(saved), "Restore canonical board after fingerprint test")

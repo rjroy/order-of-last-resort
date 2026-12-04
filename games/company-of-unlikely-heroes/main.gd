@@ -490,11 +490,14 @@ func _show_commissions() -> void:
 
 
 func _render_commissions(board_refresh_failed := false, honors_notice := "") -> void:
+	var offers: Array = Commissions.guild_board(_definitions, _guild_profile) if _uses_builtin_catalog \
+		else Commissions.board(_definitions, int(_guild_profile.board_seed))
+	if _uses_builtin_catalog and offers.size() != Commissions.BOARD_LENGTHS.size():
+		_show_profile_error("The saved commission board doesn't match this version of the game's commissions.")
+		return
 	var board := CommissionBoardPage.new()
 	var page := _book_page("commissions", -1.0, board)
 	var postings: Array[Dictionary] = []
-	var offers: Array = Commissions.guild_board(_definitions, _guild_profile) if _uses_builtin_catalog \
-		else Commissions.board(_definitions, int(_guild_profile.board_seed))
 	for offer: Dictionary in offers:
 		postings.append({
 			"title": _mission_title_for(offer.destination_id),
@@ -624,10 +627,9 @@ func _back_from_guild_honors() -> void:
 	if not error.is_empty():
 		_show_profile_error(error)
 		return
-	if Commissions.guild_board(_definitions, _guild_profile).size() != Commissions.BOARD_LENGTHS.size():
-		_show_profile_error("The saved commission board doesn't match this version of the game's commissions.")
-		return
 	_render_commissions()
+	if _screen != "commissions":
+		return
 	var entry := _screen_root.find_child("GuildHonors", true, false) as Control
 	if entry != null:
 		entry.grab_focus()

@@ -96,6 +96,13 @@ func _found_with_keyboard() -> bool:
 	if scene.current_screen() != "guild_creation" or input == null or create == null or notice == null:
 		_check(false, "Fresh normal launch opens the guild creation form")
 		return false
+	var cover := _node("GuildCoverPlate")
+	var illustration := cover.get_child(0) as TextureRect if cover != null and cover.get_child_count() > 0 else null
+	_check(illustration != null and illustration.is_visible_in_tree()
+		and illustration.texture != null
+		and illustration.texture.resource_path == "res://assets/guild-book/order-of-last-resort-cover-transparent.webp"
+		and illustration.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+		"Fresh guild creation displays the transparent-corner cover without cropping")
 	var hint := "1 to %d characters." % Profile.MAX_NAME_LENGTH
 	_check(notice.text == hint and input.has_focus() and create.disabled,
 		"Fresh form shows the name length hint and focuses the field, not the disabled action")

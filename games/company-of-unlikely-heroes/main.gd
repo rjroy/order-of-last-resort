@@ -19,6 +19,7 @@ const Progression = preload("res://guild/guild_progression.gd")
 const GuildBookPage = preload("res://presentation/book/guild_book_page.gd")
 const GuildBookArt = preload("res://presentation/book/guild_book_art.gd")
 const GuildCreationPage = preload("res://presentation/book/guild_creation_page.gd")
+const GUILD_COVER := preload("res://assets/guild-book/order-of-last-resort-cover-transparent.webp")
 const GuildBoundPage = preload("res://presentation/book/guild_bound_page.gd")
 const CommissionBoardPage = preload("res://presentation/book/commission_board_page.gd")
 const FieldReportsPage = preload("res://presentation/book/field_reports_page.gd")
@@ -396,7 +397,7 @@ func _show_guild_creation(after_missing_profile := false) -> void:
 	var opening := GuildCreationPage.new()
 	var page := _book_page("guild_creation", 0.5, opening)
 	opening.populate(page, str(ProjectSettings.get_setting("application/config/name")),
-		_destination_plate("wrong_side_of_the_door"), after_missing_profile, _create_guild)
+		GUILD_COVER if _uses_builtin_catalog else null, after_missing_profile, _create_guild)
 
 
 func _create_guild(guild_name: String) -> String:

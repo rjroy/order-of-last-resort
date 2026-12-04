@@ -1,6 +1,8 @@
 extends MarginContainer
 ## The physical leaf and the print/ink vocabulary. No adventure state lives here.
 
+signal help_uncovered
+
 const INK := Color("#31291f")
 const SUBTLE := Color("#5c4f3b")
 const RUST := Color("#783b2c")
@@ -22,8 +24,15 @@ var _help_covered := false
 
 
 func set_help_covered(covered: bool) -> void:
+	var uncovering := _help_covered and not covered
 	_help_covered = covered
 	queue_accessibility_update()
+	if uncovering:
+		help_uncovered.emit()
+
+
+func is_help_covered() -> bool:
+	return _help_covered
 
 
 func _notification(what: int) -> void:

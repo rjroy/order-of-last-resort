@@ -39,7 +39,7 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	hint.custom_minimum_size.y = 24
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(hint)
-	rule(page, PRINT_RULE)
+	rule(page, PRINT_RULE).name = "MilestoneDivider"
 	if not model.receipt.is_empty():
 		_compact_font(text(page, model.receipt, 19, FOREST, "display"), 16)
 	if model.pending:

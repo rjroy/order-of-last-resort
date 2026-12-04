@@ -71,7 +71,10 @@ static func build_register(data: Variant, defs: Dictionary) -> Dictionary:
 
 
 static func _build_vignette(raw: Variant, defs: Dictionary) -> Dictionary:
-	if not raw is Dictionary or raw.size() != 5 or not _is_authored_id(raw.get("id")) \
+	if not raw is Dictionary or raw.size() < 5 or raw.size() > 7 \
+			or raw.size() != 5 + int(raw.has("hidden_until_earned")) + int(raw.has("deed_subject")) \
+			or (raw.has("deed_subject") and not _has_text(raw.deed_subject)) \
+			or not raw.get("hidden_until_earned", false) is bool or not _is_authored_id(raw.get("id")) \
 			or not _has_text(raw.get("label")) or not raw.get("vignette_id") is String \
 			or vignette_page_path(raw.vignette_id).is_empty() \
 			or not raw.get("hero_ids") is Array or raw.hero_ids.is_empty() \
@@ -81,13 +84,19 @@ static func _build_vignette(raw: Variant, defs: Dictionary) -> Dictionary:
 	if not roster is Array:
 		return {"error": "Invalid commission recruitment roster."}
 	var seen := {}
+	var hero_labels := PackedStringArray()
 	for id in raw.hero_ids:
 		if not _is_authored_id(id) or seen.has(id) or id not in roster \
 				or Catalog.profile(defs, id).get("team") != "heroes":
 			return {"error": "Invalid or repeated vignette hero ID in '%s'." % raw.id}
 		seen[id] = true
+		hero_labels.append(Catalog.profile(defs, id).get("label", id))
 	return {"id": raw.id, "label": raw.label, "vignette_id": raw.vignette_id,
-		"hero_ids": raw.hero_ids.duplicate(), "threshold": int(raw.threshold)}
+		"hero_ids": raw.hero_ids.duplicate(), "threshold": int(raw.threshold),
+		"hidden_until_earned": raw.get("hidden_until_earned", false),
+		"deed_subject": raw.get("deed_subject", "wins with %s" % " and ".join(hero_labels)),
+		"requirement": "Finish %d commission wins with %s together." % [
+			int(raw.threshold), " and ".join(hero_labels)]}
 
 
 static func vignette_page_path(id: String) -> String:
@@ -98,7 +107,9 @@ static func vignette_page_path(id: String) -> String:
 
 
 static func _build_entry(raw: Variant, defs: Dictionary) -> Dictionary:
-	if not raw is Dictionary or raw.size() != 6 or not _is_authored_id(raw.get("id")) \
+	if not raw is Dictionary or raw.size() != 6 + int(raw.has("deed_subject")) \
+			or (raw.has("deed_subject") and not _has_text(raw.deed_subject)) \
+			or not _is_authored_id(raw.get("id")) \
 			or not _has_text(raw.get("label")) or not _has_text(raw.get("requirement")) \
 			or not raw.get("category") is String or raw.category not in ["slayer", "other"] \
 			or not raw.get("member_ids") is Array or raw.member_ids.is_empty() \
@@ -120,7 +131,10 @@ static func _build_entry(raw: Variant, defs: Dictionary) -> Dictionary:
 		var rank: int = i + 1 if ladder else 0
 		var id: String = "%s_%d" % [raw.id, rank] if ladder else raw.id
 		var award: Variant = raw.awards[i]
-		if not award is Dictionary or award.size() != 3 or not is_same(award.get("id"), id) \
+		if not award is Dictionary or award.size() not in [3, 4] \
+				or (award.size() == 4 and not award.has("hidden_until_earned")) \
+				or not award.get("hidden_until_earned", false) is bool \
+				or not is_same(award.get("id"), id) \
 				or not _is_integer(award.get("rank")) or int(award.rank) != rank \
 				or not _is_integer(award.get("threshold")) or int(award.threshold) <= previous:
 			return {"error": "Invalid award '%s': check ID, rank and ascending positive threshold." % id}
@@ -128,9 +142,10 @@ static func _build_entry(raw: Variant, defs: Dictionary) -> Dictionary:
 		var rank_label: String = RANK_LABELS[rank]
 		var label: String = "%s %s" % [raw.label, rank_label] if ladder else raw.label
 		awards.append({"id": id, "rank": rank, "rank_label": rank_label, "label": label,
-			"threshold": previous})
+			"threshold": previous, "hidden_until_earned": award.get("hidden_until_earned", false)})
 	return {"id": raw.id, "category": raw.category, "label": raw.label,
-		"requirement": raw.requirement, "member_ids": raw.member_ids.duplicate(), "awards": awards}
+		"requirement": raw.requirement, "deed_subject": raw.get("deed_subject", "defeats"),
+		"member_ids": raw.member_ids.duplicate(), "awards": awards}
 
 
 static func empty() -> Dictionary:
@@ -162,21 +177,25 @@ static func eligible_ids(register: Dictionary, record: Dictionary) -> Array[Stri
 			if count >= award.threshold:
 				result.append(award.id)
 	for vignette: Dictionary in register.get("vignettes", []):
-		var count := 0
-		for row: Dictionary in record.get("completed_outings", []):
-			var matches := true
-			for hero in vignette.hero_ids:
-				if hero not in row.hero_ids:
-					matches = false
-					break
-			if matches:
-				if count >= GuildRecord.MAX_COUNT - row.count:
-					count = GuildRecord.MAX_COUNT
-				else:
-					count += row.count
+		var count := _vignette_count(record, vignette.hero_ids)
 		if count >= vignette.threshold:
 			result.append(vignette.id)
 	return result
+
+
+static func _vignette_count(record: Dictionary, hero_ids: Array) -> int:
+	var count := 0
+	for row: Dictionary in record.get("completed_outings", []):
+		var matches := true
+		for hero in hero_ids:
+			if hero not in row.hero_ids:
+				matches = false
+				break
+		if matches:
+			if count >= GuildRecord.MAX_COUNT - row.count:
+				return GuildRecord.MAX_COUNT
+			count += row.count
+	return count
 
 
 ## Only mutate a detached candidate under the profile lock.
@@ -200,31 +219,57 @@ static func equipped_title_label(register: Dictionary, profile: Dictionary) -> S
 	return title_label(register, profile.get("guild_honors", {}).get("equipped_title_id"))
 
 
-static func grouped_new_labels(register: Dictionary, ids: Array) -> Array[String]:
-	var result: Array[String] = []
+## Summarize only the supplied confirmed or provisional IDs, in authored order.
+static func notification_batch(register: Dictionary, ids: Array) -> Dictionary:
+	var groups: Array[Dictionary] = []
 	for entry: Dictionary in register.get("entries", []):
 		for i in range(entry.awards.size() - 1, -1, -1):
 			var award: Dictionary = entry.awards[i]
 			if award.id in ids:
-				result.append(award.label)
+				groups.append({"lead_id": award.id, "icon_id": entry.id,
+					"rank_label": award.rank_label, "label": award.label,
+					"deed": "%d recorded %s" % [award.threshold, entry.deed_subject],
+					"compact_deed": "%d %s" % [award.threshold, entry.deed_subject],
+					"reward_kind": "title"})
 				break
+	var first_vignette := -1
 	for vignette: Dictionary in register.get("vignettes", []):
 		if vignette.id in ids:
-			result.append(vignette.label)
-	return result
+			if first_vignette == -1:
+				first_vignette = groups.size()
+			groups.append({"lead_id": vignette.id, "icon_id": vignette.id,
+				"rank_label": "", "label": vignette.label,
+				"deed": "%d recorded %s" % [vignette.threshold, vignette.deed_subject],
+				"compact_deed": "%d wins together" % vignette.threshold,
+				"reward_kind": "vignette"})
+	if groups.is_empty():
+		return {}
+	var lead: Dictionary = groups[first_vignette if first_vignette >= 0 else 0]
+	lead["extra_count"] = groups.size() - 1
+	return lead
 
 
 static func vignette_rows(register: Dictionary, profile: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var earned: Array = profile.get("guild_honors", {}).get("earned_ids", [])
 	for vignette: Dictionary in register.get("vignettes", []):
-		if vignette.id in earned:
-			result.append({"id": vignette.id, "label": vignette.label,
-				"vignette_id": vignette.vignette_id})
+		var is_earned: bool = vignette.id in earned
+		var identity_only: bool = vignette.hidden_until_earned and not is_earned
+		var row := {"id": vignette.id, "label": vignette.label,
+			"earned": is_earned, "identity_only": identity_only}
+		if not identity_only:
+			var count := _vignette_count(profile.get("guild_record", {}), vignette.hero_ids)
+			row["requirement"] = vignette.requirement
+			row["count"] = count
+			row["threshold"] = vignette.threshold
+			row["requirement_met"] = count >= vignette.threshold
+			if is_earned:
+				row["vignette_id"] = vignette.vignette_id
+		result.append(row)
 	return result
 
 
-## Only discovered entries; preview state never replaces confirmed equip state.
+## Preview state never replaces confirmed equip state.
 ## ID fields in a row use an empty string when no matching rank exists.
 static func rows(register: Dictionary, profile: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -234,8 +279,7 @@ static func rows(register: Dictionary, profile: Dictionary) -> Array[Dictionary]
 	var record: Dictionary = profile.get("guild_record", {})
 	for entry: Dictionary in register.get("entries", []):
 		var row := _entry_row(entry, count_for(record, entry.member_ids), earned, equipped)
-		if not row.is_empty():
-			result.append(row)
+		result.append(row)
 	return result
 
 
@@ -244,25 +288,44 @@ static func _entry_row(entry: Dictionary, count: int, earned: Array, equipped: V
 	var strongest_id := ""
 	var next_id := ""
 	var equipped_id := ""
+	var has_visible_rank := false
 	for award: Dictionary in entry.awards:
-		var rank := award.duplicate()
-		rank["earned"] = award.id in earned
+		var is_earned: bool = award.id in earned
+		var identity_only: bool = award.hidden_until_earned and not is_earned
+		var rank := {"id": award.id, "rank": award.rank, "rank_label": award.rank_label,
+			"label": award.label, "earned": is_earned, "identity_only": identity_only}
 		rank["equipped"] = rank.earned and is_same(award.id, equipped)
-		rank["requirement_met"] = count >= award.threshold
+		if not identity_only:
+			has_visible_rank = true
+			rank["threshold"] = award.threshold
+			rank["requirement_met"] = count >= award.threshold
 		if rank.earned:
 			strongest_id = award.id
-		elif next_id.is_empty():
+		elif not identity_only and next_id.is_empty():
 			next_id = award.id
 		if rank.equipped:
 			equipped_id = award.id
 		ranks.append(rank)
-	if count == 0 and strongest_id.is_empty():
-		return {}
 	var default_id := equipped_id if not equipped_id.is_empty() else strongest_id
-	return {"id": entry.id, "category": entry.category, "label": entry.label,
-		"requirement": entry.requirement, "count": count, "ranks": ranks,
+	var row := {"id": entry.id, "category": entry.category, "label": entry.label,
+		"identity_only": not has_visible_rank, "ranks": ranks,
 		"strongest_earned_id": strongest_id, "next_rank_id": next_id,
 		"equipped_title_id": equipped_id, "default_title_id": next_id if default_id.is_empty() else default_id}
+	if has_visible_rank:
+		row["requirement"] = entry.requirement
+		row["count"] = count
+	return row
+
+
+static func is_hidden_award(register: Dictionary, award_id: String) -> bool:
+	for entry: Dictionary in register.get("entries", []):
+		for award: Dictionary in entry.awards:
+			if award.id == award_id:
+				return award.hidden_until_earned
+	for vignette: Dictionary in register.get("vignettes", []):
+		if vignette.id == award_id:
+			return vignette.hidden_until_earned
+	return false
 
 
 static func _has_text(value: Variant) -> bool:

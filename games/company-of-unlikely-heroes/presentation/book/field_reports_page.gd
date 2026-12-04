@@ -31,7 +31,7 @@ func populate(page: VBoxContainer, context: String, known_destination: bool, rep
 	hint.custom_minimum_size.y = 24
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(hint)
-	rule(page, PRINT_RULE)
+	rule(page, PRINT_RULE).name = "MilestoneDivider"
 
 	var spread := row(page, 27 if _compact else 49)
 	spread.size_flags_vertical = Control.SIZE_EXPAND_FILL

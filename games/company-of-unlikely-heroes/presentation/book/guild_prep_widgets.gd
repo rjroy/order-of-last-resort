@@ -6,6 +6,7 @@ const INK := Color("#302419")
 const QUIET := Color("#5e4a34")
 const RULE := Color("#a28562")
 const GOLD := Color("#9b500d")
+const FOCUS := Color("#633825")
 const FOREST := Color("#173d2d")
 const PAPER := Color("#f6e2bc")
 const LOCKED := Color("#e8d4ad")
@@ -14,6 +15,10 @@ const GREEN_PAPER := Color("#e9e5c4")
 
 class Sheet extends PanelContainer:
 	var active := false
+	var keyboard_focused := false:
+		set(value):
+			keyboard_focused = value
+			queue_redraw()
 	var pinned := false
 	var folded := false
 
@@ -24,6 +29,8 @@ class Sheet extends PanelContainer:
 			draw_rect(inner, Color("#c87819"), false, 1.6)
 		elif pinned:
 			draw_rect(inner, Color(0.53, 0.36, 0.16, 0.24), false, 1)
+		if keyboard_focused:
+			draw_rect(area.grow(-7), FOCUS, false, 3)
 		if folded:
 			var tip := area.end.x - 2
 			var crease := PackedVector2Array([Vector2(tip - 27, 2), Vector2(tip, 26), Vector2(tip - 26, 22)])
@@ -123,7 +130,7 @@ static func selection_slip(book: Book, parent: Control, action_name: String, sel
 		slip.action.add_theme_stylebox_override(state, transparent)
 	slip.action.add_theme_stylebox_override("hover", _ring(Color("#a16c3e"), 1, -5))
 	slip.action.add_theme_stylebox_override("hover_pressed", _ring(Color("#a16c3e"), 1, -5))
-	slip.action.add_theme_stylebox_override("focus", _ring(Color("#633825"), 3, -7))
+	slip.action.add_theme_stylebox_override("focus", _ring(FOCUS, 3, -7))
 	return slip
 
 

@@ -1,0 +1,19 @@
+{
+  "goblin_slayer": "res://assets/achievements/goblin_slayer.svg",
+  "bruiser_slayer": "res://assets/achievements/bruiser_slayer.svg",
+  "grunt_slayer": "res://assets/achievements/grunt_slayer.svg",
+  "archer_slayer": "res://assets/achievements/archer_slayer.svg",
+  "harpooner_slayer": "res://assets/achievements/harpooner_slayer.svg",
+  "hookhand_slayer": "res://assets/achievements/hookhand_slayer.svg",
+  "raider_slayer": "res://assets/achievements/raider_slayer.svg",
+  "slayer_of_slayers": "res://assets/achievements/slayer_of_slayers.svg",
+  "tall_order": "res://assets/achievements/tall_order.svg",
+  "no_more_encores": "res://assets/achievements/no_more_encores.svg",
+  "shield_complaint_department": "res://assets/achievements/shield_complaint_department.svg",
+  "three_points_of_disagreement": "res://assets/achievements/three_points_of_disagreement.svg",
+  "duel_process": "res://assets/achievements/duel_process.svg",
+  "the_other_company": "res://assets/achievements/the_other_company.svg",
+  "collections_department": "res://assets/achievements/collections_department.svg",
+  "out_of_office_permanently": "res://assets/achievements/out_of_office_permanently.svg",
+  "not_so_bad": "res://assets/achievements/not_so_bad.svg"
+}

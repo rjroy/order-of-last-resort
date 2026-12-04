@@ -16,6 +16,7 @@ const Adventure = preload("res://expedition/adventure.gd")
 const Commissions = preload("res://expedition/commissions.gd")
 const GuildProfile = preload("res://guild/guild_profile.gd")
 const GuildHonors = preload("res://guild/guild_honors.gd")
+const GuildRecord = preload("res://guild/guild_record.gd")
 const Progression = preload("res://guild/guild_progression.gd")
 const GuildBookPage = preload("res://presentation/book/guild_book_page.gd")
 const GuildBookArt = preload("res://presentation/book/guild_book_art.gd")
@@ -24,6 +25,7 @@ const GUILD_COVER := preload("res://assets/guild-book/order-of-last-resort-cover
 const GuildBoundPage = preload("res://presentation/book/guild_bound_page.gd")
 const CommissionBoardPage = preload("res://presentation/book/commission_board_page.gd")
 const GuildHonorsPage = preload("res://presentation/book/guild_honors_page.gd")
+const AchievementToast = preload("res://presentation/book/guild_achievement_toast.gd")
 const FieldReportsPage = preload("res://presentation/book/field_reports_page.gd")
 const MissionDebriefPage = preload("res://presentation/book/mission_debrief_page.gd")
 const RunResultPage = preload("res://presentation/book/run_result_page.gd")
@@ -34,6 +36,7 @@ const PracticeEncounter = preload("res://content/practice/practice_encounter.gd"
 const PracticeLesson = preload("res://presentation/battle/practice_lesson.gd")
 const PracticeInstructions = preload("res://presentation/help/practice_instructions.gd")
 const TERMINAL_REPLAY_STALL_MS := 3200
+const PENDING_MILESTONE_SECONDS := 5.0
 const HONORS_UPDATE_WARNING := "Couldn't update guild honors. Commissions are still available."
 const TITLE_UNCONFIRMED := "Couldn't confirm the guild title."
 
@@ -74,6 +77,10 @@ var _return_unconfirmed := false
 var _board_warning := ""
 var _honors_update_error := ""
 var _honors_title_unconfirmed := false
+var _departure_record: Dictionary = {}
+var _departure_earned_ids: Array = []
+var _shown_milestone_ids: Dictionary = {}
+var _pending_milestone: Dictionary = {}
 var _return_seed: Variant = null
 var _loadouts: Dictionary = {}
 var _selected_hero_id := ""
@@ -354,6 +361,7 @@ func _show_vignette(id: String, close_requested: Callable, allow_cancel := false
 
 
 func _book_page(screen: String, gutter := -1.0, book: GuildBookPage = null) -> VBoxContainer:
+	_pending_milestone = {}
 	_clear_terminal_replay()
 	# Interstitial pages and results keep the last battle's music until the
 	# player actually returns to the guild. The initial reports remain main.
@@ -393,7 +401,8 @@ func _book_heading(page: Control, title: String, detail: String,
 
 
 func _open_commission_hub(board_refresh_failed := false, entry := GuildEntry.NAVIGATION,
-		honors_notice := "") -> void:
+		return_award_ids: Array = []) -> void:
+	_clear_outing_milestones()
 	_commission = {}
 	_picked_recruits.clear()
 	_run = {}
@@ -412,9 +421,9 @@ func _open_commission_hub(board_refresh_failed := false, entry := GuildEntry.NAV
 		print_verbose("Guild profile loaded.")
 		if not _prepare_commission_board():
 			return
-		if _uses_builtin_catalog and entry in [GuildEntry.LAUNCH, GuildEntry.PROFILE_RELOAD]:
-			honors_notice = _reconcile_guild_honors()
-		_render_commissions(board_refresh_failed, honors_notice)
+		var catch_up := _uses_builtin_catalog and entry in [GuildEntry.LAUNCH, GuildEntry.PROFILE_RELOAD]
+		var award_ids := _reconcile_guild_honors() if catch_up else return_award_ids
+		_render_commissions(board_refresh_failed, award_ids, catch_up)
 
 
 func _show_profile_error(message: String) -> void:
@@ -510,7 +519,7 @@ func _show_commissions() -> void:
 		_render_commissions()
 
 
-func _render_commissions(board_refresh_failed := false, honors_notice := "") -> void:
+func _render_commissions(board_refresh_failed := false, award_ids: Array = [], catch_up := false) -> void:
 	var offers: Array = Commissions.guild_board(_definitions, _guild_profile) if _uses_builtin_catalog \
 		else Commissions.board(_definitions, int(_guild_profile.board_seed))
 	if _uses_builtin_catalog and offers.size() != Commissions.BOARD_LENGTHS.size():
@@ -518,6 +527,9 @@ func _render_commissions(board_refresh_failed := false, honors_notice := "") -> 
 		return
 	var board := CommissionBoardPage.new()
 	var page := _book_page("commissions", -1.0, board)
+	var register := GuildHonors.read_stock() if _uses_builtin_catalog else {}
+	var awards := GuildHonors.notification_batch(register, award_ids) \
+		if _uses_builtin_catalog and not award_ids.is_empty() else {}
 	var postings: Array[Dictionary] = []
 	for offer: Dictionary in offers:
 		postings.append({
@@ -536,12 +548,14 @@ func _render_commissions(board_refresh_failed := false, honors_notice := "") -> 
 		"balance": GuildProfile.balance(_guild_profile),
 		"receipt": _board_receipt() if _uses_builtin_catalog else "",
 		"warning": _board_warning,
-		"guild_title": GuildHonors.equipped_title_label(GuildHonors.read_stock(), _guild_profile)
+		"guild_title": GuildHonors.equipped_title_label(register, _guild_profile)
 			if _uses_builtin_catalog and not _honors_title_unconfirmed else "",
-		"honors_notice": honors_notice,
+		"honors_awards": awards,
+		"honors_catch_up": catch_up,
 		"honors_warning": HONORS_UPDATE_WARNING if not _honors_update_error.is_empty() else "",
 		"title_warning": TITLE_UNCONFIRMED if _honors_title_unconfirmed else "",
-		"honors": _show_guild_honors if _uses_builtin_catalog else Callable(),
+		"honors": _open_board_honors.bind(board, str(awards.get("lead_id", "")))
+			if _uses_builtin_catalog else Callable(),
 		"play_set": _show_play_set if not _completed_stories().is_empty() and _uses_builtin_catalog else Callable(),
 		"petitions": _show_petitions if _uses_builtin_catalog else Callable(),
 		"replay_practice": replay_practice if can_replay_practice() else Callable(),
@@ -549,55 +563,46 @@ func _render_commissions(board_refresh_failed := false, honors_notice := "") -> 
 	})
 
 
-func _reconcile_guild_honors() -> String:
+func _reconcile_guild_honors() -> Array:
 	var result := GuildProfile.reconcile_honors(_profile_path, _guild_profile)
 	_honors_update_error = str(result.get("error", ""))
 	if result.has("error"):
-		return ""
+		return []
 	_guild_profile = result.profile
-	var count: int = result.newly_earned_ids.size()
-	if count == 0:
-		return ""
-	var register := GuildHonors.read_stock()
-	var title_count := 0
-	for id: String in result.newly_earned_ids:
-		if not GuildHonors.title_label(register, id).is_empty():
-			title_count += 1
-	if title_count == count:
-		return "Your guild record earned %d %s." % [count, "title" if count == 1 else "titles"]
-	if title_count == 0:
-		return "Your guild record unlocked %d %s." % [count, "vignette" if count == 1 else "vignettes"]
-	return "Your guild record earned %d honors." % count
+	return result.newly_earned_ids
 
 
-func _return_honors_notice(ids: Array) -> String:
-	var labels := GuildHonors.grouped_new_labels(GuildHonors.read_stock(), ids)
-	if labels.is_empty():
-		return ""
-	var extra := " and %d more" % (labels.size() - 1) if labels.size() > 1 else ""
-	return "New guild honors: %s%s." % [labels[0], extra]
+func _open_board_honors(board: CommissionBoardPage, lead_award_id: String) -> void:
+	# The exact lead belongs to this board's button, not to the slip's timer.
+	# Turning the page consumes the handoff even if the slip already expired.
+	if _screen_root == board:
+		_show_guild_honors({}, lead_award_id)
 
 
-func _show_guild_honors(focus_vignette_id := "") -> void:
+func _show_guild_honors(return_state: Dictionary = {}, lead_award_id := "") -> void:
 	var honors := GuildHonorsPage.new()
 	var page := _book_page("honors", -1.0, honors)
 	honors.back_requested.connect(_back_from_guild_honors)
 	honors.title_requested.connect(_save_guild_title)
 	honors.title_reload_requested.connect(_reload_guild_title)
 	honors.vignette_requested.connect(_open_honors_vignette)
-	honors.populate(page, _guild_honors_model(), focus_vignette_id)
+	honors.populate(page, _guild_honors_model("", lead_award_id), return_state)
 
 
 func _open_honors_vignette(id: String) -> void:
-	if _screen != "honors":
+	if _screen != "honors" or not _uses_builtin_catalog:
 		return
 	for entry: Dictionary in GuildHonors.vignette_rows(GuildHonors.read_stock(), _guild_profile):
-		if entry.id == id:
-			_show_vignette(entry.vignette_id, _show_guild_honors.bind(id), true)
-			return
+		if entry.id != id or not entry.earned:
+			continue
+		var vignette_id: String = entry.get("vignette_id", "")
+		if not vignette_id.is_empty():
+			var return_state := (_book as GuildHonorsPage).register_view_state()
+			_show_vignette(vignette_id, _show_guild_honors.bind(return_state), true)
+		return
 
 
-func _guild_honors_model(feedback := "") -> Dictionary:
+func _guild_honors_model(feedback := "", lead_award_id := "") -> Dictionary:
 	var register := GuildHonors.read_stock()
 	var title_id: Variant = _guild_profile.get("guild_honors", {}).get("equipped_title_id")
 	var display_profile := _guild_profile
@@ -610,6 +615,7 @@ func _guild_honors_model(feedback := "") -> Dictionary:
 		"rows": GuildHonors.rows(register, display_profile),
 		"vignettes": GuildHonors.vignette_rows(register, display_profile),
 		"guild_name": _guild_profile.name,
+		"lead_award_id": lead_award_id,
 		"equipped_label": GuildHonors.equipped_title_label(register, display_profile),
 		"has_stored_title": title_id != null and not _honors_title_unconfirmed,
 		"title_unconfirmed": _honors_title_unconfirmed,
@@ -1150,6 +1156,11 @@ func _start_guild_commission() -> void:
 		_show_recruitment()
 		return
 	_run = started
+	_clear_outing_milestones()
+	var record: Dictionary = _guild_profile.get("guild_record", {})
+	var earned: Array = _guild_profile.get("guild_honors", {}).get("earned_ids", [])
+	_departure_record = record.duplicate(true)
+	_departure_earned_ids = earned.duplicate()
 	_return_seed = null
 	_return_error = ""
 	_return_conflict = false
@@ -1575,8 +1586,7 @@ func _return_to_guild() -> void:
 			_return_error = ""
 			_return_conflict = false
 			_return_seed = null
-			var honors_notice := _return_honors_notice(added) if not added.is_empty() else ""
-			_open_commission_hub(false, GuildEntry.NAVIGATION, honors_notice)
+			_open_commission_hub(false, GuildEntry.NAVIGATION, added)
 			return
 		var next_seed := randi()
 		if next_seed == int(_guild_profile.board_seed):
@@ -1613,6 +1623,7 @@ func _show_battle(opening: Dictionary) -> void:
 
 
 func _show_storybook_battle() -> void:
+	_pending_milestone = {}
 	_clear_terminal_replay()
 	_screen = "battle"
 	if is_instance_valid(_screen_root):
@@ -2165,10 +2176,12 @@ func _commit() -> void:
 	_storybook_inspected_cell = _board.hovered_cell() if armor_presentation else null
 	_set_inspection("")
 	if not _ongoing() and _fixed_mission.is_empty() and _practice == null:
+		var previous_run := _run
 		_run = Adventure.settle_mission(_run, _state)
-		if _run.phase in ["reward", "route", "ready", "finished"]:
+		if not is_same(previous_run, _run) and _run.phase in ["reward", "route", "ready", "finished"]:
 			var replay := _take_terminal_board(cues, armor_presentation)
 			_show_settled_mission()
+			_queue_intermediate_milestone(previous_run)
 			if replay != null:
 				_show_terminal_replay(replay)
 			return
@@ -2219,7 +2232,77 @@ func _show_settled_mission() -> void:
 		"ready":
 			_begin_mission()
 		"finished":
+			_clear_outing_milestones()
 			_show_result()
+
+
+func _clear_outing_milestones() -> void:
+	_departure_record = {}
+	_departure_earned_ids = []
+	_shown_milestone_ids.clear()
+	_pending_milestone = {}
+
+
+func _queue_intermediate_milestone(previous_run: Dictionary) -> void:
+	if not _uses_builtin_catalog or _departure_record.is_empty() \
+			or _run.phase not in ["reward", "route"] or _screen not in ["debrief", "routes"]:
+		return
+	var register := GuildHonors.read_stock()
+	var ids := _crossed_milestone_ids(register, previous_run.get("guild_record_delta", {}),
+		_run.get("guild_record_delta", {}))
+	if ids.is_empty():
+		return
+	var batch := GuildHonors.notification_batch(register, ids)
+	if not batch.is_empty():
+		_pending_milestone = {"page_id": _screen_root.get_instance_id(), "ids": ids, "batch": batch}
+		# The commit may still install its replay after mounting this page.
+		_schedule_pending_milestone()
+
+
+func _crossed_milestone_ids(register: Dictionary, before_delta: Dictionary,
+		after_delta: Dictionary) -> Array[String]:
+	var before := _departure_record.duplicate(true)
+	var after := _departure_record.duplicate(true)
+	if not GuildRecord.merge_outing(before, before_delta) or not GuildRecord.merge_outing(after, after_delta):
+		return []
+	var previously_eligible := GuildHonors.eligible_ids(register, before)
+	var crossed: Array[String] = []
+	for id in GuildHonors.eligible_ids(register, after):
+		if id not in previously_eligible and id not in _departure_earned_ids \
+				and not _shown_milestone_ids.has(id) and not GuildHonors.is_hidden_award(register, id):
+			crossed.append(id)
+	return crossed
+
+
+func _schedule_pending_milestone() -> void:
+	if not _pending_milestone.is_empty():
+		_flush_pending_milestone.call_deferred(int(_pending_milestone.page_id))
+
+
+func _flush_pending_milestone(page_id: int) -> void:
+	if _pending_milestone.get("page_id", 0) != page_id or _terminal_replay != null \
+			or not is_instance_valid(_screen_root):
+		return
+	var page := _screen_root as GuildBookPage
+	if page == null or page.get_instance_id() != page_id:
+		return
+	if page.is_help_covered():
+		# Resume after Help restores the page's accessibility and focus.
+		var resume := _flush_pending_milestone.bind(page_id)
+		if not page.help_uncovered.is_connected(resume):
+			page.help_uncovered.connect(resume, CONNECT_DEFERRED | CONNECT_ONE_SHOT)
+		return
+	var pending := _pending_milestone
+	_pending_milestone = {}
+	var divider := page.find_child("MilestoneDivider", true, false) as Control
+	if divider == null:
+		return
+	var toast := AchievementToast.new()
+	if not toast.present_milestone(divider, pending.batch, PENDING_MILESTONE_SECONDS):
+		toast.free()
+		return
+	for id: String in pending.ids:
+		_shown_milestone_ids[id] = true
 
 
 func _take_terminal_board(cues: Array, armor_presentation := false) -> BridgeArt:
@@ -2336,6 +2419,7 @@ func _clear_terminal_replay() -> void:
 	_terminal_replay = null
 	_terminal_board = null
 	set_process(false)
+	_schedule_pending_milestone()
 
 
 func _refresh() -> void:

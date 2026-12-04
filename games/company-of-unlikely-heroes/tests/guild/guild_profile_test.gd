@@ -155,6 +155,7 @@ func _test_profile() -> void:
 	_test_honors_return()
 	_test_honors_catalog()
 	_test_honors_mutations()
+	_test_vignette_catchup()
 
 	# Launch a new Godot process, rather than relying on a cached in-memory dictionary.
 	var output: Array = []
@@ -279,6 +280,8 @@ func _test_honors_return() -> void:
 	var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	disk.version = 6
 	disk.guild_record.enemy_kills = {"goblin": "9"}
+	disk.guild_record.completed_outings = [
+		{"hero_ids": ["healer", "knight", "wizard"], "count": "2"}]
 	disk["guild_honors"] = {"earned_ids": ["goblin_slayer_1"], "equipped_title_id": "goblin_slayer_1"}
 	_write_fixture(path, disk)
 	profile = _load_profile(path)
@@ -349,6 +352,10 @@ func _test_honors_return() -> void:
 	delta.sort()
 	_check(not result.has("error") and delta == expected,
 		"One return reports only its newly earned IDs across both overlapping families")
+	_check("not_so_bad" not in saved.get("guild_honors", {}).get("earned_ids", [])
+		and saved.get("guild_record", {}).get("completed_outings", []) == [
+			{"hero_ids": ["healer", "knight", "wizard"], "count": 2}],
+		"Forfeit with Marta and Edwin does not count as a completed outing")
 	_check(saved.get("guild_record", {}).get("enemy_kills", {}) == {"goblin": 35, "sale_shield_slayer": 5}
 		and saved.get("guild_honors", {}).get("earned_ids", []) == [
 			"goblin_slayer_1", "goblin_slayer_2", "shield_complaint_department", "slayer_of_slayers_1"]
@@ -624,6 +631,74 @@ func _test_honors_catalog() -> void:
 	invalid = source.duplicate(true)
 	invalid.entries.append(invalid.entries[0].duplicate(true))
 	_check(honors.build_register(invalid, defs).has("error"), "Duplicate family and award IDs are rejected")
+	var authored: Dictionary = catalog.read_json_object("res://content/guild/honors.json")
+	if authored.has("error") or not authored.get("definitions") is Dictionary:
+		_check(false, "Stock vignette authored fixture loads")
+		return
+	var stock: Dictionary = authored.definitions
+	if not stock.get("vignettes") is Array or stock.vignettes.is_empty():
+		_check(false, "Stock vignette authored fixture has a vignette")
+		return
+	_check(not honors.build_register(stock, defs).has("error"), "Unmodified stock vignette definition validates")
+	invalid = stock.duplicate(true)
+	invalid.vignettes[0].vignette_id = "marta-edwn"
+	_check(honors.build_register(invalid, defs).has("error"),
+		"Unknown but syntactically valid vignette route is rejected")
+	for summon in ["skeleton", "zombie"]:
+		invalid = stock.duplicate(true)
+		invalid.vignettes[0].hero_ids = ["healer", summon]
+		_check(honors.build_register(invalid, defs).has("error"),
+			"Non-recruitable stock hero %s is rejected from vignette requirements" % summon)
+
+
+func _test_vignette_catchup() -> void:
+	var path := "user://vignette_honors_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var defs: Dictionary = preload("res://content/catalog.gd").read_default()
+	var profile: Dictionary = profile_store.call("create", path, GUILD_NAME, INITIAL_SEED)
+	profile = profile_store.call("prepare_story_board", path, profile, defs)
+	if profile.has("error"):
+		_check(false, "Vignette catch-up fixture prepares a board")
+		_remove_profile_fixture(path, true)
+		return
+	var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	disk.version = 5
+	disk.erase("guild_honors")
+	disk.guild_record.completed_outings = [
+		{"hero_ids": ["bard", "healer", "knight"], "count": "1"},
+		{"hero_ids": ["healer", "knight", "wizard"], "count": "1"},
+		{"hero_ids": ["bard", "healer", "wizard"], "count": "20"},
+	]
+	_write_fixture(path, disk)
+	profile = _load_profile(path)
+	if profile.has("error"):
+		_check(false, "Vignette below-threshold history loads")
+		_remove_profile_fixture(path, true)
+		return
+	var result: Dictionary = profile_store.call("reconcile_honors", path, profile)
+	var saved := _load_profile(path)
+	_check(not result.has("error") and "not_so_bad" not in saved.get("guild_honors", {}).get("earned_ids", []),
+		"Two matching outings plus unrelated outings do not unlock Not So Bad")
+	disk = JSON.parse_string(FileAccess.get_file_as_string(path))
+	disk.guild_record.completed_outings[1].count = "2"
+	_write_fixture(path, disk)
+	profile = _load_profile(path)
+	if profile.has("error"):
+		_check(false, "Vignette threshold history loads")
+		_remove_profile_fixture(path, true)
+		return
+	result = profile_store.call("reconcile_honors", path, profile)
+	saved = _load_profile(path)
+	_check(not result.has("error") and "not_so_bad" in result.get("newly_earned_ids", [])
+		and "not_so_bad" in saved.get("guild_honors", {}).get("earned_ids", []),
+		"Three matching completed outings across lineups persist Not So Bad")
+	var before := FileAccess.get_file_as_bytes(path)
+	result = profile_store.call("reconcile_honors", path, saved)
+	_check(not result.has("error") and result.get("newly_earned_ids", []).is_empty()
+		and FileAccess.get_file_as_bytes(path) == before, "Vignette catch-up is idempotent")
+	result = profile_store.call("equip_title", path, saved, "not_so_bad")
+	_check(result.has("error") and FileAccess.get_file_as_bytes(path) == before,
+		"Earned vignette cannot be equipped as a title")
+	_remove_profile_fixture(path, true)
 
 
 func _test_honors_mutations() -> void:

@@ -52,7 +52,7 @@ func _build_footer(page: Control, model: Dictionary) -> void:
 	if honors.is_valid():
 		var register := button(utility, "GuildHonors", "Guild honors")
 		_style_button(register, footer_button_points, false)
-		register.accessibility_description = "Read earned guild titles and choose one to display."
+		register.accessibility_description = "Browse guild honors and choose a title to display."
 		register.pressed.connect(honors)
 	var play_set: Callable = model.get("play_set", Callable())
 	if play_set.is_valid():

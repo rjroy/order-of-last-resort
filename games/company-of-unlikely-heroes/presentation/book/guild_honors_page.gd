@@ -1,9 +1,10 @@
 extends "res://presentation/book/guild_book_page.gd"
-## Read-only register and title preview. The scene owns all profile operations.
+## Read-only register for titles and vignettes. The scene owns all profile operations.
 
 signal back_requested
 signal title_requested(id: Variant)
 signal title_reload_requested
+signal vignette_requested(id: String)
 
 const Prep = preload("res://presentation/book/guild_prep_widgets.gd")
 const SPLIT_WIDTH := 820.0
@@ -19,17 +20,19 @@ var _family_id := ""
 var _rank_id := ""
 var _rows: Dictionary
 var _slips: Dictionary
+var _register_actions: Dictionary
 var _list_position := 0
 var _list_input_revision := 0
 var _back: Button
 var _detail_back: Button
+var _subtitle: Label
 var _current: HBoxContainer
 var _register: VBoxContainer
 var _detail: VBoxContainer
 var _register_scroll: ScrollContainer
 
 
-func populate(page: VBoxContainer, model: Dictionary) -> void:
+func populate(page: VBoxContainer, model: Dictionary, focus_vignette_id := "") -> void:
 	var area := get_viewport_rect().size
 	_compact = area.x < 1100 or area.y < 700
 	_model = model
@@ -45,13 +48,14 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	_build_detail()
 	resized.connect(_reflow)
 	_reflow()
-	_focus_register()
+	_focus_register(focus_vignette_id)
 	_position_register_after_layout()
 
 
 func update_profile(model: Dictionary, action_name: String) -> void:
-	var rows_changed: bool = _model.rows != model.rows
+	var rows_changed: bool = _model.rows != model.rows or _model.vignettes != model.vignettes
 	_model = model
+	_subtitle.text = _intro()
 	_build_current_title()
 	if rows_changed:
 		var position := _list_position if _split and _detail_open else _register_scroll.scroll_vertical
@@ -93,8 +97,16 @@ func _build_header(page: Control) -> void:
 	navigation.add_child(utility)
 	var heading := stack(page, 1)
 	text(heading, "Guild honors", 39 if _compact else 49, INK, "display")
-	text(heading, "Choose a title to display beneath your guild name.", 17 if _compact else 20, SUBTLE, "italic")
+	_subtitle = text(heading, _intro(), 17 if _compact else 20, SUBTLE, "italic")
 	rule(page, Prep.RULE)
+
+
+func _intro() -> String:
+	if _model.vignettes.is_empty():
+		return "Choose a title to display beneath your guild name."
+	if _model.rows.is_empty():
+		return "Watch the vignettes your company has earned."
+	return "Choose a title to display or watch an earned vignette."
 
 
 func _build_update_status(page: Control) -> void:
@@ -152,6 +164,7 @@ func _build_register() -> void:
 	_clear(_register)
 	_rows.clear()
 	_slips.clear()
+	_register_actions.clear()
 	for entry: Dictionary in _model.rows:
 		_rows[entry.id] = entry
 	_family_id = _family_id if _rows.has(_family_id) else _initial_family()
@@ -166,7 +179,7 @@ func _build_register() -> void:
 			_list_input_revision += 1)
 	var entries := stack(_register_scroll, 7)
 	entries.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if _rows.is_empty():
+	if _rows.is_empty() and _model.vignettes.is_empty():
 		text(entries, EMPTY_COPY, 20 if _compact else 23, SUBTLE, "display").name = "HonorsEmpty"
 		return
 	var category := ""
@@ -179,7 +192,28 @@ func _build_register() -> void:
 				25 if _compact else 30, INK, "display")
 			rule(entries, Prep.RULE)
 		_build_entry(entries, entry)
+	_build_vignettes(entries)
 	_mark_cursor()
+
+
+func _build_vignettes(entries: VBoxContainer) -> void:
+	if _model.vignettes.is_empty():
+		return
+	if not _rows.is_empty():
+		space(entries, 6)
+	text(entries, "Vignettes", 25 if _compact else 30, INK, "display").name = "Vignettes"
+	rule(entries, Prep.RULE)
+	for entry: Dictionary in _model.vignettes:
+		var id: String = entry.id
+		var slip := Prep.selection_slip(self, entries, "Vignette_" + id, false)
+		slip.action.toggle_mode = false
+		var copy := stack(slip.paper, 2)
+		text(copy, entry.label, 20 if _compact else 24, INK, "display")
+		text(copy, "Open vignette", 15 if _compact else 17, FOREST)
+		slip.action.accessibility_name = entry.label
+		slip.action.accessibility_description = "Open vignette"
+		slip.action.pressed.connect(func() -> void: vignette_requested.emit(id))
+		_register_action(id, slip.action)
 
 
 func _build_entry(parent: Control, entry: Dictionary) -> void:
@@ -194,7 +228,7 @@ func _build_entry(parent: Control, entry: Dictionary) -> void:
 		FOREST if not str(entry.strongest_earned_id).is_empty() else SUBTLE)
 	slip.action.focus_entered.connect(_focus_entry.bind(id))
 	slip.action.pressed.connect(_open_entry.bind(id))
-	slip.action.gui_input.connect(_register_input.bind(slip.action, id))
+	_register_action(id, slip.action)
 	slip.action.accessibility_name = entry.label
 	slip.action.accessibility_description = status
 	slip.action.tooltip_text = entry.label + "\n" + status
@@ -220,8 +254,13 @@ func _open_entry(id: String) -> void:
 	_detail_back.grab_focus()
 
 
+func _register_action(id: String, action: Button) -> void:
+	_register_actions[id] = action
+	action.gui_input.connect(_register_input.bind(action, id))
+
+
 func _register_input(event: InputEvent, action: Button, id: String) -> void:
-	var ids := _rows.keys()
+	var ids := _register_actions.keys()
 	var index := ids.find(id)
 	var next := index
 	if event.is_action_pressed("ui_up", true):
@@ -237,9 +276,7 @@ func _register_input(event: InputEvent, action: Button, id: String) -> void:
 	action.accept_event()
 	_list_input_revision += 1
 	if next != index:
-		_cursor_id = ids[next]
-		_mark_cursor()
-		_focus_register()
+		_register_actions[ids[next]].grab_focus()
 
 
 func _mark_cursor() -> void:
@@ -377,9 +414,13 @@ func _leave_detail() -> void:
 	_position_register_after_layout(_list_position)
 
 
-func _focus_register() -> void:
-	if _slips.has(_cursor_id):
-		_slips[_cursor_id].action.grab_focus()
+func _focus_register(preferred_id := "") -> void:
+	if _register_actions.has(preferred_id):
+		_register_actions[preferred_id].grab_focus()
+	elif _register_actions.has(_cursor_id):
+		_register_actions[_cursor_id].grab_focus()
+	elif not _register_actions.is_empty():
+		_register_actions.values()[0].grab_focus()
 	else:
 		_back.grab_focus()
 

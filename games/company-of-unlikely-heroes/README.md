@@ -62,16 +62,21 @@ check to `https://rjroy.github.io/order-of-last-resort/`. The same happens for
 a manual run on `master`. Confirm the live project path and that the account
 homepage remains unchanged.
 
-### Preview a vignette
+### Play a vignette
 
-The Marta and Edwin vignette is currently available only from the command line:
+Win and settle three stock campaign commissions with Marta and Edwin in the
+company to unlock **Not So Bad**. The third hero can change between outings.
+Wins already in the guild record count. Open **Guild honors → Vignettes** from
+the Commission Board to watch or replay it.
+
+To preview Marta and Edwin without using a guild save:
 
 ```sh
 godot --path games/company-of-unlikely-heroes -- --vignette=marta-edwin
 ```
 
-Replay restarts the vignette; Close exits the preview. The vignette does not use
-the guild save.
+**Replay** restarts the scene. Closing the command-line preview exits the game;
+closing the scene from the guild book returns to Guild honors.
 
 See [Authoring character vignettes](../../docs/authoring-vignettes.md) for the
 art and animation pipeline.

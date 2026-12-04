@@ -39,8 +39,8 @@ func _unit(id: String, character: String, position: Vector2i, hp := 10) -> Dicti
 		"hp": hp, "max_hp": 10, "statuses": {}}
 
 
-func _state(units: Array) -> Dictionary:
-	var state: Dictionary = rules.new_game(defs, "test_escort")
+func _state(units: Array, fixture_defs := {}) -> Dictionary:
+	var state: Dictionary = rules.new_game(defs if fixture_defs.is_empty() else fixture_defs, "test_escort")
 	state.width = 12
 	state.height = 12
 	state.default_tile = "stone"
@@ -215,25 +215,29 @@ func _test_wasnt_me_lethal() -> void:
 
 
 func _test_wasnt_me_reflected() -> void:
+	var fixture_defs := defs.duplicate(true)
+	fixture_defs.characters["fixture_guard"] = {"class": "enemy", "label": "Enemy Guard",
+		"behavior": "hold", "abilities": ["knight_aura"]}
+	fixture_defs.statuses.aura.params.teams = ["heroes"]
 	var state := _state([
 		_unit("rogue", "rogue", Vector2i(1, 1)),
-		_unit("knight", "knight", Vector2i(3, 4)),
+		_unit("guard", "fixture_guard", Vector2i(3, 4)),
 		_unit("attacker", "harpooner", Vector2i(4, 4)),
-		_unit("bystander", "harpooner", Vector2i(4, 5))
-	])
-	var guard: Dictionary = rules.preview(state, "knight", "knight_aura")
-	_check(guard.get("valid", false), "Knight can activate aura for the reflected bonk fixture")
+		_unit("bystander", "knight", Vector2i(4, 5))
+	], fixture_defs)
+	var guard: Dictionary = rules.preview(state, "guard", "knight_aura")
+	_check(guard.get("valid", false), "Enemy guard can activate aura for the reflected bonk fixture")
 	if not guard.get("valid", false):
 		return
 	var guarded: Dictionary = rules.apply_plan(state, guard)
 	var plan: Dictionary = rules.preview(guarded, "rogue", "rogue_wasnt_me", "attacker")
-	_check(plan.get("valid", false), "Wasn't Me can target an enemy under Knight aura")
+	_check(plan.get("valid", false), "Wasn't Me can target an enemy guarded by its ally")
 	if not plan.get("valid", false):
 		return
 	var result: Dictionary = rules.apply_plan(guarded, plan)
 	_check(result == plan.result and _unit_at(result, "attacker").hp == 10 \
 			and _unit_at(result, "bystander").hp == 8,
-		"Knight aura diverts the entire bonk to the adjacent bystander")
+		"The enemy aura diverts the entire bonk to the adjacent bystander")
 	_check(not rules.has_status_handler(result, "attacker", "misdirect") \
 			and not plan.events.any(func(event):
 				return event.get("type") == "misdirect" and event.get("target_id") == "attacker"),

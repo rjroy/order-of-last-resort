@@ -342,7 +342,7 @@ After a victory with another mission ahead, inspect the debrief before continuin
 
 | Hero | Offensive action | Utility |
 |---|---|---|
-| Anxious Knight | Push a neighboring unit or obstacle. The push hurts only on collision. | His aura covers everyone in range, even an enemy. It redirects up to 2 total attack damage per round to the nearest enemy or obstacle, or absorbs it if no target is available. Shield rewards increase this capacity. Excess damage hits the original target. |
+| Anxious Knight | Push a neighboring unit or obstacle. The push hurts only on collision. | His aura protects him and allies in range, including friendly civilians. It redirects up to 2 total attack damage per round to the nearest enemy or obstacle, or absorbs it if no target is available. Wide Guard extends the range by one tile. Shield rewards increase the damage capacity. Excess damage hits the original target. |
 | Unimpressed Healer | A staff bonk damages an adjacent enemy or obstacle and draws an enemy’s attention. | Heal restores 2 HP within 2 tiles. Direct Heal chooses self or an eligible ally. Support chooses self when wounded, otherwise the nearest eligible companion, even at full health. |
 | Enthusiastic Caster | Blast deals 3 damage within 4 tiles. Direct Blast targets a legal character or obstacle, including an eligible ally. Standing Blast seeks the nearest target. | Choose someone to pull. They land where the caster stood; the caster takes 1 damage and knockdown from recoil. |
 | Mixologist | **Acid:** Deal 1 damage to a chosen hostile character up to three tiles away, plus a forecast reaction. | **Healing Potion:** Heal yourself or a chosen adjacent friendly character for 1 HP, including civilians and summons, plus a forecast reaction. |

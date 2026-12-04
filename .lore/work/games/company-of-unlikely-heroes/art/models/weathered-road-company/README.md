@@ -10,6 +10,10 @@ Ronald approved the exact [company concept](weathered-road-company.png), then ac
 
 The company was tailored on copies of the Captain (`9b0b921dd1d914965832df32dc6f1960c5acaa467008da37d05ff8476f7d1f9b`), Grunt (`3dcf176a63e749f5ca8f5e9038765323a40afce0f31f4299ac55ebf529f706b9`) and Valley Raider (`3c04dd62ac200ed41cca56669b34f841589ec9a1254dc039d65ec33985245e60`). Blue-green wool, pale canvas yokes and bare hands replace the original loadouts. The Caller has a tall collar and open signalling hand, North a square hood, and South a brimless wrapped cap and crossed yoke. Body axes are −Y forward and +Z up. The grounded rigs retain their original animation families, with adapted Ready poses. South's 0.93 uniform rig scale is part of the accepted source; the atlas does not rescale individual characters.
 
+The [authoring archive](authoring/README.md) preserves the original concept
+prompt, exact image reference, and Blender tailoring recipe. It is not an
+input to the atlas build.
+
 ## Reproduce the three atlases
 
 From repository root with Blender 5.2.2 LTS (`d13f752e3b9c`), ImageMagick 7.1.2-34 and Python 3:

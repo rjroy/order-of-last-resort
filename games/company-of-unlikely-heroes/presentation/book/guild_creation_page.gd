@@ -30,9 +30,9 @@ func _mount_cover(leaf: Control, title: String, painting: Texture2D, compact: bo
 	title_ink.add_theme_font_override("font", _strong_face)
 	title_ink.add_theme_constant_override("line_spacing", -2)
 	if painting != null:
-		var front := plate(print, painting, Vector2(0, 180 if compact else 260))
+		var front := plate(print, painting, Vector2(0, 180 if compact else 260), "study")
 		front.name = "GuildCoverPlate"
-		front.add_theme_stylebox_override("panel", _box(Color("#b8945d"), Color("#d7b378"), 1, 2, 2, 2))
+		front.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		front.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	else:
 		space(print, 80, true)

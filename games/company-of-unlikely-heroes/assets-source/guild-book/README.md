@@ -1,5 +1,32 @@
 # Guild book art review
 
+## First-launch cover
+
+The first-launch cover, `assets/guild-book/order-of-last-resort-cover.webp`, is
+the original WebP supplied by Ronald Roy for the guild naming page. It is
+packaged unchanged.
+
+`order-of-last-resort-cover-transparent.webp` is a separate, lossless derivative.
+Its alpha mask follows only the pale background connected to the four rounded
+corners, so the cloth can show through. The straight edges remain opaque. The
+leather spine and gold border stay intact, and all decoded RGB values and the
+1086 × 1448 dimensions are preserved.
+
+From the repository root, regenerate with Python 3 (verified with 3.14.8) and
+libwebp 1.6.0. The recipe verifies the source fingerprint and the encoded RGBA
+pixels, and refuses to overwrite an existing file.
+
+```sh
+art=games/company-of-unlikely-heroes/assets/guild-book
+recipe=games/company-of-unlikely-heroes/assets-source/guild-book/transparent_cover.py
+mkdir -p .lore/local/guild-book-review
+output=.lore/local/guild-book-review/cover-rebuilt.webp  # Choose a fresh path.
+python3 "$recipe" "$art/order-of-last-resort-cover.webp" "$output"
+cmp "$output" "$art/order-of-last-resort-cover-transparent.webp"
+```
+
+## Review sheets
+
 This developer-only tool reads the packaged PNGs in `assets/guild-book`, the
 authored catalog, and the presentation portrait labels. It does not copy or
 approve artwork. ImageMagick 7 (`magick`) and an installed ImageMagick-listed

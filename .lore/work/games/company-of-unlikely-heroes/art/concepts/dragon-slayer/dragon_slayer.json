@@ -1,0 +1,49 @@
+{
+  "role": "dragon_slayer",
+  "title": "Slayer",
+  "authorization": "One concept generation attempt, no modeling or integration",
+  "review_status": "Candidate, not accepted",
+  "staged_utc": "2026-11-29T06:46:52.884829+00:00",
+  "route": "Codex native OpenAI image_gen via same-project ChatGPT subscription",
+  "codex_version": "codex-cli 0.172.0",
+  "image_model": null,
+  "attempts_requested": 1,
+  "exit_status": 0,
+  "final_report": "One native image generation attempt succeeded. The image is staged at `/home/rjroy/.codex/generated_images/01a2260c-93c9-7780-bffe-5078e8f776ad/exec-c35ae0f9-f7b1-4d77-a5b4-58194fe19ff4.png`. The image model was not exposed.",
+  "event_log": "/tmp/opencode/olr-dragon-cast.LIpu54/dragon_slayer.jsonl",
+  "stderr_log": "/tmp/opencode/olr-dragon-cast.LIpu54/dragon_slayer.stderr",
+  "prompt": {
+    "path": "provenance/dragon_slayer.prompt.txt",
+    "sha256": "d90fb09b2d4b5313a27d447b29396a731702761edd2f2fa552d133e2eaf28f47"
+  },
+  "image_verification": "Version: ImageMagick 7.1.2-34 Q16-HDRI x86_64 c5d4ca8a0:20261014 https://imagemagick.org",
+  "references": [
+    {
+      "path": ".lore/local/story-destination-art/native/unreasonable_eviction.png",
+      "sha256": "bd9175508f806cd5013b1dc1414bd9cda607524c1cb396afab3c9ee0676354f4",
+      "role": "Approved Commission painting for authored appearance continuity"
+    },
+    {
+      "path": ".lore/local/dragon-cast-concepts/review.WGPg48/provenance/references/rival-knight-first-frame.png",
+      "sha256": "ccb862ce4e3269c2cfec7eb94822bce1fc82cedbf249cd122d711dcf8f927c6b",
+      "role": "Existing cast style or contrast; not an output design",
+      "original_runtime_sheet": "games/company-of-unlikely-heroes/assets/cast/rival_knight.png",
+      "original_runtime_sheet_sha256": "ba4baf81bf515be6a2f4e65c18aa00c5d95cff737a598574eb2a5d39f2526dea",
+      "crop": "144x192+0+0",
+      "recipe": "magick <source> -crop <crop> +repage -background '#dfd7c8' -alpha remove -alpha off -bordercolor '#dfd7c8' -border 10 -strip PNG24:<dest>"
+    }
+  ],
+  "codex_thread": "01a2260c-93c9-7780-bffe-5078e8f776ad",
+  "reported_native_path": "/home/rjroy/.codex/generated_images/01a2260c-93c9-7780-bffe-5078e8f776ad/exec-c35ae0f9-f7b1-4d77-a5b4-58194fe19ff4.png",
+  "candidate": {
+    "path_in_package": "native/dragon_slayer.png",
+    "format": "PNG",
+    "width": 1024,
+    "height": 1536,
+    "opaque": true,
+    "color_space": "sRGB",
+    "bit_depth": 8,
+    "bytes": 2408376,
+    "sha256": "d0ddd7f3770233bd43ad6a5aa63969701015b23fd8134faa730ed39d8f5d878e"
+  }
+}

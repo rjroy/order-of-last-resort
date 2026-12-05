@@ -109,7 +109,7 @@ func _test_reachable_content(defs: Dictionary) -> void:
 		_check(defs.missions.has(mission), "story destination is assembled: " + mission)
 		_check(not defs.mission_reports.get(mission, {}).get("destination_descriptors", []).is_empty(),
 			"story destination has a replay report: " + mission)
-	var standalone_missions := ["preventing_a_tragedy", "source_of_the_powder", "learning_the_truth"]
+	var standalone_missions := ["preventing_a_tragedy", "source_of_the_powder", "learning_the_truth", "noble_villainy"]
 	for mission in defs.missions:
 		if mission not in standalone_missions:
 			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
@@ -134,6 +134,13 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	_check(not Commissions.valid_offer(defs, {"destination_id": "learning_the_truth",
 		"length": 5, "seed": 1, "description": "Fixture offer"}),
 		"standalone report mission cannot be an ordinary offer")
+	_check(defs.missions.has("noble_villainy"), "standalone stair mission is assembled")
+	_check(not defs.mission_reports.has("noble_villainy"), "standalone stair mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("noble_villainy"),
+		"standalone stair mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "noble_villainy",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone stair mission cannot be an ordinary offer")
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true

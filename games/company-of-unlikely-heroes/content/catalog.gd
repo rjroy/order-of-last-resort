@@ -1509,6 +1509,12 @@ class Validator:
 					if objective.has(field):
 						_text(value, field_path)
 		match objective.handler:
+			"stair_control":
+				var passage_id: Variant = objective.get("passage")
+				var zones := _record(board, "zones")
+				if passage_id is String and zones.has(passage_id) \
+						and zones[passage_id] is Array and zones[passage_id].is_empty():
+					_error(path + ".passage", "passage must contain at least one cell")
 			"report_race":
 				var character: Variant = subject.get("character")
 				if character is String and _defs.characters.has(character):

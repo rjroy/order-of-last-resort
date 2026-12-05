@@ -1,0 +1,36 @@
+{
+  "missions": {
+    "noble_villainy": {
+      "title": "Noble Villainy",
+      "tier": 3,
+      "encounter": "noble_stair",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "stair_control", "control": "control", "passage": "passage", "required_turns": 2,
+        "text": "Hold the stair. At the end of two consecutive rounds, a living deployed hero must occupy the control at D3 and no living enemy may occupy any part of the public passage at E3–G3. Different heroes may hold the control. If either condition fails, the count resets. If the company falls, the mission is lost.",
+        "victory_text": "The stair passes to the ward stewards.",
+        "defeat_text": "The company cannot secure the stair.",
+        "victory_event": "The company secures the stair."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "noble_stair": {
+      "board": "noble_stair",
+      "party_slots": [[2, 2], [1, 3], [1, 4]],
+      "placements": [
+        {"id": "stair_archer", "character": "archer", "at": [5, 2]},
+        {"id": "stair_rear_guard", "character": "grunt", "at": [6, 1]},
+        {"id": "stair_grunt", "character": "grunt", "at": [6, 3]}
+      ]
+    }
+  },
+  "boards": {
+    "noble_stair": {
+      "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
+      "locations": {"control": [3, 2]},
+      "zones": {"passage": [[4, 2], [5, 2], [6, 2]]}
+    }
+  }
+}

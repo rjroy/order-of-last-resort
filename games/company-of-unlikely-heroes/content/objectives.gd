@@ -22,6 +22,7 @@ const FIELDS := {
 	"witness_meeting": {"buyer": "subject", "watch": "location", "meeting": "location"},
 	"report_race": {"subject": "subject", "report": "location", "exit": "location",
 		"guard_character": "character", "guard_entries": "zone"},
+	"stair_control": {"control": "location", "passage": "zone", "required_turns": "positive_integer"},
 	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 
@@ -65,6 +66,8 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 		"treasure_noise", "warning_bell":
 			result["noise"] = 0
 		"ritual":
+			result["held_turns"] = 0
+		"stair_control":
 			result["held_turns"] = 0
 		"intervention":
 			result["intervened"] = false

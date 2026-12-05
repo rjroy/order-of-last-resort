@@ -85,6 +85,28 @@ static func finish_round(state: Dictionary, events: Array) -> void:
 					{"position": state.objective.treasure})
 
 
+## Stair control is checked after all other round-end effects.
+static func finish_round_late(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	if objective.handler != "stair_control":
+		return
+	var held := _hero_at(state, objective.control)
+	var clear := _stair_passage_clear(state)
+	objective.held_turns = objective.held_turns + 1 if held and clear else 0
+	Board.event(events, "stair_progress", "Control %s; passage %s. Consecutive clear ends: %d / %d." % [
+		"held" if held else "empty", "clear" if clear else "contested",
+		objective.held_turns, objective.required_turns],
+		{"held_turns": objective.held_turns, "control_held": held, "passage_clear": clear})
+
+
+static func _stair_passage_clear(state: Dictionary) -> bool:
+	for enemy in Board.occupants(state, {"teams": ["enemies"]}):
+		for cell in state.objective.passage:
+			if Board.occupies_cell(enemy, cell):
+				return false
+	return true
+
+
 ## Only an ongoing battle prepares the upcoming round.
 static func prepare_next_round(state: Dictionary, events: Array) -> void:
 	_admit_encounter_reinforcements(state, events)
@@ -154,6 +176,8 @@ static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_control":
+			return objective.held_turns >= objective.required_turns
 		"report_race":
 			var carrier := Board.entity(state, objective.report_carrier)
 			return Board.alive(carrier) and Board.deployed_hero(state, carrier) \
@@ -270,6 +294,11 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_control":
+			return {"text": "%d/%d · Control %s · %s" % [
+				objective.held_turns, objective.required_turns,
+				"held" if _hero_at(state, objective.control) else "empty",
+				"clear" if _stair_passage_clear(state) else "blocked"]}
 		"report_race":
 			var report := "Loose at %s" % Board.coordinate(objective.report_position)
 			if not objective.report_carrier.is_empty():
@@ -363,6 +392,10 @@ static func markers(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
+		"stair_control":
+			result[objective.control] = _marker("plate", "Stair control")
+			for cell in objective.passage:
+				result[cell] = _marker("destination", "Public passage")
 		"report_race":
 			result[objective.exit] = _marker("exit", "Report exit")
 			var report_cell: Vector2i = objective.report_position

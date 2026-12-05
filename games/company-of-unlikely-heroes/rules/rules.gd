@@ -336,6 +336,7 @@ func preview_round(state: Dictionary) -> Dictionary:
 	FrontierObjectives.report_gate_change(result, {}, gate_before_reactions, events)
 	FrontierObjectives.finish_round(result, events)
 	RoadWrinkles.finish_round(result, events)
+	FrontierObjectives.finish_round_late(result, events)
 	if _end_condition(result).is_empty():
 		FrontierCombat.ring_corpse_bell(result, events)
 	var ending := _end_condition(result)

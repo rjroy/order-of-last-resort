@@ -1009,6 +1009,8 @@ func _draw_tactical() -> void:
 				_draw_painted_tile(cell, not ford.is_empty() and cell.x == SideRoadArt.FORD.x)
 		else:
 			_draw_tile(cell)
+		if _cells[cell] == "market_facade":
+			_draw_market_facade(cell)
 		if cell in bridge_cracks:
 			_draw_bridge_crack(cell)
 		if shore.has(cell):
@@ -1767,6 +1769,20 @@ func _draw_water_grid_marks() -> void:
 		return
 	_line([Vector2(4, 15), Vector2(4, 4), Vector2(17, 4)], Color(FOAM, 0.39), 1.0)
 	_line([Vector2(79, 76), Vector2(92, 76), Vector2(92, 65)], Color(FOAM, 0.39), 1.0)
+
+
+func _draw_market_facade(cell: Vector2i) -> void:
+	# Adjacent building cells share a roof, shuttered window and plaster frontage.
+	var street := CastSprites.load_texture("res://assets/storybook-surrounds/village_square.png")
+	if street == null:
+		return
+	var source := Rect2(0, 57, 160, 110)
+	if _cells.get(cell + Vector2i.LEFT) == "market_facade":
+		source.position.x += source.size.x * 0.5
+		source.size.x *= 0.5
+	elif _cells.get(cell + Vector2i.RIGHT) == "market_facade":
+		source.size.x *= 0.5
+	_ink_canvas.draw_texture_rect_region(street, Rect2(Vector2.ZERO, TILE), source)
 
 
 func _draw_masonry(bridge: bool) -> void:

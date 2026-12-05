@@ -817,7 +817,7 @@ class Validator:
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
 				"personality_summon_skeleton", "personality_raise_dead", "personality_targeted",
-				"advance_move", "objective_pursue", "report_runner", "stair_guard"], path + ".handler"):
+				"advance_move", "objective_pursue", "report_runner", "stair_guard", "seller_flee"], path + ".handler"):
 			return
 		path += ".params."
 		if params.has("ability_slot"):
@@ -851,7 +851,7 @@ class Validator:
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
 		if handler in ["report_runner", "stair_guard"]:
 			_check_behavior_action(params.get("ability"), "attack", "entity", path + "ability")
-		if handler in ["pursue", "objective_pursue", "report_runner", "stair_guard", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["pursue", "objective_pursue", "report_runner", "stair_guard", "seller_flee", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):
@@ -1527,16 +1527,12 @@ class Validator:
 				if guard is String and _defs.characters.has(guard) \
 						and _effective_profile(_defs.characters[guard]).get("team") != "enemies":
 					_error(path + ".guard_character", "guard must be an enemy character")
-			"witness_meeting":
-				var locations := _record(board, "locations")
-				var watch_id: Variant = objective.get("watch")
-				var meeting_id: Variant = objective.get("meeting")
-				if watch_id is String and meeting_id is String:
-					var watch: Variant = locations.get(watch_id)
-					var meeting: Variant = locations.get(meeting_id)
-					if _is_coordinate(watch) and _is_coordinate(meeting) \
-							and Objectives.position(watch) == Objectives.position(meeting):
-						_error(path + ".meeting", "watch and meeting must occupy different cells")
+			"seller_chase":
+				var exits_id: Variant = objective.get("exits")
+				var zones := _record(board, "zones")
+				if exits_id is String and zones.has(exits_id) \
+						and zones[exits_id] is Array and zones[exits_id].is_empty():
+					_error(path + ".exits", "requires at least one exit")
 			"intervention":
 				var character: Variant = subject.get("character")
 				if character is String and _defs.characters.has(character) \

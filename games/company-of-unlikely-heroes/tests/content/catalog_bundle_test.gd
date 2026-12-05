@@ -49,7 +49,6 @@ func _initialize() -> void:
 		_check(not Catalog.build(fixed_defs, "test_escort").is_empty(), "custom fixed mission builds without party")
 		_check(Catalog.build(fixed_defs, "test_escort", ["knight"]).is_empty(), "custom fixed mission rejects supplied party")
 		_test_reachable_content(defs)
-		_test_distinct_witness_cells(defs)
 		_test_report_race_roles(defs)
 		var brewer: Dictionary = Catalog.profile(defs, "alchemist")
 		_check("alchemist_splash" not in brewer.get("abilities", [])
@@ -162,16 +161,6 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	var placements: Array = defs.encounters[defs.missions.company_rescue.encounter].placements
 	_check(placements.any(func(placement): return placement.get("character") == "ferryman"),
 		"company rescue still places the ferryman")
-
-
-func _test_distinct_witness_cells(defs: Dictionary) -> void:
-	var control := defs.duplicate(true)
-	var control_errors := Catalog.validate(control)
-	_check(control_errors.is_empty(), "Witness cell validation control is valid: " + str(control_errors))
-	var invalid := control.duplicate(true)
-	invalid.boards.powder_market.locations.meeting = invalid.boards.powder_market.locations.watch.duplicate()
-	var errors := Catalog.validate(invalid)
-	_check(not errors.is_empty(), "Witness watch and meeting locations cannot resolve to the same cell")
 
 
 func _test_report_race_roles(defs: Dictionary) -> void:

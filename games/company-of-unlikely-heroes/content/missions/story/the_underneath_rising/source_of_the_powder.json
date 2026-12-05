@@ -4,13 +4,13 @@
       "title": "The Source of the Powder",
       "tier": 3,
       "encounter": "powder_market",
-      "default_party": ["healer", "knight", "wizard"],
+      "default_party": ["knight", "healer", "wizard"],
       "objective": {
-        "handler": "witness_meeting", "buyer": "buyer", "watch": "watch", "meeting": "meeting",
-        "text": "Watch D3. End a round with a living deployed hero at D3 and the living Buyer at E3. The Buyer moves from F3 to E3 when it is open, then stays there. If the Buyer falls or the company is wiped out, the mission is lost.",
-        "victory_text": "Supplier clue: old festival stores' stamp.",
-        "defeat_text": "The meeting cannot be witnessed.",
-        "victory_event": "The company witnesses the meeting."
+        "handler": "seller_chase", "subject": "seller", "exits": "seller_exits",
+        "text": "Corner the Seller. The exchange was witnessed, but the Buyer got away. Keep the Seller alive and leave no legal step when the Seller acts to catch them. A Seller who ends the round at G2, G3 or G4 escapes. If the Seller falls or the company is wiped out, the mission is lost. A held or incapacitated Seller is not cornered just for missing a turn. Check damaging standing orders.",
+        "victory_text": "The Seller says the Buyer went to the noble's estate.",
+        "defeat_text": "The Seller cannot provide the lead.",
+        "victory_event": "The company catches the Seller."
       },
       "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
     }
@@ -18,31 +18,32 @@
   "encounters": {
     "powder_market": {
       "board": "powder_market",
-      "party_slots": [[3, 4], [2, 2], [1, 4]],
+      "party_slots": [[2, 4], [3, 4], [4, 4]],
       "placements": [
-        {"id": "guard", "character": "grunt", "at": [4, 2]},
-        {"id": "buyer", "character": "powder_buyer", "at": [5, 2]},
-        {"id": "seller", "character": "powder_seller", "at": [4, 1]}
+        {"id": "seller", "character": "powder_seller", "at": [0, 2]}
       ]
     }
   },
   "boards": {
     "powder_market": {
-      "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
-      "locations": {"watch": [3, 2], "meeting": [4, 2]},
-      "zones": {}
+      "width": 7, "height": 5, "default_tile": "stone",
+      "tiles": [{"at": [5, 0], "type": "powder_building"}, {"at": [6, 0], "type": "powder_building"},
+        {"at": [5, 4], "type": "powder_building"}, {"at": [6, 4], "type": "powder_building"}],
+      "locations": {},
+      "zones": {"seller_exits": [[6, 1], [6, 2], [6, 3]]}
     }
   },
+  "tiles": {
+    "powder_building": {"label": "Building", "art_key": "market_facade", "passable": false}
+  },
   "characters": {
-    "powder_buyer": {
-      "class": "civilian", "label": "Buyer", "max_hp": 4,
-      "art_key": "enemy", "art_variant": "spear",
-      "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
-      "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}}, "hit": "hit", "defeat": "defeat"}
-    },
     "powder_seller": {
       "class": "civilian", "label": "Seller", "max_hp": 4,
+      "behavior": "powder_seller_flee",
       "art_key": "ferryman", "cast_key": "ferryman", "cast_art_key": "ferryman", "cast_team": "civilian"
     }
+  },
+  "behaviors": {
+    "powder_seller_flee": {"handler": "seller_flee", "params": {"move_ability": "move"}}
   }
 }

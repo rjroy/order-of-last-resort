@@ -7,6 +7,7 @@ const EncounterRandom = preload("res://rules/encounter_random.gd")
 const FittingState = preload("res://rules/fitting_state.gd")
 const Fittings = preload("res://rules/fittings.gd")
 const Frontier = preload("res://rules/frontier_combat.gd")
+const Movement = preload("res://rules/movement.gd")
 const RoadWrinkles = preload("res://rules/road_wrinkles.gd")
 const Shield = preload("res://rules/shield.gd")
 const ShieldWall = preload("res://rules/shield_wall.gd")
@@ -123,6 +124,25 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 			if not blocked_by.is_empty():
 				return _move_to_firing_position(state, actor, params.move_ability, params.ability, blocked_by)
 			return _move(state, actor, params.move_ability, exit, 0)
+		"seller_flee":
+			if state.objective.get("handler") != "seller_chase" or actor.id != state.objective.subject:
+				return {"wait": "hold"}
+			if actor.position in state.objective.exits or not Actions.can_move(state, actor):
+				return {"wait": "hold"}
+			var steps: Array[Vector2i] = []
+			for direction in Board.DIRECTIONS:
+				var cell: Vector2i = actor.position + direction
+				if Board.can_enter(state, cell):
+					steps.append(cell)
+			if steps.is_empty():
+				return {"wait": "hold"} if Movement.voluntary_blocked(state, actor) else {"wait": "seller_cornered"}
+			var step := Board.step_to(state, actor.position, func(cell: Vector2i) -> bool:
+				return cell in state.objective.exits)
+			if step == actor.position:
+				step = steps[0]
+			if _legal_target(state, actor, params.move_ability, Board.cell_id(step)):
+				return _action(params.move_ability, Board.cell_id(step))
+			return {"wait": "hold"}
 		"advance_move":
 			if actor.has("shield_position"):
 				if Shield.can_retrieve(actor):
@@ -200,9 +220,6 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 				return _move(state, actor, params.move_ability, state.objective.destination, 0)
 			if state.objective.handler == "intervention" and actor.id == state.objective.protected:
 				return _move(state, actor, params.move_ability, state.objective.exit, 0)
-			if state.objective.handler == "witness_meeting" and actor.id == state.objective.buyer \
-					and actor.position != state.objective.meeting and Board.can_enter(state, state.objective.meeting):
-				return _move(state, actor, params.move_ability, state.objective.meeting, 0)
 		"covered_escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _covered_escort(state, actor, params.move_ability)

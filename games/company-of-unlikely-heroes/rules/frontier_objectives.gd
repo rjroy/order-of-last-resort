@@ -223,9 +223,9 @@ static func met(state: Dictionary) -> bool:
 			var carrier := Board.entity(state, objective.report_carrier)
 			return Board.alive(carrier) and Board.deployed_hero(state, carrier) \
 				and carrier.position == objective.exit
-		"witness_meeting":
-			var buyer := Board.entity(state, objective.buyer)
-			return Board.alive(buyer) and buyer.position == objective.meeting and _hero_at(state, objective.watch)
+		"seller_chase":
+			return objective.get("cornered_round", 0) == state.round \
+				and Board.alive(Board.entity(state, objective.subject))
 		"intervention":
 			return objective.intervened or Board.entity(state, objective.protected).get("position") == objective.exit
 		"pressure_gate", "collapsing_bridge", "sabotaged_bridge":
@@ -261,9 +261,12 @@ static func failure(state: Dictionary) -> String:
 			var bailiff := Board.entity(state, objective.subject)
 			if objective.report_carrier == objective.subject and Board.alive(bailiff) and bailiff.position == objective.exit:
 				return "The Bailiff escapes with the report."
-		"witness_meeting":
-			if not Board.alive(Board.entity(state, objective.buyer)):
-				return "The Buyer has fallen."
+		"seller_chase":
+			var seller := Board.entity(state, objective.subject)
+			if not Board.alive(seller):
+				return "The Seller has fallen."
+			if seller.position in objective.exits:
+				return "The Seller escapes."
 		"intervention":
 			var people: Array = [objective.subject, objective.protected, objective.guard] + state.get("party", [])
 			if not state.has("party"):
@@ -356,10 +359,12 @@ static func progress(state: Dictionary) -> Dictionary:
 				var carrier := Board.entity(state, objective.report_carrier)
 				report = "%s has it" % Board.display_name(state, carrier)
 			return {"text": "%s · Exit %s" % [report, Board.coordinate(objective.exit)]}
-		"witness_meeting":
-			var buyer := Board.entity(state, objective.buyer)
-			var relation := "at" if Board.alive(buyer) and buyer.position == objective.meeting else "to"
-			return {"text": "Buyer %s %s" % [relation, Board.coordinate(objective.meeting)]}
+		"seller_chase":
+			var seller := Board.entity(state, objective.subject)
+			var exits: PackedStringArray = []
+			for cell in objective.exits:
+				exits.append(Board.coordinate(cell))
+			return {"text": "Seller %s · Exits %s" % [Board.coordinate(seller.position), "/".join(exits)]}
 		"intervention":
 			var bomber := Board.entity(state, objective.subject)
 			var noble := Board.entity(state, objective.protected)
@@ -464,8 +469,9 @@ static func markers(state: Dictionary) -> Dictionary:
 				result[report_cell] = _marker("exit", "Report exit · " + label)
 			else:
 				result[report_cell] = _marker("treasure", label)
-		"witness_meeting":
-			result[objective.watch] = _marker("watch", "Watch")
+		"seller_chase":
+			for cell in objective.exits:
+				result[cell] = _marker("exit", "Seller's exit")
 		"intervention":
 			result[objective.exit] = _marker("exit", "Noble's exit")
 		"pressure_gate":

@@ -6,14 +6,12 @@ const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
 
 const MISSION := "source_of_the_powder"
-const PARTY := ["healer", "knight", "wizard"]
-const WATCH := Vector2i(3, 2)
-const MEETING := Vector2i(4, 2)
+const PARTY := ["knight", "healer", "wizard"]
+const EXITS := [Vector2i(6, 1), Vector2i(6, 2), Vector2i(6, 3)]
+const CORNERS := [Vector2i(5, 0), Vector2i(6, 0), Vector2i(5, 4), Vector2i(6, 4)]
 
 var rules := Rules.new()
 var failures: Array[String] = []
-var buyer_id := ""
-var guard_id := ""
 var seller_id := ""
 
 
@@ -22,202 +20,200 @@ func _initialize() -> void:
 	_check(defs.get("missions", {}).has(MISSION), "The Source of the Powder is registered")
 	if defs.get("missions", {}).has(MISSION):
 		var opening := Rules.open_mission(defs, MISSION, PARTY)
-		_check(not opening.is_empty(), "The standalone market mission opens")
+		_check(not opening.is_empty(), "The standalone seller chase opens")
 		if not opening.is_empty():
 			_test_opening(opening, defs)
-			if not buyer_id.is_empty() and not guard_id.is_empty() and not seller_id.is_empty():
-				_test_buyer_movement(opening)
-				_test_displaced_buyer_returns(opening)
-				_test_witness_and_failures(opening)
-				_test_guard(opening)
+			if not seller_id.is_empty():
+				_test_exit_losses(opening)
+				_test_alternative_exit(opening)
+				_test_unreachable_exits_with_open_step(opening)
+				_test_hold_is_not_trapped(opening)
+				_test_trap_and_failures(opening)
+				_test_opened_trap(opening)
+				_test_push_to_exit(opening)
 	for failure in failures:
 		push_error("FAIL: " + failure)
 	if failures.is_empty():
-		print("PASS: The Source of the Powder contracts")
+		print("PASS: The Source of the Powder chase contracts")
 	quit(0 if failures.is_empty() else 1)
 
 
 func _test_opening(state: Dictionary, defs: Dictionary) -> void:
 	var board: Dictionary = defs.boards[state.board_id]
-	_check(int(board.width) == 7 and int(board.height) == 5, "The market yard is 7 by 5")
-	for entry in [["healer", Vector2i(3, 4)], ["knight", Vector2i(2, 2)], ["wizard", Vector2i(1, 4)]]:
+	_check(int(board.width) == 7 and int(board.height) == 5, "The seller chase uses a 7 by 5 field")
+	_check(defs.missions[MISSION].title == "The Source of the Powder", "The existing mission title is retained")
+	for entry in [["knight", Vector2i(2, 4)], ["healer", Vector2i(3, 4)], ["wizard", Vector2i(4, 4)]]:
 		var hero := Board.entity(state, entry[0])
-		_check(Board.alive(hero) and hero.get("position") == entry[1], entry[0] + " starts in its deployment cell")
-	buyer_id = _unit_at(state, Vector2i(5, 2))
-	guard_id = _unit_at(state, MEETING)
-	seller_id = _unit_at(state, Vector2i(4, 1))
-	_check(not buyer_id.is_empty(), "The living Buyer starts at F3")
-	_check(not guard_id.is_empty(), "The living Guard starts at E3")
-	_check(not seller_id.is_empty(), "The living Seller starts at E2")
-	if not guard_id.is_empty():
-		_check(Board.entity(state, guard_id).character_id == "grunt", "The Guard uses the stock Grunt")
-
-
-func _unit_at(state: Dictionary, cell: Vector2i) -> String:
+		_check(Board.alive(hero) and hero.get("position") == entry[1], entry[0] + " starts at its chase deployment cell")
 	for unit in state.units:
-		if Board.alive(unit) and unit.position == cell:
-			return unit.id
-	return ""
+		if unit.id not in PARTY and Board.alive(unit) and unit.position == Vector2i(0, 2):
+			seller_id = unit.id
+			break
+	_check(not seller_id.is_empty(), "The living Seller starts at A3")
+	var nonparty: Array = state.units.filter(func(unit): return unit.id not in PARTY and Board.alive(unit))
+	_check(nonparty.size() == 1, "The Seller is the only living nonparty character in the chase")
+	for cell in CORNERS:
+		_check(not Board.can_enter(state, cell), Board.coordinate(cell) + " is a blocked building corner")
 
 
-# A controlled clear yard, with actors held unless their movement is under test.
-func _controlled(opening: Dictionary, active: Array = []) -> Dictionary:
+# Isolate the pursuit from stock tuning while keeping actual characters and rules.
+func _controlled(opening: Dictionary) -> Dictionary:
 	var state := opening.duplicate(true)
-	var defs: Dictionary = opening.catalog.defs.duplicate(true)
+	state.units = state.units.filter(func(unit): return unit.id in PARTY or unit.id == seller_id)
 	state.orders = {}
+	state.terrain = []
 	state.obstacles = []
-	for id in [guard_id, seller_id]:
-		if id not in active:
-			var unit := Board.entity(state, id)
-			defs.characters[unit.character_id]["behavior"] = "hold"
-	state.catalog = Catalog.FrozenCatalog.new(defs)
-	Board.entity(state, "healer").position = Vector2i(0, 4)
-	Board.entity(state, "knight").position = Vector2i(0, 2)
-	Board.entity(state, "wizard").position = Vector2i(1, 4)
-	Board.entity(state, buyer_id).position = Vector2i(5, 2)
-	Board.entity(state, guard_id).position = MEETING
-	Board.entity(state, seller_id).position = Vector2i(4, 1)
+	for index in range(CORNERS.size()):
+		state.obstacles.append({"id": "fixture_corner_%d" % index, "object_id": "crate",
+			"position": CORNERS[index], "hp": 10, "max_hp": 10, "statuses": {}})
+	Board.entity(state, "knight").position = Vector2i(1, 4)
+	Board.entity(state, "healer").position = Vector2i(2, 4)
+	Board.entity(state, "wizard").position = Vector2i(3, 4)
+	Board.entity(state, seller_id).position = Vector2i(2, 2)
 	return state
 
 
-func _test_buyer_movement(opening: Dictionary) -> void:
-	var blocked := _controlled(opening)
-	blocked.round = 100
-	var stalled := _forecast(blocked, "Blocked meeting")
-	if not stalled.is_empty():
-		_check(Board.entity(stalled.result, buyer_id).position == Vector2i(5, 2)
-			and stalled.result.outcome == "ongoing", "Buyer waits at F3 while E3 is blocked, with no deadline")
-		_commit_matches(blocked, stalled, "Blocked meeting")
-	var clear := _controlled(opening)
-	Board.entity(clear, guard_id).position = Vector2i(6, 0)
-	var before_text: String = rules.objective_progress(clear).get("text", "")
-	_check("buyer at e3" not in before_text.to_lower(),
-		"Progress does not claim the Buyer is at E3 before arrival")
-	var arrival := _forecast(clear, "Meeting arrival")
-	if not arrival.is_empty():
-		_check(Board.entity(arrival.result, buyer_id).position == MEETING,
-			"Buyer moves into E3 when the Guard vacates")
-		var arrived := _commit_matches(clear, arrival, "Meeting arrival")
-		var after_text: String = rules.objective_progress(arrived).get("text", "")
-		_check(not before_text.is_empty() and not after_text.is_empty() and before_text != after_text,
-			"Progress distinguishes Buyer arrival from the approach")
-		if arrived.get("outcome") == "ongoing":
-			var still := _forecast(arrived, "Buyer remains")
-			if not still.is_empty():
-				_check(Board.entity(still.result, buyer_id).position == MEETING,
-					"Buyer stops at E3")
-				_commit_matches(arrived, still, "Buyer remains")
+func _test_exit_losses(opening: Dictionary) -> void:
+	for exit in EXITS:
+		var state := _controlled(opening)
+		Board.entity(state, seller_id).position = exit
+		var plan := _forecast(state, "Seller at " + Board.coordinate(exit))
+		if not plan.is_empty():
+			_check(plan.result.outcome == "defeat", "Living Seller at " + Board.coordinate(exit) + " escapes and defeats")
+			_commit_matches(state, plan, "Seller at " + Board.coordinate(exit))
 
 
-func _test_displaced_buyer_returns(opening: Dictionary) -> void:
+func _test_alternative_exit(opening: Dictionary) -> void:
 	var state := _controlled(opening)
+	Board.entity(state, seller_id).position = Vector2i(5, 2)
+	Board.entity(state, "knight").position = Vector2i(6, 2)
 	Board.entity(state, "healer").position = Vector2i(0, 0)
-	Board.entity(state, guard_id).position = Vector2i(6, 0)
-	var arrival := _forecast(state, "Return setup arrival")
-	if arrival.is_empty():
-		return
-	state = _commit_matches(state, arrival, "Return setup arrival")
-	if Board.entity(state, buyer_id).position != MEETING or state.outcome != "ongoing":
-		_check(false, "Return setup reaches E3 without a witness")
-		return
-	Board.entity(state, "knight").position = WATCH
-	var legal := rules.targets(state, "wizard", "wizard_pull").any(
-		func(target): return target.get("id") == buyer_id)
-	_check(legal, "Wizard can legally Pull the Buyer away from E3")
-	if not legal:
-		return
-	state = rules.choose_manual(state, "wizard", "wizard_pull", buyer_id)
-	var pulled := _forecast(state, "Pull Buyer")
-	if pulled.is_empty():
-		return
-	var pull_seen := false
-	for event in pulled.events:
-		if event.get("type") == "pull" and event.get("target_id") == buyer_id:
-			pull_seen = event.get("position") == Vector2i(1, 4)
-	_check(pull_seen, "Pull displaces the Buyer from E3 to B5")
-	var position: Vector2i = Board.entity(pulled.result, buyer_id).position
-	_check(Board.distance(position, Vector2i(1, 4)) <= 1 and pulled.result.outcome == "ongoing",
-		"Displaced Buyer does not teleport or win away from E3")
-	state = _commit_matches(state, pulled, "Pull Buyer")
-	for index in range(10):
-		var previous: Vector2i = Board.entity(state, buyer_id).position
-		if previous == MEETING or state.outcome != "ongoing":
-			break
-		var next := _forecast(state, "Buyer return %d" % index)
-		if next.is_empty():
+	Board.entity(state, "wizard").position = Vector2i(1, 0)
+	for index in range(5):
+		var before: Vector2i = Board.entity(state, seller_id).position
+		var plan := _forecast(state, "Alternative exit %d" % index)
+		if plan.is_empty():
 			return
-		position = Board.entity(next.result, buyer_id).position
-		var stepped := Board.distance(previous, position) == 1
-		_check(stepped, "Displaced Buyer resumes legal steps toward E3")
-		_check(position == MEETING or next.result.outcome == "ongoing",
-			"Buyer cannot win while away from E3")
-		state = _commit_matches(state, next, "Buyer return %d" % index)
-		if not stepped:
+		var after: Vector2i = Board.entity(plan.result, seller_id).position
+		_check(after != Vector2i(6, 2), "Seller cannot enter the hero-blocked exit")
+		_check(after != before and Board.distance(before, after) == 1,
+			"Seller keeps moving toward an available alternative exit")
+		state = _commit_matches(state, plan, "Alternative exit %d" % index)
+		if state.outcome != "ongoing":
+			_check(state.outcome == "defeat" and after in [EXITS[0], EXITS[2]],
+				"An unblocked alternative exit lets the Seller escape")
 			return
-	_check(Board.entity(state, buyer_id).position == MEETING and state.outcome == "victory",
-		"Returning Buyer can be witnessed at E3 to win")
+	_check(false, "Seller reaches an unblocked alternative exit")
 
 
-func _test_witness_and_failures(opening: Dictionary) -> void:
-	var ready := _controlled(opening)
-	Board.entity(ready, buyer_id).position = MEETING
-	Board.entity(ready, guard_id).position = Vector2i(6, 0)
-	Board.entity(ready, "knight").position = WATCH
-	var win := _forecast(ready, "Witnessed meeting")
-	if not win.is_empty():
-		_check(win.result.outcome == "victory", "A living deployed hero watches the living Buyer at E3 to win")
-		_commit_matches(ready, win, "Witnessed meeting")
-	var absent := ready.duplicate(true)
-	Board.entity(absent, "knight").position = Vector2i(0, 2)
-	var no_witness := _forecast(absent, "No witness")
-	if not no_witness.is_empty():
-		_check(no_witness.result.outcome == "ongoing", "Buyer at E3 alone does not win")
-		_commit_matches(absent, no_witness, "No witness")
-	var fallen_witness := ready.duplicate(true)
-	Board.entity(fallen_witness, "knight").hp = 0
-	var fallen := _forecast(fallen_witness, "Fallen witness")
-	if not fallen.is_empty():
-		_check(fallen.result.outcome == "ongoing", "A fallen hero at D3 does not witness the meeting")
-		_commit_matches(fallen_witness, fallen, "Fallen witness")
-	var dead_buyer := ready.duplicate(true)
-	Board.entity(dead_buyer, buyer_id).hp = 0
-	var lost := _forecast(dead_buyer, "Buyer fallen")
-	if not lost.is_empty():
-		_check(lost.result.outcome == "defeat", "Buyer death overrides a witness at D3")
-		_commit_matches(dead_buyer, lost, "Buyer fallen")
-	var wiped := ready.duplicate(true)
+func _test_unreachable_exits_with_open_step(opening: Dictionary) -> void:
+	var state := _controlled(opening)
+	for index in range(EXITS.size()):
+		state.obstacles.append({"id": "fixture_exit_block_%d" % index, "object_id": "crate",
+			"position": EXITS[index], "hp": 10, "max_hp": 10, "statuses": {}})
+	var before: Vector2i = Board.entity(state, seller_id).position
+	var plan := _forecast(state, "All exits blocked but movement open")
+	if not plan.is_empty():
+		var after: Vector2i = Board.entity(plan.result, seller_id).position
+		_check(plan.result.outcome == "ongoing" and Board.distance(before, after) == 1
+			and Board.can_enter(state, after),
+			"Seller makes a legal fallback step when every exit is unreachable but movement remains")
+		_commit_matches(state, plan, "All exits blocked but movement open")
+
+
+func _test_hold_is_not_trapped(opening: Dictionary) -> void:
+	var state := _controlled(opening)
+	var defs: Dictionary = opening.catalog.defs.duplicate(true)
+	defs.characters[Board.entity(state, seller_id).character_id]["behavior"] = "hold"
+	state.catalog = Catalog.FrozenCatalog.new(defs)
+	state.round = 100
+	var plan := _forecast(state, "Held Seller with open steps")
+	if not plan.is_empty():
+		_check(plan.result.outcome == "ongoing", "Holding with legal movement available is not a trap or deadline")
+		_commit_matches(state, plan, "Held Seller with open steps")
+	var stunned := _controlled(opening)
+	Board.entity(stunned, seller_id).statuses["knockdown"] = {"source_id": "knight"}
+	var skipped := _forecast(stunned, "Knocked-down Seller with open steps")
+	if not skipped.is_empty():
+		_check(skipped.result.outcome == "ongoing", "A skipped turn with legal movement available is not a trap")
+		_commit_matches(stunned, skipped, "Knocked-down Seller with open steps")
+
+
+func _trapped(opening: Dictionary) -> Dictionary:
+	var state := _controlled(opening)
+	Board.entity(state, seller_id).position = Vector2i(0, 2)
+	Board.entity(state, "knight").position = Vector2i(0, 1)
+	Board.entity(state, "healer").position = Vector2i(0, 3)
+	Board.entity(state, "wizard").position = Vector2i(1, 2)
+	return state
+
+
+func _test_trap_and_failures(opening: Dictionary) -> void:
+	var state := _trapped(opening)
+	var seller := Board.entity(state, seller_id)
+	for direction in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		_check(not Board.can_enter(state, seller.position + direction), "Trap has no legal neighboring cell")
+	var plan := _forecast(state, "Seller trapped")
+	if not plan.is_empty():
+		_check(Board.alive(Board.entity(plan.result, seller_id)) and plan.result.outcome == "victory",
+			"Living Seller unable to move on its turn is caught")
+		_check_no_reveal(state, plan.events)
+		_commit_matches(state, plan, "Seller trapped")
+	var lethal := _trapped(opening)
+	Board.entity(lethal, seller_id).hp = 1
+	var legal := rules.targets(lethal, "wizard", "wizard_blast").any(
+		func(target): return target.get("id") == seller_id)
+	_check(legal, "Wizard can target the trapped Seller")
+	if legal:
+		lethal = rules.choose_manual(lethal, "wizard", "wizard_blast", seller_id)
+		var lost := _forecast(lethal, "Seller falls")
+		if not lost.is_empty():
+			_check(not Board.alive(Board.entity(lost.result, seller_id)) and lost.result.outcome == "defeat",
+				"Seller death overrides catching the Seller")
+			_commit_matches(lethal, lost, "Seller falls")
+	var wiped := _trapped(opening)
 	for id in PARTY:
 		Board.entity(wiped, id).hp = 0
 	var wipe := _forecast(wiped, "Company wiped")
 	if not wipe.is_empty():
-		_check(wipe.result.outcome == "defeat", "A company wipe defeats the mission")
+		_check(wipe.result.outcome == "defeat", "A company wipe defeats the chase")
 		_commit_matches(wiped, wipe, "Company wiped")
-	var summon := absent.duplicate(true)
-	summon.units.append({"id": "test_summon", "character_id": "skeleton", "position": WATCH,
-		"hp": 1, "max_hp": 1, "statuses": {}, "summoner_id": "knight", "summon_priority": 0})
-	var defs: Dictionary = summon.catalog.defs.duplicate(true)
-	defs.characters["skeleton"]["behavior"] = "hold"
-	summon.catalog = Catalog.FrozenCatalog.new(defs)
-	var summon_plan := _forecast(summon, "Summon witness")
-	if not summon_plan.is_empty():
-		_check(summon_plan.result.outcome == "ongoing", "A summon at D3 is not a deployed hero witness")
-		_commit_matches(summon, summon_plan, "Summon witness")
 
 
-func _test_guard(opening: Dictionary) -> void:
-	var state := _controlled(opening, [guard_id])
-	Board.entity(state, "knight").position = WATCH
-	var plan := _forecast(state, "Guard target")
+func _test_opened_trap(opening: Dictionary) -> void:
+	var state := _trapped(opening)
+	state = rules.choose_manual(state, "knight", "move", Board.cell_id(Vector2i(1, 1)))
+	var plan := _forecast(state, "Open the trap before Seller acts")
 	if not plan.is_empty():
-		var hit_knight := false
-		var hit_buyer := false
-		for event in plan.events:
-			if event.get("type") == "damage" and event.get("source_id") == guard_id:
-				hit_knight = hit_knight or event.get("target_id") == "knight"
-				hit_buyer = hit_buyer or event.get("target_id") == buyer_id
-		_check(hit_knight, "Guard attacks an adjacent hero")
-		_check(not hit_buyer, "Guard does not attack the adjacent Buyer")
-		_commit_matches(state, plan, "Guard target")
+		_check(Board.entity(plan.result, "knight").position == Vector2i(1, 1)
+			and Board.entity(plan.result, seller_id).position != Vector2i(0, 2)
+			and plan.result.outcome == "ongoing",
+			"Opening a neighboring cell before the Seller's turn prevents a false trap win")
+		_commit_matches(state, plan, "Open the trap before Seller acts")
+
+
+func _test_push_to_exit(opening: Dictionary) -> void:
+	var state := _controlled(opening)
+	Board.entity(state, "knight").position = Vector2i(4, 2)
+	Board.entity(state, seller_id).position = Vector2i(5, 2)
+	var legal := rules.targets(state, "knight", "knight_push").any(
+		func(target): return target.get("id") == seller_id)
+	_check(legal, "Knight can Push the Seller toward an exit")
+	if not legal:
+		return
+	state = rules.choose_manual(state, "knight", "knight_push", seller_id)
+	var plan := _forecast(state, "Push Seller to exit")
+	if not plan.is_empty():
+		_check(Board.entity(plan.result, seller_id).position == EXITS[1] and plan.result.outcome == "defeat",
+			"Pushing the Seller onto G3 permits escape")
+		_commit_matches(state, plan, "Push Seller to exit")
+
+
+func _check_no_reveal(state: Dictionary, events: Array) -> void:
+	var reveal: String = state.catalog.defs.missions[MISSION].objective.victory_text
+	for event in events:
+		_check(reveal.is_empty() or reveal not in str(event.get("text", "")),
+			"Forecast does not reveal the Seller's information")
 
 
 func _forecast(state: Dictionary, label: String) -> Dictionary:

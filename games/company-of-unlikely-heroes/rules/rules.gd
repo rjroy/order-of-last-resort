@@ -437,7 +437,11 @@ func _resolve_turn(state: Dictionary, actor: Dictionary, events: Array) -> void:
 
 	var name := Board.display_name(state, actor)
 	var action := _intent(state, actor)
-	if action.get("wait") == "shield_away":
+	if action.get("wait") == "seller_cornered" and state.objective.get("handler") == "seller_chase" \
+			and actor.id == state.objective.subject:
+		state.objective["cornered_round"] = state.round
+		Board.event(events, "seller_cornered", "%s has no open step." % name, {"unit_id": actor.id})
+	elif action.get("wait") == "shield_away":
 		var fitting_note := "" if FittingState.source(actor).is_empty() else " Fitted stays."
 		Board.event(events, "wait", "%s cannot guard until their shield is retrieved.%s" % [name, fitting_note],
 			{"unit_id": actor.id})

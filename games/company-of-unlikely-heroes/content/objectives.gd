@@ -19,7 +19,7 @@ const FIELDS := {
 	"wagon": {"subject": "subject", "destination": "location"},
 	"protect_shelter": {"subject": "subject", "turns": "positive_integer"},
 	"intervention": {"subject": "subject", "protected": "subject", "guard": "subject", "exit": "location"},
-	"witness_meeting": {"buyer": "subject", "watch": "location", "meeting": "location"},
+	"seller_chase": {"subject": "subject", "exits": "zone"},
 	"report_race": {"subject": "subject", "report": "location", "exit": "location",
 		"guard_character": "character", "guard_entries": "zone"},
 	"stair_control": {"control": "location", "passage": "zone", "required_turns": "positive_integer"},

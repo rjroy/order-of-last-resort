@@ -23,6 +23,7 @@ const FIELDS := {
 	"report_race": {"subject": "subject", "report": "location", "exit": "location",
 		"guard_character": "character", "guard_entries": "zone"},
 	"stair_control": {"control": "location", "passage": "zone", "required_turns": "positive_integer"},
+	"stair_pursuit": {"subjects": "subjects", "stairs": "zone", "exit": "location"},
 	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 
@@ -69,6 +70,8 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 			result["held_turns"] = 0
 		"stair_control":
 			result["held_turns"] = 0
+		"stair_pursuit":
+			result["escaped"] = []
 		"intervention":
 			result["intervened"] = false
 		"report_race":

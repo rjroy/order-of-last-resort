@@ -1,0 +1,53 @@
+{
+  "missions": {
+    "bringing_this_to_an_beginning": {
+      "title": "Bringing This to an… Beginning",
+      "tier": 3,
+      "encounter": "beginning_stair",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "stair_pursuit", "subjects": ["pursuit_front", "pursuit_middle", "pursuit_rear"],
+        "stairs": "stairs", "exit": "exit",
+        "text": "Stop a guard. Defeat at least one of the three guards and keep a deployed hero alive until every guard has fallen or escaped. At each round end, living guards on F1 escape; one or two escapes do not lose the mission, but all three escaping does. Normally the guards file up A3–C3 to D3, then seek F1; Push or Pull can change their route. They can attack a hero blocking the next step or an opposing hero or summon blocking the exit. Vacant steps collapse from A3 upward only after no guard still needs them. There is no deadline.",
+        "victory_text": "Their employer: the noble's steward.",
+        "defeat_text": "The guards escape or the company falls.",
+        "victory_event": "The company stops a guard."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "beginning_stair": {
+      "board": "beginning_stair",
+      "party_slots": [[6, 1], [6, 2], [6, 3]],
+      "placements": [
+        {"id": "pursuit_front", "character": "beginning_guard", "at": [2, 2]},
+        {"id": "pursuit_middle", "character": "beginning_guard", "at": [1, 2]},
+        {"id": "pursuit_rear", "character": "beginning_guard", "at": [0, 2]}
+      ]
+    }
+  },
+  "boards": {
+    "beginning_stair": {
+      "width": 7, "height": 5, "default_tile": "stone",
+      "tiles": [{"at": [0, 2], "type": "bridge"}, {"at": [1, 2], "type": "bridge"}, {"at": [2, 2], "type": "bridge"}],
+      "locations": {"exit": [5, 0]},
+      "zones": {"stairs": [[0, 2], [1, 2], [2, 2]]}
+    }
+  },
+  "characters": {
+    "beginning_guard": {
+      "class": "enemy", "label": "Guard", "max_hp": 11,
+      "abilities": ["move", "grunt_strike"], "behavior": "beginning_stair_guard",
+      "art_key": "enemy", "art_variant": "spear",
+      "cast_key": "grunt", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 10}},
+        "hit": "hit", "defeat": "defeat"
+      }
+    }
+  },
+  "behaviors": {
+    "beginning_stair_guard": {"handler": "stair_guard", "params": {"move_ability": "move", "ability": "grunt_strike"}}
+  }
+}

@@ -37,6 +37,7 @@ const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const BridgeArt := preload("res://presentation/battle/bridge_art.gd")
 const GATE_BOARD := "frontier_gate_board"
 const FIELD_BOARD := "frontier_field"
+const TITLE_FONT_SIZE := 36
 const GATE_ART := "res://assets/storybook-gate/"
 const FIELD_ART := "res://assets/storybook-field/frontier-field-surround-rgba.png"
 const BOARD_SURROUNDS := {
@@ -50,6 +51,7 @@ const BOARD_SURROUNDS := {
 	"powder_market": "res://assets/storybook-surrounds/village_square.png",
 	"truth_storehouse": "res://assets/storybook-surrounds/village_square.png",
 	"noble_stair": "res://assets/storybook-surrounds/village_square.png",
+	"beginning_stair": "res://assets/storybook-surrounds/village_square.png",
 	"village_lane": "res://assets/storybook-surrounds/village_lane.png",
 	"village_approach": "res://assets/storybook-surrounds/village_approach.png",
 	"road": "res://assets/storybook-surrounds/road.png",
@@ -471,7 +473,7 @@ func _build_header() -> void:
 	_header = Control.new()
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_surface_root.add_child(_header)
-	_title = _label("", 36, PARCHMENT, true)
+	_title = _label("", TITLE_FONT_SIZE, PARCHMENT, true)
 	_header.add_child(_title)
 	_round = _label("", 19, GOLD, true)
 	_header.add_child(_round)
@@ -1856,6 +1858,13 @@ func _layout_header() -> void:
 		button.size = Vector2(button_width, 41.0)
 		text_edge -= 12.0
 	_title.size = Vector2(maxf(0.0, text_edge), 44.0)
+	var title_font := _title.get_theme_font("font")
+	var title_size := TITLE_FONT_SIZE
+	while title_size > 1 and title_font.get_string_size(
+			_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > _title.size.x:
+		title_size -= 1
+	if _title.get_theme_font_size("font_size") != title_size:
+		_title.add_theme_font_size_override("font_size", title_size)
 	_round.position = Vector2(0, 39.0)
 	_round.size = Vector2(round_width, 22.0)
 	_objective.position = Vector2(round_width + 4.0, 41.0)

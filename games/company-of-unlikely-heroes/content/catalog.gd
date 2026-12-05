@@ -817,7 +817,7 @@ class Validator:
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
 				"personality_summon_skeleton", "personality_raise_dead", "personality_targeted",
-				"advance_move", "objective_pursue", "report_runner"], path + ".handler"):
+				"advance_move", "objective_pursue", "report_runner", "stair_guard"], path + ".handler"):
 			return
 		path += ".params."
 		if params.has("ability_slot"):
@@ -849,9 +849,9 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
-		if handler == "report_runner":
+		if handler in ["report_runner", "stair_guard"]:
 			_check_behavior_action(params.get("ability"), "attack", "entity", path + "ability")
-		if handler in ["pursue", "objective_pursue", "report_runner", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["pursue", "objective_pursue", "report_runner", "stair_guard", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):

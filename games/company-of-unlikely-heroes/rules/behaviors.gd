@@ -101,6 +101,28 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 						return _action(params.ability, carrier.id)
 					return _move(state, actor, params.move_ability, carrier.position, 1)
 			return {"wait": "hold"}
+		"stair_guard":
+			if state.objective.get("handler") != "stair_pursuit" or actor.id not in state.objective.subjects:
+				return {"wait": "hold"}
+			var exit: Vector2i = state.objective.exit
+			var blocked_by := Board.occupants(state, {}).filter(func(unit: Dictionary) -> bool:
+				return Board.opponents(state, actor, unit) and Board.capable(state, unit, "blocks_movement") \
+					and Board.occupies_cell(unit, exit))
+			for blocker in blocked_by:
+				if _legal_target(state, actor, params.ability, blocker.id):
+					return _action(params.ability, blocker.id)
+			if actor.position in state.objective.stairs:
+				var next: Vector2i = actor.position + Vector2i.RIGHT
+				if Board.can_enter(state, next) and _legal_target(state, actor, params.move_ability, Board.cell_id(next)):
+					return _action(params.move_ability, Board.cell_id(next))
+				var blockers := Board.occupants(state, {}).filter(func(unit: Dictionary) -> bool:
+					return Board.deployed_hero(state, unit) and Board.occupies_cell(unit, next))
+				if not blockers.is_empty() and _legal_target(state, actor, params.ability, blockers[0].id):
+					return _action(params.ability, blockers[0].id)
+				return {"wait": "hold"}
+			if not blocked_by.is_empty():
+				return _move_to_firing_position(state, actor, params.move_ability, params.ability, blocked_by)
+			return _move(state, actor, params.move_ability, exit, 0)
 		"advance_move":
 			if actor.has("shield_position"):
 				if Shield.can_retrieve(actor):

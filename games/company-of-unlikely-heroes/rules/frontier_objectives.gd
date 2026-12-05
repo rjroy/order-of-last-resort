@@ -88,6 +88,9 @@ static func finish_round(state: Dictionary, events: Array) -> void:
 ## Stair control is checked after all other round-end effects.
 static func finish_round_late(state: Dictionary, events: Array) -> void:
 	var objective: Dictionary = state.objective
+	if objective.handler == "stair_pursuit":
+		_finish_stair_pursuit(state, events)
+		return
 	if objective.handler != "stair_control":
 		return
 	var held := _hero_at(state, objective.control)
@@ -97,6 +100,35 @@ static func finish_round_late(state: Dictionary, events: Array) -> void:
 		"held" if held else "empty", "clear" if clear else "contested",
 		objective.held_turns, objective.required_turns],
 		{"held_turns": objective.held_turns, "control_held": held, "passage_clear": clear})
+
+
+static func _finish_stair_pursuit(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	for id in objective.subjects:
+		var guard := Board.entity(state, id)
+		if Board.alive(guard) and guard.position == objective.exit:
+			objective.escaped.append(id)
+			state.units.erase(guard)
+			Board.event(events, "guard_escape", "%s escapes at %s." % [
+				Board.display_name(state, guard), Board.coordinate(objective.exit)],
+				{"unit_id": id, "position": objective.exit})
+	for cell: Vector2i in objective.stairs:
+		if not Board.passable(state, cell):
+			continue
+		if not Board.is_vacant(state, cell):
+			break
+		var trailing := false
+		for id in objective.subjects:
+			var guard := Board.entity(state, id)
+			if Board.alive(guard) and guard.position.x <= cell.x:
+				trailing = true
+				break
+		if trailing:
+			break
+		Board.set_tile(state, cell, "collapsed")
+		Board.event(events, "collapse", "The vacated stair at %s collapses." % Board.coordinate(cell),
+			{"position": cell})
+		break
 
 
 static func _stair_passage_clear(state: Dictionary) -> bool:
@@ -176,6 +208,15 @@ static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_pursuit":
+			var stopped := false
+			for id in objective.subjects:
+				if id in objective.escaped:
+					continue
+				if Board.alive(Board.entity(state, id)):
+					return false
+				stopped = true
+			return stopped
 		"stair_control":
 			return objective.held_turns >= objective.required_turns
 		"report_race":
@@ -213,6 +254,9 @@ static func met(state: Dictionary) -> bool:
 static func failure(state: Dictionary) -> String:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_pursuit":
+			if objective.escaped.size() == objective.subjects.size():
+				return "Every guard escaped."
 		"report_race":
 			var bailiff := Board.entity(state, objective.subject)
 			if objective.report_carrier == objective.subject and Board.alive(bailiff) and bailiff.position == objective.exit:
@@ -294,6 +338,13 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_pursuit":
+			var active := 0
+			for id in objective.subjects:
+				if id not in objective.escaped and Board.alive(Board.entity(state, id)):
+					active += 1
+			var stopped: int = objective.subjects.size() - objective.escaped.size() - active
+			return {"text": "%d stopped · %d left · %s" % [stopped, active, Board.coordinate(objective.exit)]}
 		"stair_control":
 			return {"text": "%d/%d · Control %s · %s" % [
 				objective.held_turns, objective.required_turns,
@@ -392,6 +443,10 @@ static func markers(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
+		"stair_pursuit":
+			for cell in objective.stairs:
+				result[cell] = _marker("collapse", "Stair" if Board.passable(state, cell) else "Collapsed stair")
+			result[objective.exit] = _marker("exit", "Guard escape")
 		"stair_control":
 			result[objective.control] = _marker("plate", "Stair control")
 			for cell in objective.passage:

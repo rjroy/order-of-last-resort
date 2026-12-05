@@ -81,7 +81,7 @@
     "wizard_pull": {
       "fitted_form": "send_off",
       "label": "Pull and recoil",
-      "help": "Pull a target onto your tile. Recoil deals 1 damage and knocks you down.",
+      "help": "Pull a target onto your tile and knock them down. Recoil deals 1 damage and knocks you down.",
       "handler": "pull",
       "params": {
         "recoil_damage": 1,

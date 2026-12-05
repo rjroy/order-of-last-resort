@@ -573,7 +573,30 @@ func _test_wizard_pull() -> void:
 	_check(_find(result, "w").get("hp", 10) < 10, "Pull recoils on wizard")
 	_check(_find(result, "w").get("position") == Vector2i(0, 1), "Pull recoils wizard one tile away")
 	_check(rules.has_status_handler(result, "w", "skip_action"), "Pull knocks wizard down")
+	_check(rules.has_status_handler(result, "chosen", "skip_action"), "Pull knocks the selected target down")
 	_check(_find(result, "near").get("hp", 0) == 10, "Pull respects selected target rather than nearest")
+	# The direct action is isolated above. Give the pulled target its next turn
+	# in a real round, with a valid escort subject for this fixture.
+	result.units.append(_unit("civilian", "civilian", "civilian", Vector2i(8, 8)))
+	var before := result.duplicate(true)
+	var recovery: Dictionary = rules.preview_round(result)
+	_check(result == before and recovery.get("valid", false), "Pulled target recovery previews without mutation")
+	if recovery.get("valid", false):
+		var recovered := false
+		for event in recovery.events:
+			if event.get("type") == "recover" and event.get("unit_id") == "chosen":
+				recovered = true
+		_check(recovered and _find(recovery.result, "chosen").position == Vector2i(1, 1),
+			"Pulled target spends its next turn getting up rather than moving")
+		var committed: Dictionary = rules.commit_round(result, recovery)
+		_check(committed == recovery.result, "Pulled target recovery Commit agrees with Forecast")
+	var blocked := _state([_unit("w", "heroes", "wizard", Vector2i(0, 1)),
+		_unit("target", "enemies", "enemy", Vector2i(4, 1))])
+	var blocked_before := blocked.duplicate(true)
+	var invalid: Dictionary = rules.preview(blocked, "w", "wizard_pull", "target")
+	_check(not invalid.get("valid", false) and blocked == blocked_before
+		and not rules.has_status_handler(blocked, "target", "skip_action"),
+		"Pull with blocked recoil cannot knock down its target")
 
 
 func _test_bounded_heal_blast_and_triage() -> void:

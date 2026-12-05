@@ -31,6 +31,7 @@ func _initialize() -> void:
 				_test_trap_and_failures(opening)
 				_test_opened_trap(opening)
 				_test_push_to_exit(opening)
+				_test_pull_into_trap(opening)
 	for failure in failures:
 		push_error("FAIL: " + failure)
 	if failures.is_empty():
@@ -207,6 +208,47 @@ func _test_push_to_exit(opening: Dictionary) -> void:
 		_check(Board.entity(plan.result, seller_id).position == EXITS[1] and plan.result.outcome == "defeat",
 			"Pushing the Seller onto G3 permits escape")
 		_commit_matches(state, plan, "Push Seller to exit")
+
+
+func _test_pull_into_trap(opening: Dictionary) -> void:
+	var state := _controlled(opening)
+	# Pull from D3 onto B3. Wizard recoils to A3; the other heroes and
+	# test-owned blocker close C3, B2 and B4 around the Seller.
+	Board.entity(state, seller_id).position = Vector2i(3, 2)
+	Board.entity(state, "wizard").position = Vector2i(1, 2)
+	Board.entity(state, "knight").position = Vector2i(2, 2)
+	Board.entity(state, "healer").position = Vector2i(1, 1)
+	state.obstacles.append({"id": "fixture_trap_block", "object_id": "crate",
+		"position": Vector2i(1, 3), "hp": 10, "max_hp": 10, "statuses": {}})
+	var legal := rules.targets(state, "wizard", "wizard_pull").any(
+		func(target): return target.get("id") == seller_id)
+	_check(legal, "Wizard can Pull the Seller into the controlled trap")
+	if not legal:
+		return
+	state = rules.choose_manual(state, "wizard", "wizard_pull", seller_id)
+	var pulled := _forecast(state, "Pull Seller into trap")
+	if pulled.is_empty():
+		return
+	var pull_seen := false
+	var got_up := false
+	for event in pulled.events:
+		if event.get("type") == "pull" and event.get("target_id") == seller_id \
+				and event.get("position") == Vector2i(1, 2):
+			pull_seen = true
+		if event.get("type") == "recover" and event.get("unit_id") == seller_id:
+			got_up = true
+	_check(pull_seen and Board.entity(pulled.result, seller_id).position == Vector2i(1, 2),
+		"Pull places the Seller in the enclosed cell")
+	_check(got_up and pulled.result.outcome == "ongoing",
+		"Pulled Seller spends its turn getting up without an instant trap win")
+	state = _commit_matches(state, pulled, "Pull Seller into trap")
+	if state.outcome != "ongoing":
+		return
+	var caught := _forecast(state, "Seller acts while boxed after getting up")
+	if not caught.is_empty():
+		_check(Board.alive(Board.entity(caught.result, seller_id)) and caught.result.outcome == "victory",
+			"Seller is caught on its next normal turn if still boxed")
+		_commit_matches(state, caught, "Seller acts while boxed after getting up")
 
 
 func _check_no_reveal(state: Dictionary, events: Array) -> void:

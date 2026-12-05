@@ -117,6 +117,9 @@ static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"witness_meeting":
+			var buyer := Board.entity(state, objective.buyer)
+			return Board.alive(buyer) and buyer.position == objective.meeting and _hero_at(state, objective.watch)
 		"intervention":
 			return objective.intervened or Board.entity(state, objective.protected).get("position") == objective.exit
 		"pressure_gate", "collapsing_bridge", "sabotaged_bridge":
@@ -145,6 +148,9 @@ static func met(state: Dictionary) -> bool:
 static func failure(state: Dictionary) -> String:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"witness_meeting":
+			if not Board.alive(Board.entity(state, objective.buyer)):
+				return "The Buyer has fallen."
 		"intervention":
 			var people: Array = [objective.subject, objective.protected, objective.guard] + state.get("party", [])
 			if not state.has("party"):
@@ -219,6 +225,10 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"witness_meeting":
+			var buyer := Board.entity(state, objective.buyer)
+			var relation := "at" if Board.alive(buyer) and buyer.position == objective.meeting else "to"
+			return {"text": "Buyer %s %s" % [relation, Board.coordinate(objective.meeting)]}
 		"intervention":
 			var bomber := Board.entity(state, objective.subject)
 			var noble := Board.entity(state, objective.protected)
@@ -302,6 +312,8 @@ static func markers(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
+		"witness_meeting":
+			result[objective.watch] = _marker("watch", "Watch")
 		"intervention":
 			result[objective.exit] = _marker("exit", "Noble's exit")
 		"pressure_gate":

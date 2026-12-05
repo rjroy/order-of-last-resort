@@ -1,0 +1,48 @@
+{
+  "missions": {
+    "source_of_the_powder": {
+      "title": "The Source of the Powder",
+      "tier": 3,
+      "encounter": "powder_market",
+      "default_party": ["healer", "knight", "wizard"],
+      "objective": {
+        "handler": "witness_meeting", "buyer": "buyer", "watch": "watch", "meeting": "meeting",
+        "text": "Watch D3. End a round with a living deployed hero at D3 and the living Buyer at E3. The Buyer moves from F3 to E3 when it is open, then stays there. If the Buyer falls or the company is wiped out, the mission is lost.",
+        "victory_text": "Supplier clue: old festival stores' stamp.",
+        "defeat_text": "The meeting cannot be witnessed.",
+        "victory_event": "The company witnesses the meeting."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "powder_market": {
+      "board": "powder_market",
+      "party_slots": [[3, 4], [2, 2], [1, 4]],
+      "placements": [
+        {"id": "guard", "character": "grunt", "at": [4, 2]},
+        {"id": "buyer", "character": "powder_buyer", "at": [5, 2]},
+        {"id": "seller", "character": "powder_seller", "at": [4, 1]}
+      ]
+    }
+  },
+  "boards": {
+    "powder_market": {
+      "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
+      "locations": {"watch": [3, 2], "meeting": [4, 2]},
+      "zones": {}
+    }
+  },
+  "characters": {
+    "powder_buyer": {
+      "class": "civilian", "label": "Buyer", "max_hp": 4,
+      "art_key": "enemy", "art_variant": "spear",
+      "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
+      "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}}, "hit": "hit", "defeat": "defeat"}
+    },
+    "powder_seller": {
+      "class": "civilian", "label": "Seller", "max_hp": 4,
+      "art_key": "ferryman", "cast_key": "ferryman", "cast_art_key": "ferryman", "cast_team": "civilian"
+    }
+  }
+}

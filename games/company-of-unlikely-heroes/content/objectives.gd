@@ -19,6 +19,7 @@ const FIELDS := {
 	"wagon": {"subject": "subject", "destination": "location"},
 	"protect_shelter": {"subject": "subject", "turns": "positive_integer"},
 	"intervention": {"subject": "subject", "protected": "subject", "guard": "subject", "exit": "location"},
+	"witness_meeting": {"buyer": "subject", "watch": "location", "meeting": "location"},
 	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 

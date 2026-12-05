@@ -165,6 +165,9 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 				return _move(state, actor, params.move_ability, state.objective.destination, 0)
 			if state.objective.handler == "intervention" and actor.id == state.objective.protected:
 				return _move(state, actor, params.move_ability, state.objective.exit, 0)
+			if state.objective.handler == "witness_meeting" and actor.id == state.objective.buyer \
+					and actor.position != state.objective.meeting and Board.can_enter(state, state.objective.meeting):
+				return _move(state, actor, params.move_ability, state.objective.meeting, 0)
 		"covered_escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _covered_escort(state, actor, params.move_ability)

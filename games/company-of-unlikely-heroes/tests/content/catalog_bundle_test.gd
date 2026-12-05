@@ -49,6 +49,7 @@ func _initialize() -> void:
 		_check(not Catalog.build(fixed_defs, "test_escort").is_empty(), "custom fixed mission builds without party")
 		_check(Catalog.build(fixed_defs, "test_escort", ["knight"]).is_empty(), "custom fixed mission rejects supplied party")
 		_test_reachable_content(defs)
+		_test_distinct_witness_cells(defs)
 		var brewer: Dictionary = Catalog.profile(defs, "alchemist")
 		_check("alchemist_splash" not in brewer.get("abilities", [])
 			and "knight_aura" not in brewer.get("abilities", [])
@@ -107,8 +108,9 @@ func _test_reachable_content(defs: Dictionary) -> void:
 		_check(defs.missions.has(mission), "story destination is assembled: " + mission)
 		_check(not defs.mission_reports.get(mission, {}).get("destination_descriptors", []).is_empty(),
 			"story destination has a replay report: " + mission)
+	var standalone_missions := ["preventing_a_tragedy", "source_of_the_powder"]
 	for mission in defs.missions:
-		if mission != "preventing_a_tragedy":
+		if mission not in standalone_missions:
 			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
 	_check(defs.missions.has("preventing_a_tragedy"), "standalone confrontation is assembled")
 	_check(not defs.mission_reports.has("preventing_a_tragedy"), "standalone confrontation has no commission report")
@@ -117,6 +119,13 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	_check(not Commissions.valid_offer(defs, {"destination_id": "preventing_a_tragedy",
 		"length": 5, "seed": 1, "description": "Fixture offer"}),
 		"standalone confrontation cannot be an ordinary offer")
+	_check(defs.missions.has("source_of_the_powder"), "standalone market mission is assembled")
+	_check(not defs.mission_reports.has("source_of_the_powder"), "standalone market mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("source_of_the_powder"),
+		"standalone market mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "source_of_the_powder",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone market mission cannot be an ordinary offer")
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true
@@ -129,6 +138,16 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	var placements: Array = defs.encounters[defs.missions.company_rescue.encounter].placements
 	_check(placements.any(func(placement): return placement.get("character") == "ferryman"),
 		"company rescue still places the ferryman")
+
+
+func _test_distinct_witness_cells(defs: Dictionary) -> void:
+	var control := defs.duplicate(true)
+	var control_errors := Catalog.validate(control)
+	_check(control_errors.is_empty(), "Witness cell validation control is valid: " + str(control_errors))
+	var invalid := control.duplicate(true)
+	invalid.boards.powder_market.locations.meeting = invalid.boards.powder_market.locations.watch.duplicate()
+	var errors := Catalog.validate(invalid)
+	_check(not errors.is_empty(), "Witness watch and meeting locations cannot resolve to the same cell")
 
 
 func _test_intervention_provider() -> void:

@@ -16,6 +16,7 @@ const MARKS := {
 	"treasure": ["T", "Treasure", Color("#f0cb79")],
 	"ritual": ["R", "Ritual circle", Color("#d6c4ee")],
 	"destination": ["D", "Destination", Color("#b8dfa7")],
+	"watch": ["W", "Watch", Color("#b8dfa7")],
 	"zone": ["", "Village square", Color("#c0e6d7")],
 }
 

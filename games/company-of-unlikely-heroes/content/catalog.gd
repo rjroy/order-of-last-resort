@@ -1505,6 +1505,16 @@ class Validator:
 					if objective.has(field):
 						_text(value, field_path)
 		match objective.handler:
+			"witness_meeting":
+				var locations := _record(board, "locations")
+				var watch_id: Variant = objective.get("watch")
+				var meeting_id: Variant = objective.get("meeting")
+				if watch_id is String and meeting_id is String:
+					var watch: Variant = locations.get(watch_id)
+					var meeting: Variant = locations.get(meeting_id)
+					if _is_coordinate(watch) and _is_coordinate(meeting) \
+							and Objectives.position(watch) == Objectives.position(meeting):
+						_error(path + ".meeting", "watch and meeting must occupy different cells")
 			"intervention":
 				var character: Variant = subject.get("character")
 				if character is String and _defs.characters.has(character) \

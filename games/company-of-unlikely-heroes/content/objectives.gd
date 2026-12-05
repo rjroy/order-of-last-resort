@@ -20,6 +20,8 @@ const FIELDS := {
 	"protect_shelter": {"subject": "subject", "turns": "positive_integer"},
 	"intervention": {"subject": "subject", "protected": "subject", "guard": "subject", "exit": "location"},
 	"witness_meeting": {"buyer": "subject", "watch": "location", "meeting": "location"},
+	"report_race": {"subject": "subject", "report": "location", "exit": "location",
+		"guard_character": "character", "guard_entries": "zone"},
 	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 
@@ -44,7 +46,7 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 				result[field] = objective[field].duplicate()
 			"optional_team":
 				result[field] = objective.get(field, "enemies")
-			"subject", "start_zone":
+			"subject", "start_zone", "character":
 				# leave_zone retains its zone ID.
 				result[field] = objective[field]
 	match objective.handler:
@@ -66,6 +68,9 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 			result["held_turns"] = 0
 		"intervention":
 			result["intervened"] = false
+		"report_race":
+			result["report_carried"] = false
+			result["guards_called"] = false
 		"dragon_escort":
 			if objective.get("two_tile", false):
 				result["two_tile"] = true

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Board = preload("res://rules/board.gd")
 const Actions = preload("res://rules/actions.gd")
+const Catalog = preload("res://content/catalog.gd")
 const FittingState = preload("res://rules/fitting_state.gd")
 const Movement = preload("res://rules/movement.gd")
 const RitualCapacity = preload("res://rules/ritual_capacity.gd")
@@ -19,9 +20,48 @@ static func controls_movement(state: Dictionary, id: String) -> bool:
 	return false
 
 
+static func after_turn(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	if objective.handler != "report_race" or objective.report_carried:
+		return
+	var bailiff := Board.entity(state, objective.subject)
+	if Board.alive(bailiff) and bailiff.position == objective.report:
+		objective.report_carried = true
+		Board.event(events, "report_claimed", "The Bailiff takes the report.", {"unit_id": bailiff.id})
+
+
+static func _call_report_guards(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	if objective.guards_called or not events.any(func(event: Dictionary) -> bool:
+			return event.get("type") == "damage" and event.get("target_id") == objective.subject \
+				and int(event.get("hp_lost", 0)) > 0):
+		return
+	objective.guards_called = true
+	Board.event(events, "guard_call", "The Bailiff's injury calls the guards.", {"unit_id": objective.subject})
+	var profile := Catalog.profile(state.catalog.defs, objective.guard_character)
+	for index in range(objective.guard_entries.size()):
+		var cell: Vector2i = objective.guard_entries[index]
+		if not Board.is_vacant(state, cell):
+			Board.event(events, "reserve_blocked", "Guard entry at %s is blocked; that guard is skipped." % Board.coordinate(cell),
+				{"position": cell})
+			continue
+		var id := "report_guard_%d" % (index + 1)
+		while not Board.entity(state, id).is_empty():
+			id += "_reserve"
+		var hp := int(profile.max_hp)
+		state.units.append({"id": id, "character_id": objective.guard_character, "position": cell,
+			"statuses": {}, "hp": hp, "max_hp": hp})
+		if profile.has("default_order"):
+			state.orders[id] = profile.default_order
+		Board.event(events, "reserve_arrival", "A guard enters at %s and acts next round." % Board.coordinate(cell),
+			{"unit_id": id, "position": cell, "round": state.round + 1})
+
+
 ## Objective effects run once after the initiative pass and before outcomes.
 static func finish_round(state: Dictionary, events: Array) -> void:
 	match state.objective.handler:
+		"report_race":
+			_call_report_guards(state, events)
 		"herd_sheep":
 			_flee_sheep(state, events)
 		"collapsing_bridge":
@@ -117,6 +157,11 @@ static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"report_race":
+			var bailiff := Board.entity(state, objective.subject)
+			if objective.report_carried:
+				return not Board.alive(bailiff)
+			return _hero_at(state, objective.report)
 		"witness_meeting":
 			var buyer := Board.entity(state, objective.buyer)
 			return Board.alive(buyer) and buyer.position == objective.meeting and _hero_at(state, objective.watch)
@@ -148,6 +193,10 @@ static func met(state: Dictionary) -> bool:
 static func failure(state: Dictionary) -> String:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"report_race":
+			var bailiff := Board.entity(state, objective.subject)
+			if objective.report_carried and Board.alive(bailiff) and bailiff.position == objective.exit:
+				return "The Bailiff escapes with the report."
 		"witness_meeting":
 			if not Board.alive(Board.entity(state, objective.buyer)):
 				return "The Buyer has fallen."
@@ -225,6 +274,10 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"report_race":
+			var report := "Bailiff has it" if objective.report_carried \
+				else "Loose at %s" % Board.coordinate(objective.report)
+			return {"text": "%s · Exit %s" % [report, Board.coordinate(objective.exit)]}
 		"witness_meeting":
 			var buyer := Board.entity(state, objective.buyer)
 			var relation := "at" if Board.alive(buyer) and buyer.position == objective.meeting else "to"
@@ -312,6 +365,10 @@ static func markers(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
+		"report_race":
+			result[objective.exit] = _marker("exit", "Bailiff's exit")
+			if not objective.report_carried:
+				result[objective.report] = _marker("treasure", "Report")
 		"witness_meeting":
 			result[objective.watch] = _marker("watch", "Watch")
 		"intervention":

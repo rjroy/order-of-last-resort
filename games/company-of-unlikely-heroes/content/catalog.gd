@@ -817,7 +817,7 @@ class Validator:
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
 				"personality_summon_skeleton", "personality_raise_dead", "personality_targeted",
-				"advance_move", "objective_pursue"], path + ".handler"):
+				"advance_move", "objective_pursue", "report_runner"], path + ".handler"):
 			return
 		path += ".params."
 		if params.has("ability_slot"):
@@ -849,7 +849,7 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
-		if handler in ["pursue", "objective_pursue", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["pursue", "objective_pursue", "report_runner", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):
@@ -1483,6 +1483,8 @@ class Validator:
 						_check_objective_subject(value, encounter, field_path)
 				"location":
 					_check_board_name(value, board, "locations", "location", field_path)
+				"character":
+					_ref(value, "characters", field_path)
 				"zone":
 					_check_board_name(value, board, "zones", "zone", field_path)
 				"start_zone":
@@ -1505,6 +1507,18 @@ class Validator:
 					if objective.has(field):
 						_text(value, field_path)
 		match objective.handler:
+			"report_race":
+				var character: Variant = subject.get("character")
+				if character is String and _defs.characters.has(character):
+					var profile := _effective_profile(_defs.characters[character])
+					var behavior: Variant = profile.get("behavior")
+					behavior = _record(profile, "habits").get(profile.get("default_order"), behavior)
+					if behavior is not String or _record(_defs.behaviors, behavior).get("handler") != "report_runner":
+						_error(path + ".subject", "Bailiff must use the report runner behavior")
+				var guard: Variant = objective.get("guard_character")
+				if guard is String and _defs.characters.has(guard) \
+						and _effective_profile(_defs.characters[guard]).get("team") != "enemies":
+					_error(path + ".guard_character", "guard must be an enemy character")
 			"witness_meeting":
 				var locations := _record(board, "locations")
 				var watch_id: Variant = objective.get("watch")

@@ -50,6 +50,7 @@ func _initialize() -> void:
 		_check(Catalog.build(fixed_defs, "test_escort", ["knight"]).is_empty(), "custom fixed mission rejects supplied party")
 		_test_reachable_content(defs)
 		_test_distinct_witness_cells(defs)
+		_test_report_race_roles(defs)
 		var brewer: Dictionary = Catalog.profile(defs, "alchemist")
 		_check("alchemist_splash" not in brewer.get("abilities", [])
 			and "knight_aura" not in brewer.get("abilities", [])
@@ -108,7 +109,7 @@ func _test_reachable_content(defs: Dictionary) -> void:
 		_check(defs.missions.has(mission), "story destination is assembled: " + mission)
 		_check(not defs.mission_reports.get(mission, {}).get("destination_descriptors", []).is_empty(),
 			"story destination has a replay report: " + mission)
-	var standalone_missions := ["preventing_a_tragedy", "source_of_the_powder"]
+	var standalone_missions := ["preventing_a_tragedy", "source_of_the_powder", "learning_the_truth"]
 	for mission in defs.missions:
 		if mission not in standalone_missions:
 			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
@@ -126,6 +127,13 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	_check(not Commissions.valid_offer(defs, {"destination_id": "source_of_the_powder",
 		"length": 5, "seed": 1, "description": "Fixture offer"}),
 		"standalone market mission cannot be an ordinary offer")
+	_check(defs.missions.has("learning_the_truth"), "standalone report mission is assembled")
+	_check(not defs.mission_reports.has("learning_the_truth"), "standalone report mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("learning_the_truth"),
+		"standalone report mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "learning_the_truth",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone report mission cannot be an ordinary offer")
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true
@@ -148,6 +156,34 @@ func _test_distinct_witness_cells(defs: Dictionary) -> void:
 	invalid.boards.powder_market.locations.meeting = invalid.boards.powder_market.locations.watch.duplicate()
 	var errors := Catalog.validate(invalid)
 	_check(not errors.is_empty(), "Witness watch and meeting locations cannot resolve to the same cell")
+
+
+func _test_report_race_roles(defs: Dictionary) -> void:
+	var control := defs.duplicate(true)
+	var baseline := Catalog.validate(control)
+	_check(baseline.is_empty(), "Report race catalog control is valid: " + str(baseline))
+	var inert := control.duplicate(true)
+	var objective: Dictionary = inert.missions.learning_the_truth.objective
+	var encounter: Dictionary = inert.encounters[inert.missions.learning_the_truth.encounter]
+	var bailiff_character := ""
+	for placement in encounter.placements:
+		if placement.get("id") == objective.subject:
+			bailiff_character = placement.get("character", "")
+			break
+	_check(not bailiff_character.is_empty(), "Report race control identifies the Bailiff profile")
+	if not bailiff_character.is_empty():
+		inert.characters[bailiff_character]["behavior"] = "hold"
+		var errors := Catalog.validate(inert)
+		var diagnostic := "\n".join(errors).to_lower()
+		_check(errors.size() == 1 and ("missions.learning_the_truth.objective.subject" in diagnostic
+			or bailiff_character.to_lower() in diagnostic),
+			"Report race rejects a Bailiff whose effective behavior is hold")
+	var friendly := control.duplicate(true)
+	friendly.missions.learning_the_truth.objective.guard_character = "knight"
+	var guard_errors := Catalog.validate(friendly)
+	var guard_diagnostic := "\n".join(guard_errors).to_lower()
+	_check(guard_errors.size() == 1 and "missions.learning_the_truth.objective.guard_character" in guard_diagnostic,
+		"Report race rejects a friendly hero as the guard character")
 
 
 func _test_intervention_provider() -> void:

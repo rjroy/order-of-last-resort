@@ -88,6 +88,11 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 								return 1
 					return 0
 			return _move(state, actor, params.move_ability, target.position, 1, extra_cost)
+		"report_runner":
+			if state.objective.get("handler") == "report_race" and actor.id == state.objective.subject:
+				var goal: Vector2i = state.objective.exit if state.objective.report_carried else state.objective.report
+				return _move(state, actor, params.move_ability, goal, 0)
+			return {"wait": "hold"}
 		"advance_move":
 			if actor.has("shield_position"):
 				if Shield.can_retrieve(actor):

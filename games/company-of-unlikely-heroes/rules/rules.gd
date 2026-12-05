@@ -410,6 +410,7 @@ func _resolve_turns(state: Dictionary, events: Array, stop_before := "") -> void
 		if Board.alive(actor):
 			_resolve_turn(state, actor, events)
 			Statuses.expire(state, actor, "actor_turn_end", events)
+		FrontierObjectives.after_turn(state, events)
 		RoadWrinkles.report_hunt_loss(state, events)
 
 

@@ -289,8 +289,12 @@ static func coordinate(position: Vector2i) -> String:
 
 
 # Breadth-first search with fixed neighbor order, bounded by the authored board.
-static func step_toward(state: Dictionary, unit: Dictionary, goal: Vector2i, reach: int) -> Vector2i:
-	return step_to(state, unit.position, func(cell: Vector2i) -> bool: return distance(cell, goal) <= reach)
+static func step_toward(state: Dictionary, unit: Dictionary, goal: Vector2i, reach: int,
+		extra_cost: Callable = Callable()) -> Vector2i:
+	var is_goal := func(cell: Vector2i) -> bool: return distance(cell, goal) <= reach
+	if extra_cost.is_valid():
+		return _weighted_step_to(state, unit.position, is_goal, extra_cost)
+	return step_to(state, unit.position, is_goal)
 
 
 static func step_to(state: Dictionary, start: Vector2i, is_goal: Callable) -> Vector2i:
@@ -310,6 +314,50 @@ static func step_to(state: Dictionary, start: Vector2i, is_goal: Callable) -> Ve
 				previous[next] = current
 				queue.append(next)
 	return start
+
+
+## Stable Dijkstra search. Equal-cost routes prefer a safe first step, then
+## one with more safe onward exits, before the usual neighbor order.
+static func _weighted_step_to(state: Dictionary, start: Vector2i, is_goal: Callable,
+		extra_cost: Callable) -> Vector2i:
+	var pending: Array[Vector2i] = [start]
+	var routes := {start: {"cost": 0, "exposure": 0, "exits": 0, "first": start}}
+	while not pending.is_empty():
+		var best := 0
+		for index in range(1, pending.size()):
+			if _better_weighted_route(routes[pending[index]], routes[pending[best]]):
+				best = index
+		var current: Vector2i = pending.pop_at(best)
+		if is_goal.call(current):
+			return routes[current].first
+		for direction in DIRECTIONS:
+			var next: Vector2i = current + direction
+			if not can_enter(state, next):
+				continue
+			var route: Dictionary = routes[current].duplicate()
+			var exposure := int(extra_cost.call(next))
+			route.cost += 1 + exposure
+			if current == start:
+				route.first = next
+				route.exposure = exposure
+				route.exits = 0
+				for onward_direction in DIRECTIONS:
+					var onward: Vector2i = next + onward_direction
+					if onward != start and can_enter(state, onward) and int(extra_cost.call(onward)) == 0:
+						route.exits += 1
+			if not routes.has(next) or _better_weighted_route(route, routes[next]):
+				routes[next] = route
+				if next not in pending:
+					pending.append(next)
+	return start
+
+
+static func _better_weighted_route(first: Dictionary, second: Dictionary) -> bool:
+	if first.cost != second.cost:
+		return first.cost < second.cost
+	if first.exposure != second.exposure:
+		return first.exposure < second.exposure
+	return first.exits > second.exits
 
 
 static func event(events: Array, type: String, text: String, data: Dictionary = {}) -> void:

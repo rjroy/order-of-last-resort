@@ -77,7 +77,17 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 				return {"wait": "hold"}
 			if _legal_target(state, actor, params.ability, target.id):
 				return _action(params.ability, target.id)
-			return _move(state, actor, params.move_ability, target.position, 1)
+			var extra_cost := Callable()
+			if params.get("avoid_hero_adjacency", false):
+				var heroes := Board.occupants(state, {}).filter(func(unit: Dictionary) -> bool:
+					return Board.deployed_hero(state, unit))
+				extra_cost = func(cell: Vector2i) -> int:
+					for hero in heroes:
+						for hero_cell in Board.occupied_cells(hero):
+							if Board.distance(cell, hero_cell) == 1:
+								return 1
+					return 0
+			return _move(state, actor, params.move_ability, target.position, 1, extra_cost)
 		"advance_move":
 			if actor.has("shield_position"):
 				if Shield.can_retrieve(actor):
@@ -625,14 +635,15 @@ static func _legal_target(state: Dictionary, actor: Dictionary, ability_id: Stri
 	return not Actions.selection(state, actor, ability_id, target_id).is_empty()
 
 
-static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal: Vector2i, reach: int) -> Dictionary:
+static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal: Vector2i, reach: int,
+		extra_cost: Callable = Callable()) -> Dictionary:
 	if Actions.can_move(state, actor) and not Actions.owned_ability(state, actor, ability_id).is_empty():
-		var position := Board.step_toward(state, actor, goal, reach)
+		var position := Board.step_toward(state, actor, goal, reach, extra_cost)
 		if position == actor.position:
 			return {"wait": "cannot_advance"}
 		var extra := Actions.move_steps(state, actor, Actions.owned_ability(state, actor, ability_id)) - 1
 		if extra > 0:
-			position = _continue_move(state, actor, position, goal, reach, extra)
+			position = _continue_move(state, actor, position, goal, reach, extra, extra_cost)
 		var target_id := Board.cell_id(position)
 		if _legal_target(state, actor, ability_id, target_id):
 			return _action(ability_id, target_id)
@@ -640,7 +651,7 @@ static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal
 
 
 static func _continue_move(state: Dictionary, actor: Dictionary, first: Vector2i,
-		goal: Vector2i, reach: int, extra: int) -> Vector2i:
+		goal: Vector2i, reach: int, extra: int, extra_cost: Callable = Callable()) -> Vector2i:
 	# Project the actor only. The route uses the same deterministic search
 	# each step, and must stay legal under Actions' move selection.
 	var projected := state.duplicate()
@@ -649,7 +660,7 @@ static func _continue_move(state: Dictionary, actor: Dictionary, first: Vector2i
 	projected.units[state.units.find(actor)] = walker
 	walker.position = first
 	for index in range(extra):
-		var step := Board.step_toward(projected, walker, goal, reach)
+		var step := Board.step_toward(projected, walker, goal, reach, extra_cost)
 		if step == walker.position:
 			break
 		walker.position = step

@@ -777,6 +777,8 @@ static func _execute_choice(state: Dictionary, actor: Dictionary, action: Dictio
 	match ability.handler:
 		"intervene":
 			state.objective.intervened = true
+			state.objective["intervened_target"] = target.id
+			state.objective["intervened_round"] = state.round
 			Board.event(events, "intervene", "%s intervenes with %s." % [name, target_name],
 				{"unit_id": actor.id, "target_id": target.id})
 		"move":

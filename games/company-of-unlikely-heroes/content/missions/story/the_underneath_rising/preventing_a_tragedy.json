@@ -20,9 +20,9 @@
       "board": "village_square",
       "party_slots": [[3, 4], [4, 4], [5, 4]],
       "placements": [
-        {"id": "tragedy_wagon", "object": "tragedy_wagon", "at": [3, 0]},
-        {"id": "tragedy_wagon_west", "object": "tragedy_wagon", "at": [0, 4]},
-        {"id": "tragedy_wagon_east", "object": "tragedy_wagon", "at": [6, 4]},
+        {"id": "tragedy_wagon", "object": "tragedy_wagon", "at": [4, 0]},
+        {"id": "tragedy_wagon_west", "object": "tragedy_wagon", "at": [2, 2]},
+        {"id": "tragedy_wagon_east", "object": "tragedy_wagon", "at": [6, 3]},
         {"id": "bomber", "character": "tragedy_bomber", "at": [0, 0]},
         {"id": "noble", "character": "tragedy_noble", "at": [6, 1]},
         {"id": "guard", "character": "tragedy_guard", "at": [6, 0]}
@@ -81,7 +81,7 @@
     }
   },
   "behaviors": {
-    "tragedy_bomber_pursuit": {"handler": "objective_pursue", "params": {"ability": "tragedy_bomber_strike", "move_ability": "move", "target": "protected"}},
+    "tragedy_bomber_pursuit": {"handler": "objective_pursue", "params": {"ability": "tragedy_bomber_strike", "move_ability": "move", "target": "protected", "avoid_hero_adjacency": true}},
     "tragedy_guard_pursuit": {"handler": "objective_pursue", "params": {"ability": "tragedy_guard_strike", "move_ability": "move", "target": "subject"}}
   }
 }

@@ -26,10 +26,13 @@ func _initialize() -> void:
 			_test_opening(state, defs)
 			_test_wagon_cells(state)
 			_test_intervene(state)
+			_test_intervene_skips_bomber_turn(state)
 			_test_exit(state)
 			_test_survival(state)
 			_test_no_deadline(state)
 			_test_actor_priorities(state)
+			_test_bomber_hero_avoidance(state)
+			_test_bomber_avoids_early_trap(state)
 	for failure in failures:
 		push_error("FAIL: " + failure)
 	if failures.is_empty():
@@ -60,9 +63,9 @@ func _test_opening(state: Dictionary, defs: Dictionary) -> void:
 
 func _test_wagon_cells(opening: Dictionary) -> void:
 	var wagons := {
-		"tragedy_wagon": Vector2i(3, 0),
-		"tragedy_wagon_west": Vector2i(0, 4),
-		"tragedy_wagon_east": Vector2i(6, 4),
+		"tragedy_wagon": Vector2i(4, 0),
+		"tragedy_wagon_west": Vector2i(2, 2),
+		"tragedy_wagon_east": Vector2i(6, 3),
 	}
 	var props: Array = StockProps.build(opening).props
 	for id in wagons:
@@ -79,9 +82,9 @@ func _test_wagon_cells(opening: Dictionary) -> void:
 	if props.size() == 3:
 		_check(props.all(func(prop): return prop.texture == props[0].texture),
 			"All three wagons reuse the same art")
-	_check(Board.step_to(opening, Vector2i(2, 0),
-		func(cell: Vector2i) -> bool: return cell == Vector2i(4, 0)) == Vector2i(2, 1),
-		"A route from C1 to E1 goes around the D1 wagon")
+	_check(Board.step_to(opening, Vector2i(3, 0),
+		func(cell: Vector2i) -> bool: return cell == Vector2i(5, 0)) == Vector2i(3, 1),
+		"A route from D1 to F1 goes around the E1 wagon")
 
 
 # Controlled positions isolate outcome rules, not stock deployment or balance.
@@ -95,6 +98,10 @@ func _controlled(opening: Dictionary, moving: Array = []) -> Dictionary:
 			var unit := Board.entity(state, id)
 			defs.characters[unit.character_id]["behavior"] = "hold"
 	state.catalog = Catalog.FrozenCatalog.new(defs)
+	# Keep these isolated rule cases independent of the authored puzzle layout.
+	Board.entity(state, "tragedy_wagon").position = Vector2i(3, 0)
+	Board.entity(state, "tragedy_wagon_west").position = Vector2i(0, 4)
+	Board.entity(state, "tragedy_wagon_east").position = Vector2i(6, 4)
 	Board.entity(state, "knight").position = Vector2i(2, 2)
 	Board.entity(state, "healer").position = Vector2i(2, 4)
 	Board.entity(state, "wizard").position = Vector2i(5, 4)
@@ -145,6 +152,40 @@ func _test_intervene(opening: Dictionary) -> void:
 			"A fallen transient summon is not a protected deployed hero")
 		_commit_matches(with_fallen_summon, summon_plan, "Fallen summon")
 	_test_intervene_then_fall(opening)
+
+
+func _test_intervene_skips_bomber_turn(opening: Dictionary) -> void:
+	var state := _controlled(opening, ["bomber"])
+	Board.entity(state, "noble").position = Vector2i(4, 2)
+	var control := _forecast(state, "Bomber strike control")
+	if not control.is_empty():
+		_check(_event_index(control.events, "damage", "bomber", "noble") >= 0,
+			"Without Intervene the Bomber strikes the adjacent Noble")
+		_commit_matches(state, control, "Bomber strike control")
+	var option := _intervene(state, "knight")
+	_check(not option.is_empty() and _has_target(state, "knight", option.get("id", ""), "bomber"),
+		"Knight can Intervene before the Bomber's turn")
+	if option.is_empty():
+		return
+	state = rules.choose_manual(state, "knight", option.id, "bomber")
+	var plan := _forecast(state, "Intervene skips Bomber")
+	if not plan.is_empty():
+		_check(Board.entity(plan.result, "bomber").position == Vector2i(3, 2)
+			and _event_index(plan.events, "damage", "bomber", "noble") < 0,
+			"Intervene prevents the Bomber's action on its turn")
+		_commit_matches(state, plan, "Intervene skips Bomber")
+	var pursuit := _controlled(opening, ["bomber"])
+	var pursuit_control := _forecast(pursuit, "Bomber pursuit control")
+	if not pursuit_control.is_empty():
+		_check(Board.entity(pursuit_control.result, "bomber").position != Vector2i(3, 2),
+			"Without Intervene the Bomber moves toward the Noble")
+		_commit_matches(pursuit, pursuit_control, "Bomber pursuit control")
+	pursuit = rules.choose_manual(pursuit, "knight", option.id, "bomber")
+	var stopped := _forecast(pursuit, "Intervene stops pursuit")
+	if not stopped.is_empty():
+		_check(Board.entity(stopped.result, "bomber").position == Vector2i(3, 2),
+			"Intervene prevents the Bomber's movement on its turn")
+		_commit_matches(pursuit, stopped, "Intervene stops pursuit")
 
 
 func _test_intervene_then_fall(opening: Dictionary) -> void:
@@ -254,6 +295,51 @@ func _test_actor_priorities(opening: Dictionary) -> void:
 		_check(not plan.events.any(func(event): return event.get("type") == "damage" and event.get("source_id") == "noble"),
 			"Noble does not attack an adjacent hero")
 		_commit_matches(noble, plan, "Noble movement")
+
+
+func _test_bomber_hero_avoidance(opening: Dictionary) -> void:
+	# Both routes reach striking range in two steps. The old right-first route
+	# ends its first step beside the Knight; the downward route avoids him.
+	var state := _controlled(opening, ["bomber"])
+	Board.entity(state, "bomber").position = Vector2i(2, 2)
+	Board.entity(state, "noble").position = Vector2i(4, 3)
+	Board.entity(state, "knight").position = Vector2i(3, 1)
+	Board.entity(state, "healer").position = Vector2i(0, 3)
+	_check(Board.step_toward(state, Board.entity(state, "bomber"), Vector2i(4, 3), 1)
+		== Vector2i(3, 2), "Unweighted pursuit chooses the exposed tie")
+	var plan := _forecast(state, "Bomber safe route")
+	if not plan.is_empty():
+		_check(Board.entity(plan.result, "bomber").position == Vector2i(2, 3),
+			"Bomber chooses the equally short route away from the hero")
+		_commit_matches(state, plan, "Bomber safe route")
+
+	# Both available first steps are adjacent to the Knight. Avoidance is a
+	# cost, not a ban that strands the Bomber.
+	var forced := _controlled(opening, ["bomber"])
+	Board.entity(forced, "bomber").position = Vector2i(0, 0)
+	Board.entity(forced, "noble").position = Vector2i(4, 1)
+	Board.entity(forced, "knight").position = Vector2i(1, 1)
+	var forced_plan := _forecast(forced, "Bomber exposed route")
+	if not forced_plan.is_empty():
+		var position: Vector2i = Board.entity(forced_plan.result, "bomber").position
+		_check(position in [Vector2i(1, 0), Vector2i(0, 1)]
+			and Board.distance(position, Vector2i(1, 1)) == 1,
+			"Bomber still pursues when every first step is exposed")
+		_commit_matches(forced, forced_plan, "Bomber exposed route")
+
+
+func _test_bomber_avoids_early_trap(opening: Dictionary) -> void:
+	# C1 and B2 begin equal-cost routes to the Noble. C1 has no safe
+	# non-return exit because the wagon blocks D1; B2 can continue via A2.
+	var state := _controlled(opening, ["bomber"])
+	Board.entity(state, "bomber").position = Vector2i(1, 0)
+	Board.entity(state, "knight").position = Vector2i(2, 2)
+	Board.entity(state, "noble").position = Vector2i(6, 2)
+	var plan := _forecast(state, "Bomber early route choice")
+	if not plan.is_empty():
+		_check(Board.entity(plan.result, "bomber").position == Vector2i(1, 1),
+			"Bomber chooses B2 over C1 when B2 has a safe onward exit")
+		_commit_matches(state, plan, "Bomber early route choice")
 
 
 func _everyone_alive(state: Dictionary) -> bool:

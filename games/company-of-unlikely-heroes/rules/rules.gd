@@ -414,7 +414,11 @@ func _resolve_turns(state: Dictionary, events: Array, stop_before := "") -> void
 
 
 func _resolve_turn(state: Dictionary, actor: Dictionary, events: Array) -> void:
-	if Statuses.has_skip(state, actor):
+	# Intervention affects only the target's still-pending turn in this round.
+	var intervened: bool = state.objective.get("handler") == "intervention" \
+		and state.objective.get("intervened_target") == actor.id \
+		and state.objective.get("intervened_round", -1) == state.round
+	if intervened or Statuses.has_skip(state, actor):
 		if not FrontierObjectives.controls_movement(state, actor.id) or _has_objective_turn_action(state, actor):
 			Statuses.consume_skips(state, actor, events)
 		if actor.has("windup_cell"):

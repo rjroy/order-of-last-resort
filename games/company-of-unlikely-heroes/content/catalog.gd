@@ -882,6 +882,10 @@ class Validator:
 			_id_list(params.get("fallback_teams"), path + "fallback_teams")
 		if handler == "objective_pursue":
 			_choice(params.get("target"), ["subject", "protected"], path + "target")
+		if params.has("avoid_hero_adjacency"):
+			if handler != "objective_pursue":
+				_error(path + "avoid_hero_adjacency", "only objective_pursue can avoid hero adjacency")
+			_boolean(params.avoid_hero_adjacency, path + "avoid_hero_adjacency")
 		if handler in ["threat", "hook_and_seek"]:
 			var status: Variant = params.get("taunt_status")
 			if _ref(status, "statuses", path + "taunt_status") and not is_same(_defs.statuses[status].get("handler"), "retarget"):

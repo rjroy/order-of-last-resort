@@ -2586,7 +2586,7 @@ func _refresh_board() -> void:
 	_painted_cells = _terrain()
 	var story_art := DragonTacticalArt.build(_state, _plan) if _uses_builtin_catalog else {}
 	var side_road_art := SideRoadArt.build(_state, _plan) if _uses_builtin_catalog else {}
-	var stock_mission_props := StockMissionProps.build(_state) if _uses_builtin_catalog else {}
+	var stock_mission_props := StockMissionProps.build(_state, _plan) if _uses_builtin_catalog else {}
 	var physical_door: Dictionary = story_art.get("door", {})
 	var units: Array = []
 	var playback_cues: Array = _board.action_playback_snapshot()

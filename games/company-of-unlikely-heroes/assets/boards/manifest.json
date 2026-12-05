@@ -10,6 +10,16 @@
     "opaque": true
   },
   "boards": {
+    "beginning_stair": {
+      "file": "beginning_stair.png",
+      "sha256": "db8c86b7da0a0e91f4e7285453dae4e05d14852d40779f81f107d3f46391bdd6",
+      "bytes": 2414172,
+      "board_dimensions": [7, 5],
+      "pixels": [1536, 1024],
+      "registration": {"a1_center_px": [272, 176], "column_px": [184, 18], "row_px": [-28, 146]},
+      "missions": ["bringing_this_to_an_beginning"],
+      "provenance": {"origin": "Hillside Entrance Candidate 02, registered ground with fixed banks"}
+    },
     "bridge": {
       "file": "bridge.png",
       "sha256": "4f82c2e88167e11f9cf95813dd756805254e4c3dc5d343440e6f079a20a20e91",

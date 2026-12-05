@@ -100,12 +100,22 @@ static func _add_entry(rows: Array, cell: Vector2i, kind: String, round_number: 
 	rows.append({"cell": cell, "kind": kind, "round": round_number, "blocked": blocked, "detail": detail})
 
 
-static func build(state: Dictionary) -> Dictionary:
+static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 	var view := {"props": [], "suppressed_markers": []}
 	var objective: Variant = state.get("objective")
 	if not objective is Dictionary:
 		return view
 	match state.get("mission_id"):
+		"bringing_this_to_an_beginning":
+			if state.get("board_id") == "beginning_stair" and objective.get("handler") == "stair_pursuit":
+				# Retain the inspection markers, but don't stamp every solid stair with "!".
+				view.suppressed_markers.append_array(objective.stairs)
+				var predicted: Array[Vector2i] = []
+				if state.get("outcome") == "ongoing" and forecast.get("valid", false):
+					for event: Dictionary in forecast.get("events", []):
+						if event.get("type") == "collapse" and event.get("position") in objective.stairs:
+							predicted.append(event.position)
+				view["forecast_stair_breaks"] = predicted
 		"preventing_a_tragedy":
 			if state.get("board_id") == "village_square" and objective.get("handler") == "intervention":
 				_add_tragedy_wagons(view, state)

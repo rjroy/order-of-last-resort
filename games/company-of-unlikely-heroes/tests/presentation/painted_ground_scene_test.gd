@@ -3,6 +3,10 @@ extends SceneTree
 ## godot --path games/company-of-unlikely-heroes --script res://tests/presentation/painted_ground_scene_test.gd
 ## Uses an external copy of the stock catalog to test an identical, ID-colliding custom board.
 
+const CastSprites = preload("res://presentation/cast/cast_sprites.gd")
+const BEGINNING_GROUND := "res://assets/boards/beginning_stair.png"
+const BEGINNING_SURROUND := "res://assets/storybook-surrounds/beginning_stair.png"
+
 var failures: Array[String] = []
 var scene: Node
 var board: Control
@@ -69,7 +73,59 @@ func _run() -> void:
 		"External catalog with the same board ID uses fallback, not stock painted ground")
 	_check(board.cell_at(board.cell_center(Vector2i(2, 2))) == Vector2i(2, 2),
 		"Fallback preserves grid hit testing")
+	await _test_beginning()
 	_finish()
+
+
+func _test_beginning() -> void:
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boards/manifest.json"))
+	var boards: Dictionary = manifest.get("boards", {}) if manifest is Dictionary else {}
+	_check(boards.has("beginning_stair"), "Beginning hillside ground is registered")
+	if not boards.has("beginning_stair"):
+		return
+	var entry: Dictionary = boards.beginning_stair
+	_check(entry.get("file") == "beginning_stair.png" and _numeric_pair(entry.get("board_dimensions"), Vector2(7, 5)),
+		"Beginning uses its own registered 7 by 5 hillside ground")
+	var fit: Dictionary = entry.get("registration", {})
+	_check(_numeric_pair(fit.get("a1_center_px"), Vector2(272, 176))
+		and _numeric_pair(fit.get("column_px"), Vector2(184, 18))
+		and _numeric_pair(fit.get("row_px"), Vector2(-28, 146)), "Beginning ground uses the approved Line registration")
+	var ground_exists := FileAccess.file_exists(BEGINNING_GROUND)
+	var surround_exists := FileAccess.file_exists(BEGINNING_SURROUND)
+	_check(ground_exists, "Registered Beginning ground exists")
+	_check(surround_exists, "Beginning hillside surround exists")
+	if not ground_exists or not surround_exists:
+		return
+	await _launch("bringing_this_to_an_beginning")
+	var painting: Variant = board.get("_painting")
+	_check(board.get("_painting_board_id") == "beginning_stair" and painting != null,
+		"Beginning's actual board uses its registered ground")
+	var page: Variant = scene.get("_storybook_page")
+	var scenery: Variant = page.get("_scenery") if page != null else null
+	_check(scenery != null and scenery.texture == CastSprites.load_texture(BEGINNING_SURROUND),
+		"Beginning's actual page uses its own hillside surround")
+	_check(board.foreground_above_scenery(), "Beginning's tactical board and figures render above its surround")
+	var cells: Dictionary = board.get("_cells").duplicate()
+	var intact := await _render(cells)
+	for x in range(3):
+		var cell := Vector2i(x, 2)
+		var changed := cells.duplicate()
+		changed[cell] = "broken"
+		var collapsed := await _render(changed)
+		_check(_difference(intact, collapsed, _cell_region(cell)) > 0.01,
+			"Beginning stair %s visibly changes when its own cell collapses" % str(x + 1))
+		_check(_difference(intact, collapsed, _cell_region(Vector2i(6, 4)).grow(-5)) < 0.01,
+			"Beginning stair collapse leaves the distant board unchanged")
+	_check(board.cell_at(board.cell_center(Vector2i(0, 2))) == Vector2i(0, 2),
+		"Beginning painted ground preserves stair hit testing")
+
+
+func _numeric_pair(value: Variant, expected: Vector2) -> bool:
+	if not value is Array or value.size() != 2:
+		return false
+	if not (value[0] is int or value[0] is float) or not (value[1] is int or value[1] is float):
+		return false
+	return float(value[0]) == expected.x and float(value[1]) == expected.y
 
 
 func _launch(mission: String, content := "") -> void:

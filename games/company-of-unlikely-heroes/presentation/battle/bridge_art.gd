@@ -16,6 +16,9 @@ const FittedCastBindings := preload("res://presentation/cast/fitted_cast_binding
 const BoardPainting := preload("res://presentation/battle/board_painting.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
+const BEGINNING_ART := "res://assets/underneath-tactical/beginning-stair/"
+const BEGINNING_TREADS := ["a", "b", "c"]
+const BEGINNING_FORECAST_OFFSET := Vector2(0, 80.0 * 11.0 / 240.0)
 
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
@@ -1203,6 +1206,17 @@ func _irrigation_ford() -> Dictionary:
 
 
 func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
+	if _painting_board_id == "beginning_stair":
+		if cell == Vector2i(5, 0):
+			_draw_beginning_piece("f1-sill")
+		elif cell.y == 2 and cell.x >= 0 and cell.x < BEGINNING_TREADS.size():
+			var surface: String = _cells[cell]
+			if surface in ["bridge", "broken"]:
+				var state := "intact" if surface == "bridge" else "collapsed"
+				_draw_beginning_piece("%s-%s" % [BEGINNING_TREADS[cell.x], state])
+				if surface == "bridge" and cell in _stock_mission_props.get("forecast_stair_breaks", []):
+					_draw_beginning_piece("forecast", BEGINNING_FORECAST_OFFSET)
+				return
 	match str(_cells[cell]):
 		"bridge":
 			_draw_deck(cell)
@@ -1215,6 +1229,12 @@ func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
 			# Mark the drop even where the painted rock or shoreline wanders into the cell.
 			_line([Vector2(6, 19), Vector2(6, 6), Vector2(19, 6)], GAP_TICKS, 1.55)
 			_line([TILE - Vector2(6, 19), TILE - Vector2(6, 6), TILE - Vector2(19, 6)], GAP_TICKS, 1.55)
+
+
+func _draw_beginning_piece(piece: String, offset := Vector2.ZERO) -> void:
+	var texture := CastSprites.load_texture(BEGINNING_ART + piece + ".png")
+	if texture != null:
+		_ink_canvas.draw_texture_rect(texture, Rect2(offset, TILE), false)
 
 
 func _draw_irrigation_water(cell: Vector2i) -> void:

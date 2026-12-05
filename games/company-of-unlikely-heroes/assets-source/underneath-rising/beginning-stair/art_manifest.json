@@ -1,0 +1,40 @@
+{
+  "approved_offline_manifest_sha256": "8352b9df63b26418ef0ee1da0b8ab7aa28350c1639cb6165eae09117d3afe450",
+  "source_hashes": {
+    "native/ground.png": "39ed7f18a5883e520c9799fa8706f121baadf4a7ee4cebb97e8005c598f92e4d",
+    "native/site.png": "ff2755a8fbdec47be85cafa9ef79e880d63c9b5e89dbe9b6ff9beb817c72a520",
+    "native/stair-sheet-opaque.png": "da2343680f5b0d55e4dfd8f4307417736cf474b50614f1ede15511593f26709a",
+    "native/forecast-reference-sheet.png": "6b98071dd306d423a4c13d2f296355c1c09225a3de5db8f836abf3038fb6f37a"
+  },
+  "game_reference_hashes": {
+    "assets-source/storybook-field/register.py": "cd86e6413733e9b4d97312cbb64d079d68b172b0116fe7e777f03091e3d82dea",
+    "assets/storybook-surrounds/dragon_empty_mountain_board.png": "813306de7cae06651909248c4d2f9230f013bd40dc86425cd5dea49f3428cdb0"
+  },
+  "terrain_registration": {
+    "a1_center_px": [272, 176],
+    "column_px": [184, 18],
+    "row_px": [-28, 146],
+    "bank_cells": ["A1", "B1", "C1", "A2", "B2", "C2", "A4", "B4", "C4", "A5", "B5", "C5"]
+  },
+  "tactical_registration": {
+    "tile_logical_px": [96, 80],
+    "tile_png_px": [288, 240],
+    "guard_foot_logical_px": [49, 62],
+    "stair_cells": ["A3", "B3", "C3"],
+    "threshold_cell": "F1",
+    "forecast_offset_png_px": [0, 11]
+  },
+  "intermediate_sha256": "f8be788d97be7aa1c2d9b198d3216e17694f1b7642364e1d9fdcbf60283c4f87",
+  "outputs": {
+    "assets/boards/beginning_stair.png": {"sha256": "db8c86b7da0a0e91f4e7285453dae4e05d14852d40779f81f107d3f46391bdd6", "size": [1536, 1024], "channels": 3},
+    "assets/storybook-surrounds/beginning_stair.png": {"sha256": "d5e1b00d0bad8ce73d74596bcfdd6ce3e8f6fc8ce0342325676fbbd0cf2983eb", "size": [1280, 820], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/a-intact.png": {"sha256": "1ee7221b79bfaf72e7695787c8e73825817b3270e926fb12e494e2ce1044f044", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/a-collapsed.png": {"sha256": "ac36a63752d29d884176f38f8bc19ac3b23d1b442988077a39c460763d524a23", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/b-intact.png": {"sha256": "9cc6e7fd2e099212abb730802a51b67038f4dfb540940bbac2290660f643fab2", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/b-collapsed.png": {"sha256": "0763ed598ea1c76d5eb3a23b7d87b88dab030de2d04c4636030d39af7ce83707", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/c-intact.png": {"sha256": "c4e6ee106590b5281da486a52cfa02c1f2a86edfcf6011e3facffa36fa816f07", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/c-collapsed.png": {"sha256": "2f58d0dac0b7f0c9c5cf5309c6148bce088e12faa6c55e31618205895ecdb02c", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/f1-sill.png": {"sha256": "b83fb75df958066b6d10b338e5ec59fa5888b23826462139b50076f2e87020c1", "size": [288, 240], "channels": 4},
+    "assets/underneath-tactical/beginning-stair/forecast.png": {"sha256": "79c79b44711dc22e7162981adf36669af5b94c5855d207b32472583e02ec11fb", "size": [288, 240], "channels": 4}
+  }
+}

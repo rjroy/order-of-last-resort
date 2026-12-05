@@ -44,6 +44,19 @@ func _initialize() -> void:
 func _test_opening(state: Dictionary, defs: Dictionary) -> void:
 	var board: Dictionary = defs.boards[state.board_id]
 	_check(int(board.width) == 7 and int(board.height) == 5, "The pursuit field is 7 by 5")
+	var hillside: Dictionary = defs.tiles.get("beginning_hillside", {})
+	_check(hillside.get("label") == "Hillside" and hillside.get("passable") == false \
+		and not hillside.has("collapse_to"), "Hillside is permanent impassable terrain")
+	for y in range(5):
+		for x in range(7):
+			var cell := Vector2i(x, y)
+			var blocked := x < 3 and y != 2
+			_check(Board.passable(state, cell) != blocked,
+				Board.coordinate(cell) + (" is hillside" if blocked else " remains open"))
+			if blocked:
+				_check(Board.tile(state, cell).get("label") == "Hillside",
+					Board.coordinate(cell) + " uses hillside terrain")
+	_check(state.obstacles.is_empty(), "Hillside blockers are terrain, not pushable or damageable objects")
 	for entry in [["knight", Vector2i(6, 1)], ["healer", Vector2i(6, 2)], ["wizard", Vector2i(6, 3)]]:
 		var hero := Board.entity(state, entry[0])
 		_check(Board.alive(hero) and hero.get("position") == entry[1], entry[0] + " starts at its deployed cell")

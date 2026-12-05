@@ -2,6 +2,10 @@ extends SceneTree
 
 # Run: godot --headless --path games/company-of-unlikely-heroes --script res://tests/content/catalog_bundle_test.gd
 const Catalog = preload("res://content/catalog.gd")
+const Commissions = preload("res://expedition/commissions.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
+const RulesFixture = preload("res://tests/fixtures/rules_catalog.gd")
+const Rules = preload("res://rules/rules.gd")
 var failures: Array[String] = []
 
 
@@ -58,6 +62,7 @@ func _initialize() -> void:
 		_test_custom_bundle(fixed_defs)
 		_test_invalid_full_catalogs(defs)
 	_test_duplicate_parts()
+	_test_intervention_provider()
 	var practice := Catalog.read_source("res://content/practice/catalog.json")
 	_check(not practice.has("error") and practice.get("definitions", {}).get("missions", {}).has("founders_practice"),
 		"separate practice manifest loads its encounter")
@@ -103,7 +108,15 @@ func _test_reachable_content(defs: Dictionary) -> void:
 		_check(not defs.mission_reports.get(mission, {}).get("destination_descriptors", []).is_empty(),
 			"story destination has a replay report: " + mission)
 	for mission in defs.missions:
-		_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
+		if mission != "preventing_a_tragedy":
+			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
+	_check(defs.missions.has("preventing_a_tragedy"), "standalone confrontation is assembled")
+	_check(not defs.mission_reports.has("preventing_a_tragedy"), "standalone confrontation has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("preventing_a_tragedy"),
+		"standalone confrontation has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "preventing_a_tragedy",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone confrontation cannot be an ordinary offer")
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true
@@ -116,6 +129,65 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	var placements: Array = defs.encounters[defs.missions.company_rescue.encounter].placements
 	_check(placements.any(func(placement): return placement.get("character") == "ferryman"),
 		"company rescue still places the ferryman")
+
+
+func _test_intervention_provider() -> void:
+	# Test-owned catalog and participants, independent of the shipped mission.
+	var defs: Dictionary = RulesFixture.definitions()
+	for profile in defs.classes.values():
+		profile.erase("behavior")
+	defs.missions.fixture.failures = [{"handler": "party_wiped", "event": "Party lost"}]
+	defs.encounters.fixture.placements.append({"id": "guard", "character": "harpooner", "at": [7, 1]})
+	defs.boards.fixture.locations.exit = [0, 2]
+	defs.missions.fixture.objective = {"handler": "intervention", "subject": "civilian",
+		"protected": "harpooner", "guard": "guard", "exit": "exit", "text": "Intervene or escort.",
+		"victory_text": "Won.", "defeat_text": "Lost.", "victory_event": "Won."}
+	defs.abilities["intervene"] = {"label": "Intervene", "help": "Intervene nearby.",
+		"handler": "intervene", "params": {}, "targeting": {"kind": "entity", "range": 1}}
+	var baseline := Catalog.validate(defs)
+	_check(baseline.is_empty(), "controlled intervention provider is valid: " + str(baseline))
+	var state := Rules.new().new_game(defs, "fixture")
+	_check(not state.is_empty(), "controlled intervention fixture opens")
+	if not state.is_empty():
+		var targets := Rules.new().targets(state, "knight", "intervene")
+		_check(targets.any(func(target: Dictionary) -> bool: return target.get("id") == "civilian"),
+			"valid Intervene provider targets the adjacent civilian")
+	var civilian_only := defs.duplicate(true)
+	civilian_only.abilities.intervene.targeting["teams"] = ["civilian"]
+	var control_errors := Catalog.validate(civilian_only)
+	_check(control_errors.is_empty(), "civilian-only provider with civilian subject validates: " + str(control_errors))
+	var excluded_subject := civilian_only.duplicate(true)
+	for placement in excluded_subject.encounters.fixture.placements:
+		if placement.id == "civilian":
+			placement.character = "harpooner"
+	var subject_errors := Catalog.validate(excluded_subject)
+	var subject_diagnostic := "\n".join(subject_errors).to_lower()
+	_check(subject_errors.size() == 1 and "missions.fixture.objective.subject" in subject_diagnostic
+		and "civilian" in subject_diagnostic,
+		"non-civilian intervention subject is rejected with a subject diagnostic")
+	var absent := defs.duplicate(true)
+	absent.abilities.erase("intervene")
+	var absent_errors := "\n".join(Catalog.validate(absent)).to_lower()
+	_check("intervene" in absent_errors, "missing reserved Intervene provider is rejected with a relevant diagnostic")
+	for variant in ["absent", "too_far"]:
+		var invalid := defs.duplicate(true)
+		if variant == "absent":
+			invalid.abilities.intervene.targeting.erase("range")
+		else:
+			invalid.abilities.intervene.targeting.range = 2
+		var errors := "\n".join(Catalog.validate(invalid)).to_lower()
+		_check("intervene" in errors and "range" in errors,
+			"Intervene " + variant + " range is rejected with a relevant diagnostic")
+	var excluded_team := defs.duplicate(true)
+	excluded_team.abilities.intervene.targeting["teams"] = ["heroes"]
+	var team_errors := "\n".join(Catalog.validate(excluded_team)).to_lower()
+	_check("intervene" in team_errors and ("teams" in team_errors or "targeting" in team_errors),
+		"Intervene provider excluding the civilian team is rejected with a relevant diagnostic")
+	var excluded_capability := defs.duplicate(true)
+	excluded_capability.abilities.intervene.targeting["capabilities"] = ["commandable"]
+	var capability_errors := "\n".join(Catalog.validate(excluded_capability)).to_lower()
+	_check("intervene" in capability_errors and ("capabilities" in capability_errors or "targeting" in capability_errors),
+		"Intervene provider requiring a capability the civilian lacks is rejected with a relevant diagnostic")
 
 
 func _test_full_catalog(defs: Dictionary) -> void:

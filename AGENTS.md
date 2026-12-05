@@ -18,6 +18,9 @@ historical exceptions, and live versus archival commands.
   check `git status` for new sidecars. Do not commit the `.godot/` import cache.
 - Verify gameplay changes with reproducible checks and retain relevant tests.
   Automated checks do not establish human enjoyment.
+- Test the game in native Godot, not in a browser. Use a browser only when
+  explicitly testing browser-specific behavior. This is a rare exception, not
+  part of routine gameplay verification.
 - Preserve experiment records, claims, approvals and human contributions.
   Player feedback is evidence from Ronald, not a representative sample.
 - To add a recruitable hero, start with [Adding a playable class](docs/adding-a-playable-class.md).

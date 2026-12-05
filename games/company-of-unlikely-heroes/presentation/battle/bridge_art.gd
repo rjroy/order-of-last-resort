@@ -1039,6 +1039,9 @@ func _draw_tactical() -> void:
 		_at(_tile_origin(cell))
 		_draw_overlays(cell)
 	for obstacle: Dictionary in _presentation_obstacles():
+		if _stock_mission_props.get("props", []).any(func(row: Dictionary) -> bool:
+				return row.get("obstacle_id", "") == obstacle.id):
+			continue
 		var position: Variant = _obstacle_position(obstacle)
 		if position is Vector2:
 			if obstacle.art_key == "shield_wall":
@@ -1075,6 +1078,12 @@ func _draw_stock_mission_props() -> void:
 			"ritual":
 				center = Vector2(0.50, 0.55) * TILE
 				maximum = Vector2(0.76, 0.65) * TILE
+			"blocking_wagon":
+				center = Vector2(0.50, 0.53) * TILE
+				maximum = Vector2(0.78, 0.72) * TILE
+			"decorative_wagon":
+				center = Vector2(0.77, 0.25) * TILE
+				maximum = Vector2(0.40, 0.35) * TILE
 		var texture: Texture2D = row.texture
 		var source := texture.get_size()
 		var scale_factor := minf(maximum.x / source.x, maximum.y / source.y)

@@ -117,6 +117,8 @@ static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"intervention":
+			return objective.intervened or Board.entity(state, objective.protected).get("position") == objective.exit
 		"pressure_gate", "collapsing_bridge", "sabotaged_bridge":
 			return _hero_at(state, objective.exit)
 		"survive":
@@ -143,6 +145,16 @@ static func met(state: Dictionary) -> bool:
 static func failure(state: Dictionary) -> String:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"intervention":
+			var people: Array = [objective.subject, objective.protected, objective.guard] + state.get("party", [])
+			if not state.has("party"):
+				for unit in state.units:
+					if Board.deployed_hero(state, unit):
+						people.append(unit.id)
+			for id in people:
+				var person := Board.entity(state, id)
+				if not Board.alive(person):
+					return "%s has fallen." % (Board.display_name(state, person) if not person.is_empty() else id)
 		"herd_sheep":
 			for id in objective.subjects:
 				var sheep := Board.entity(state, id)
@@ -207,6 +219,12 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"intervention":
+			var bomber := Board.entity(state, objective.subject)
+			var noble := Board.entity(state, objective.protected)
+			var guard := Board.entity(state, objective.guard)
+			return {"text": "Exit %s: Bomber %d Noble %d Guard %d" % [
+				Board.coordinate(objective.exit), bomber.get("hp", 0), noble.get("hp", 0), guard.get("hp", 0)]}
 		"pressure_gate":
 			return {"text": "%s · Get a hero to %s" % [_gate_label(state), Board.coordinate(objective.exit)]}
 		"survive":
@@ -284,6 +302,8 @@ static func markers(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
+		"intervention":
+			result[objective.exit] = _marker("exit", "Noble's exit")
 		"pressure_gate":
 			var open := Board.pressure_gate_open(state)
 			result[objective.plate] = _marker("plate", "Pressure plate — held" if open else "Pressure plate — empty")

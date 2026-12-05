@@ -69,6 +69,15 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 				var ability := Actions.owned_ability(state, actor, ability_id)
 				var reach := int(ability.get("targeting", {}).get("range", 1))
 				return _move(state, actor, params.move_ability, enemy.position, reach)
+		"objective_pursue":
+			if state.objective.get("handler") != "intervention":
+				return {"wait": "hold"}
+			var target := Board.entity(state, state.objective.get(params.target, ""))
+			if not Board.alive(target):
+				return {"wait": "hold"}
+			if _legal_target(state, actor, params.ability, target.id):
+				return _action(params.ability, target.id)
+			return _move(state, actor, params.move_ability, target.position, 1)
 		"advance_move":
 			if actor.has("shield_position"):
 				if Shield.can_retrieve(actor):
@@ -144,6 +153,8 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 		"escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _move(state, actor, params.move_ability, state.objective.destination, 0)
+			if state.objective.handler == "intervention" and actor.id == state.objective.protected:
+				return _move(state, actor, params.move_ability, state.objective.exit, 0)
 		"covered_escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _covered_escort(state, actor, params.move_ability)

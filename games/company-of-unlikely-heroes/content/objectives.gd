@@ -18,6 +18,7 @@ const FIELDS := {
 	"ritual": {"circles": "zone", "required_turns": "positive_integer"},
 	"wagon": {"subject": "subject", "destination": "location"},
 	"protect_shelter": {"subject": "subject", "turns": "positive_integer"},
+	"intervention": {"subject": "subject", "protected": "subject", "guard": "subject", "exit": "location"},
 	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 
@@ -62,6 +63,8 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 			result["noise"] = 0
 		"ritual":
 			result["held_turns"] = 0
+		"intervention":
+			result["intervened"] = false
 		"dragon_escort":
 			if objective.get("two_tile", false):
 				result["two_tile"] = true

@@ -204,6 +204,9 @@ func options(state: Dictionary, unit_id: String) -> Array:
 	if "commandable" not in profile.get("capabilities", []):
 		return result
 	var abilities: Array = profile.abilities
+	if state.outcome == "ongoing" and state.objective.get("handler") == "intervention" \
+			and Board.deployed_hero(state, Board.entity(state, unit_id)):
+		abilities = abilities + ["intervene"]
 	if state.outcome == "ongoing" and Fittings.QUICK_RELEASE not in abilities \
 			and not Actions.owned_ability(state, Board.entity(state, unit_id), Fittings.QUICK_RELEASE).is_empty():
 		abilities = abilities + [Fittings.QUICK_RELEASE]

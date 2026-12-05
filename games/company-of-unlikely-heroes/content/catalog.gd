@@ -20,7 +20,7 @@ const ABILITY_TARGETING := {
 	"summon": ["cell", "entity"], "sweep": ["none"], "repel": ["automatic"], "stop_target": ["automatic"],
 	"perform": ["automatic"], "hook": ["entity", "automatic"], "nominate": ["entity"],
 	"healing_potion": ["entity"], "acid": ["entity"], "plain_tonic": ["entity"], "repeat_batch": ["entity"],
-	"fit": ["entity"], "quick_release": ["cell"],
+	"fit": ["entity"], "quick_release": ["cell"], "intervene": ["entity"],
 }
 # Source handler and effect family. Rules attach the runtime adapter to each family.
 const FITTED_FORMS := {
@@ -817,7 +817,7 @@ class Validator:
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
 				"personality_summon_skeleton", "personality_raise_dead", "personality_targeted",
-				"advance_move"], path + ".handler"):
+				"advance_move", "objective_pursue"], path + ".handler"):
 			return
 		path += ".params."
 		if params.has("ability_slot"):
@@ -831,7 +831,7 @@ class Validator:
 				var wall := _check_behavior_action(params.wall_ability, "shield_wall", "cell", path + "wall_ability")
 				if not wall.is_empty() and wall.get("variant_of") != params.ability:
 					_error(path + "wall_ability", "must be a variant of the base ability")
-		if handler in ["use_ability", "pursue", "rescue", "threat", "hook_and_seek",
+		if handler in ["use_ability", "pursue", "objective_pursue", "rescue", "threat", "hook_and_seek",
 				"retreat_attack", "finite_healer", "swap_ally", "nearest_target", "most_injured"]:
 			_check_behavior_ability(handler, params, path + "ability")
 		if handler == "pass_blame":
@@ -849,7 +849,7 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
-		if handler in ["pursue", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["pursue", "objective_pursue", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):
@@ -880,6 +880,8 @@ class Validator:
 		if handler == "threat":
 			_integer(params.get("pursue_range"), path + "pursue_range", 1)
 			_id_list(params.get("fallback_teams"), path + "fallback_teams")
+		if handler == "objective_pursue":
+			_choice(params.get("target"), ["subject", "protected"], path + "target")
 		if handler in ["threat", "hook_and_seek"]:
 			var status: Variant = params.get("taunt_status")
 			if _ref(status, "statuses", path + "taunt_status") and not is_same(_defs.statuses[status].get("handler"), "retarget"):
@@ -1472,6 +1474,9 @@ class Validator:
 			var value: Variant = objective.get(field)
 			var field_path := path + "." + str(field)
 			match schema[field]:
+				"subject":
+					if field != "subject":
+						_check_objective_subject(value, encounter, field_path)
 				"location":
 					_check_board_name(value, board, "locations", "location", field_path)
 				"zone":
@@ -1496,6 +1501,29 @@ class Validator:
 					if objective.has(field):
 						_text(value, field_path)
 		match objective.handler:
+			"intervention":
+				var character: Variant = subject.get("character")
+				if character is String and _defs.characters.has(character) \
+						and _effective_profile(_defs.characters[character]).get("team") != "civilian":
+					_error(path + ".subject", "intervention requires a civilian character")
+				var ability_path := "abilities.intervene"
+				if _ref("intervene", "abilities", ability_path):
+					var ability := _record(_defs.abilities, "intervene")
+					if ability.get("handler") != "intervene":
+						_error(ability_path + ".handler", "intervention requires the intervene handler")
+					var targeting := _record(ability, "targeting")
+					if targeting.get("kind") != "entity":
+						_error(ability_path + ".targeting.kind", "intervention requires entity targeting")
+					if not _is_integer(targeting.get("range"), 1) or int(targeting.range) != 1:
+						_error(ability_path + ".targeting.range", "intervention requires cardinal range 1")
+					if targeting.has("teams"):
+						var teams: Variant = targeting.teams
+						if not teams is Array or "civilian" not in teams:
+							_error(ability_path + ".targeting.teams", "intervention must allow civilians")
+					if targeting.has("capabilities"):
+						var capabilities: Variant = targeting.capabilities
+						if not capabilities is Array or not capabilities.is_empty():
+							_error(ability_path + ".targeting.capabilities", "intervention cannot require target capabilities")
 			"defeat_all":
 				if objective.has("corpse_bell"):
 					var bell := _dictionary(objective.corpse_bell, path + ".corpse_bell")

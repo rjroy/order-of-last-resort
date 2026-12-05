@@ -65,7 +65,7 @@
       "height": 5,
       "default_tile": "stone",
       "tiles": [],
-      "locations": {},
+      "locations": {"tragedy_exit": [0, 2]},
       "zones": {
         "square": [
           [

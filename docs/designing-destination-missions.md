@@ -11,6 +11,50 @@ The player chooses the destination before recruiting. Both roads at the last
 fork lead there. The party brings its wounds, standing orders, and outing
 upgrades, but has no next battle to save HP for.
 
+## Build the mission from simple rules
+
+**Define what must be true to win, not how the player must make it true.**
+On a 5×7 board with one direct command per round, a move is worth asking for
+when it changes the situation. If the danger is already solved and only
+walking, waiting, or guiding someone tile by tile remains, end the mission
+where the last meaningful choice pays off.
+
+| Piece | Building blocks |
+|---|---|
+| **Objective checks** | Reach a tile or zone. Survive until a given round. Keep a person or object alive until a given round. Keep a tile or zone clear. Hold one or more tiles for consecutive rounds. |
+| **Board and actor behavior** | Make a column impassable or block a crossing. Have an enemy prioritize a target or follow a patrol until something changes. Have an ally move toward a destination, ignoring or reacting to threats. Spawn an enemy at a marked entry. |
+| **Connections** | **When** an event happens, change a rule. Apply a rule **while** a condition holds or **until** it changes. Finish one objective, **then** check the next. |
+
+Use those rules to give the player options. Let a player bypass, redirect,
+or fight a threat if the board supports it. A specialist can make one
+answer easier without being the only answer.
+
+- **The Unfortunate Ritual:** Hold three circles at the end of two
+  consecutive rounds. Any living character counts, including an enemy or
+  summon. Killing an enemy on a circle can make the job harder.
+- **The Wrong Side of the Door:** The crossing is blocked while the plate is
+  empty. Any living character can hold it. Get a living hero to the exit;
+  the plate is not a key the runner has to collect.
+- **The Great Sheep Escape:** Keep all three sheep alive until all three are
+  in the pen. Unpenned sheep react to nearby characters, including the
+  shepherd. Where the company stands matters more than who does the herding.
+- **A Modest Retirement:** The dragon has to reach his roost, but there is no
+  arrival deadline. Clear space for both halves of the dragon and keep
+  enemies away. The question is how to make room, not how to move fast enough.
+
+**Example, not a stock mission:** Reach the relic to pick it up, then get its
+carrier to the exit. A guard patrols past the relic until a hero comes within
+two tiles, then pursues. Another guard attempts to enter near the exit every
+other round. Being spotted changes the fight, not the win condition: slip
+past, draw the guard away, or take it on. Let someone else recover the relic
+if the carrier falls, and skip blocked entries so deliberately occupying one
+is a valid tactic.
+
+**Use time to change the board, not to enforce a route.** Surviving until
+reinforcements arrive is a win condition. An enemy arriving every other
+round is pressure. “Reach X before round T or lose” is not a pattern for
+new destinations. Give the company something it can respond to instead.
+
 ## The current destination baseline
 
 On a tiered
@@ -52,11 +96,11 @@ or an old scorecard as the rules reference.
 ## Rules for designing a destination
 
 1. **Let the job dictate the decision.** State what would make the player
-   reconsider midway through. Write two legal example rounds: one where the
-   best use of the single direct command is objective progress, and another
-   where it is defense, recovery, or no override at all. Name what the other
-   heroes do under their standing orders. A new objective should change what
-   players try to do, not just what the victory screen says.
+   reconsider midway through. From the same board state, show two legal plans
+   worth considering and what each gives up. Name how each spends the single
+   direct command, if at all, and what the other heroes do under standing
+   orders. The plans need not be equally good. Don't close off a clever legal
+   win just because it wasn't the expected one.
 2. **Make timing and outcomes explicit.** Name what wins, what loses, when
    each is checked, and what counts: deployed heroes, enemies, summons,
    subjects, or forced movement. Say what happens if victory and failure line
@@ -70,8 +114,9 @@ or an old scorecard as the rules reference.
    it forces a choice between progress and protection. A stalled objective
    can cost both HP now and another wave later. Check how waves join remaining
    threats and whether blocking entry skips a wave or merely postpones it.
-   If there is a clock, show the slack on an ordinary route. If there isn't,
-   check that waiting is neither free nor an unavoidable spiral.
+   Check what each timed event changes about the next decision. Once the
+   tactical problem is solved, count any remaining commands that merely
+   repeat a move or wait.
 4. **Give the company a way back into the plan.** Compare the cheapest
    sensible win with one disrupted route: a lost holder, a stalled escort, or
    a misplaced runner, for example. Show what the company can give up to
@@ -116,8 +161,9 @@ or an old scorecard as the rules reference.
 
 ## Review before adding a destination
 
-- **Design:** Keep the premise, intended tier, two example rounds, recovery
-  case, and closest stock comparison together.
+- **Design:** Keep the premise, intended tier, objective checks, board and
+  actor behaviors, two plans from the same board state, recovery case, and
+  closest stock comparison together.
 - **Rules:** Check a full win, each distinct loss, and the important
   same-round conflicts. Use controlled inputs for new rules and confirm that
   Forecast agrees with Commit.

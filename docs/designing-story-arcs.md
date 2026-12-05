@@ -7,6 +7,7 @@ find the missing chapter. This guide builds on the
 [guild book flow](../games/company-of-unlikely-heroes/README.md#take-a-commission),
 [destination design](designing-destination-missions.md), and
 [road design](designing-road-missions.md).
+For the realm these jobs take place in, see [Barnaby's worldbuilding notes](barnaby-worldbuilding.md).
 
 ## Write the chain before the encounters
 

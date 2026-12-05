@@ -849,6 +849,8 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
+		if handler == "report_runner":
+			_check_behavior_action(params.get("ability"), "attack", "entity", path + "ability")
 		if handler in ["pursue", "objective_pursue", "report_runner", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")

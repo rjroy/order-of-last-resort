@@ -8,7 +8,8 @@ const Rules = preload("res://rules/rules.gd")
 const MISSION := "learning_the_truth"
 const PARTY := ["knight", "healer", "wizard"]
 const REPORT := Vector2i(6, 0)
-const EXIT := Vector2i(0, 0)
+const EXIT := Vector2i(0, 2)
+const BAILIFF_START := Vector2i(0, 0)
 
 var rules := Rules.new()
 var failures: Array[String] = []
@@ -28,6 +29,8 @@ func _initialize() -> void:
 				_test_crate_damage(opening)
 				_test_loose_report(opening)
 				_test_bailiff_report(opening)
+				_test_bailiff_chases_carrier(opening)
+				_test_fallen_hero_carrier(opening)
 				_test_guards(opening)
 	for failure in failures:
 		push_error("FAIL: " + failure)
@@ -39,14 +42,15 @@ func _initialize() -> void:
 func _test_opening(state: Dictionary, defs: Dictionary) -> void:
 	var board: Dictionary = defs.boards[state.board_id]
 	_check(int(board.width) == 7 and int(board.height) == 5, "The report field is 7 by 5")
-	for entry in [["knight", Vector2i(2, 4)], ["healer", Vector2i(3, 3)], ["wizard", Vector2i(4, 4)]]:
+	for entry in [["knight", Vector2i(4, 3)], ["healer", Vector2i(3, 4)], ["wizard", Vector2i(5, 4)]]:
 		var hero := Board.entity(state, entry[0])
 		_check(Board.alive(hero) and hero.get("position") == entry[1], entry[0] + " starts at its deployed cell")
 	for unit in state.units:
-		if unit.id not in PARTY and Board.alive(unit) and unit.position == EXIT:
+		if unit.id not in PARTY and Board.alive(unit) and unit.position == BAILIFF_START:
 			bailiff_id = unit.id
 			break
 	_check(not bailiff_id.is_empty(), "The Bailiff starts alive at A1")
+	_check(state.objective.get("exit") == EXIT, "The shared exit is A3")
 	for x in range(1, 6):
 		var cell := Vector2i(x, 1)
 		var crate := _obstacle_at(state, cell)
@@ -127,9 +131,23 @@ func _test_loose_report(opening: Dictionary) -> void:
 	state = rules.choose_manual(state, "knight", "move", Board.cell_id(REPORT))
 	var reach := _forecast(state, "Reach loose report")
 	if not reach.is_empty():
-		_check(Board.entity(reach.result, "knight").position == REPORT and reach.result.outcome == "victory",
-			"Living deployed hero reaches the loose report and wins")
-		_commit_matches(state, reach, "Reach loose report")
+		_check(Board.entity(reach.result, "knight").position == REPORT and reach.result.outcome == "ongoing",
+			"Taking the loose report does not immediately win")
+		var carried := _commit_matches(state, reach, "Reach loose report")
+		if carried.outcome == "ongoing":
+			Board.entity(carried, "healer").position = EXIT
+			var other := _forecast(carried, "Noncarrier at exit")
+			if not other.is_empty():
+				_check(other.result.outcome == "ongoing", "A noncarrier at A3 cannot extract the report")
+				carried = _commit_matches(carried, other, "Noncarrier at exit")
+			Board.entity(carried, "healer").position = Vector2i(0, 3)
+			Board.entity(carried, "knight").position = Vector2i(1, 2)
+			carried = rules.choose_manual(carried, "knight", "move", Board.cell_id(EXIT))
+			var extracted := _forecast(carried, "Carrier exits")
+			if not extracted.is_empty():
+				_check(Board.entity(extracted.result, "knight").position == EXIT
+					and extracted.result.outcome == "victory", "Living report carrier reaches A3 and wins")
+				_commit_matches(carried, extracted, "Carrier exits")
 	var wiped := _controlled(opening, true)
 	wiped.obstacles = []
 	Board.entity(wiped, "knight").position = REPORT
@@ -163,14 +181,14 @@ func _test_bailiff_report(opening: Dictionary) -> void:
 	var returning := _forecast(claimed, "Bailiff returns")
 	if not returning.is_empty():
 		_check(Board.distance(Board.entity(returning.result, bailiff_id).position, EXIT)
-			< Board.distance(REPORT, EXIT), "Bailiff heads back toward A1 after claiming the report")
+			< Board.distance(REPORT, EXIT), "Bailiff heads toward A3 after claiming the report")
 		_commit_matches(claimed, returning, "Bailiff returns")
 	var escape := claimed.duplicate(true)
-	Board.entity(escape, bailiff_id).position = Vector2i(1, 0)
+	Board.entity(escape, bailiff_id).position = Vector2i(1, 2)
 	var lost := _forecast(escape, "Bailiff escapes")
 	if not lost.is_empty():
 		_check(Board.entity(lost.result, bailiff_id).position == EXIT and lost.result.outcome == "defeat",
-			"Living Bailiff carrying the report to A1 causes defeat")
+			"Living Bailiff carrying the report to A3 causes defeat")
 		_commit_matches(escape, lost, "Bailiff escapes")
 	var recover := claimed.duplicate(true)
 	Board.entity(recover, "wizard").position = Vector2i(6, 2)
@@ -181,11 +199,137 @@ func _test_bailiff_report(opening: Dictionary) -> void:
 	if not legal:
 		return
 	recover = rules.choose_manual(recover, "wizard", "wizard_blast", bailiff_id)
-	var win := _forecast(recover, "Recover carried report")
-	if not win.is_empty():
-		_check(not Board.alive(Board.entity(win.result, bailiff_id)) and win.result.outcome == "victory",
-			"Defeating the carrier recovers the report immediately without reaching G1")
-		_commit_matches(recover, win, "Recover carried report")
+	var fallen := _forecast(recover, "Defeat Bailiff carrier")
+	if not fallen.is_empty():
+		_check(not Board.alive(Board.entity(fallen.result, bailiff_id)) and fallen.result.outcome == "ongoing",
+			"Defeating the Bailiff carrier drops the report without winning or transferring it")
+		var dropped := _commit_matches(recover, fallen, "Defeat Bailiff carrier")
+		if dropped.outcome != "ongoing":
+			return
+		_keep_original_units(dropped)
+		Board.entity(dropped, "healer").position = Vector2i(6, 1)
+		dropped = rules.choose_manual(dropped, "healer", "move", Board.cell_id(REPORT))
+		var pickup := _forecast(dropped, "Pick up Bailiff drop")
+		if not pickup.is_empty():
+			_check(Board.entity(pickup.result, "healer").position == REPORT and pickup.result.outcome == "ongoing",
+				"Hero picks up the report from the fallen Bailiff's cell without winning")
+			dropped = _commit_matches(dropped, pickup, "Pick up Bailiff drop")
+			_assert_hero_extraction(dropped, "healer", "Bailiff drop")
+
+
+func _hero_carrier(opening: Dictionary) -> Dictionary:
+	var state := _controlled(opening, true)
+	state.obstacles = []
+	Board.entity(state, "knight").position = Vector2i(6, 1)
+	state = rules.choose_manual(state, "knight", "move", Board.cell_id(REPORT))
+	var plan := _forecast(state, "Hero takes report")
+	if plan.is_empty():
+		return {}
+	_check(Board.entity(plan.result, "knight").position == REPORT and plan.result.outcome == "ongoing",
+		"Hero carries the report after taking it without ending the mission")
+	if plan.result.outcome != "ongoing" or Board.entity(plan.result, "knight").position != REPORT:
+		return {}
+	return _commit_matches(state, plan, "Hero takes report")
+
+
+func _test_bailiff_chases_carrier(opening: Dictionary) -> void:
+	var state := _hero_carrier(opening)
+	if state.is_empty():
+		return
+	state.catalog = opening.catalog
+	Board.entity(state, bailiff_id).position = Vector2i(4, 0)
+	Board.entity(state, "healer").position = Vector2i(4, 1)
+	var pursuit := _forecast(state, "Bailiff pursues carrier")
+	if not pursuit.is_empty():
+		var position: Vector2i = Board.entity(pursuit.result, bailiff_id).position
+		_check(Board.distance(position, REPORT) < 2
+			and not _damaged_by(pursuit.events, bailiff_id, "healer"),
+			"Bailiff pursues the carrier rather than the adjacent noncarrier")
+		_commit_matches(state, pursuit, "Bailiff pursues carrier")
+	var strike := state.duplicate(true)
+	Board.entity(strike, bailiff_id).position = Vector2i(5, 0)
+	Board.entity(strike, "healer").position = Vector2i(5, 1)
+	Board.entity(strike, "knight").hp = 100
+	Board.entity(strike, "knight").max_hp = 100
+	var attack := _forecast(strike, "Bailiff strikes carrier")
+	if not attack.is_empty():
+		_check(_damaged_by(attack.events, bailiff_id, "knight")
+			and not _damaged_by(attack.events, bailiff_id, "healer")
+			and Board.entity(attack.result, bailiff_id).position == Vector2i(5, 0),
+			"Bailiff prioritizes a legal adjacent strike on the carrier")
+		_commit_matches(strike, attack, "Bailiff strikes carrier")
+	var fatal_exit := state.duplicate(true)
+	Board.entity(fatal_exit, "knight").position = Vector2i(1, 2)
+	Board.entity(fatal_exit, "knight").hp = 1
+	Board.entity(fatal_exit, bailiff_id).position = Vector2i(0, 3)
+	Board.entity(fatal_exit, "healer").hp = 0
+	Board.entity(fatal_exit, "wizard").hp = 0
+	fatal_exit = rules.choose_manual(fatal_exit, "knight", "move", Board.cell_id(EXIT))
+	var fatal := _forecast(fatal_exit, "Fatal extraction")
+	if not fatal.is_empty():
+		_check(not Board.alive(Board.entity(fatal.result, "knight")) and fatal.result.outcome == "defeat",
+			"Carrier falling at A3 and wiping the company overrides extraction")
+		_commit_matches(fatal_exit, fatal, "Fatal extraction")
+
+
+func _test_fallen_hero_carrier(opening: Dictionary) -> void:
+	var state := _hero_carrier(opening)
+	if state.is_empty():
+		return
+	state.catalog = opening.catalog
+	Board.entity(state, bailiff_id).position = Vector2i(5, 0)
+	Board.entity(state, "knight").hp = 1
+	var fall := _forecast(state, "Hero carrier falls")
+	if fall.is_empty():
+		return
+	_check(_damaged_by(fall.events, bailiff_id, "knight")
+		and not Board.alive(Board.entity(fall.result, "knight")) and fall.result.outcome == "ongoing",
+		"A fallen hero carrier drops the report without ending the mission")
+	var dropped := _commit_matches(state, fall, "Hero carrier falls")
+	if Board.alive(Board.entity(dropped, "knight")) or dropped.outcome != "ongoing":
+		return
+	var pursuit := dropped.duplicate(true)
+	Board.entity(pursuit, bailiff_id).position = Vector2i(4, 0)
+	var chase := _forecast(pursuit, "Bailiff pursues dropped report")
+	if not chase.is_empty():
+		_check(Board.distance(Board.entity(chase.result, bailiff_id).position, REPORT) < 2,
+			"Living Bailiff pursues the report dropped by a fallen hero")
+		_commit_matches(pursuit, chase, "Bailiff pursues dropped report")
+	var defs: Dictionary = opening.catalog.defs.duplicate(true)
+	defs.characters[Board.entity(dropped, bailiff_id).character_id]["behavior"] = "hold"
+	dropped.catalog = Catalog.FrozenCatalog.new(defs)
+	Board.entity(dropped, bailiff_id).position = BAILIFF_START
+	Board.entity(dropped, "healer").position = Vector2i(6, 1)
+	dropped = rules.choose_manual(dropped, "healer", "move", Board.cell_id(REPORT))
+	var pickup := _forecast(dropped, "Pick up fallen hero drop")
+	if not pickup.is_empty():
+		_check(Board.entity(pickup.result, "healer").position == REPORT and pickup.result.outcome == "ongoing",
+			"Another hero recovers the report at the fallen carrier's cell")
+		dropped = _commit_matches(dropped, pickup, "Pick up fallen hero drop")
+		_assert_hero_extraction(dropped, "healer", "Hero drop")
+
+
+func _damaged_by(events: Array, source: String, target: String) -> bool:
+	for event in events:
+		if event.get("type") == "damage" and event.get("source_id") == source and event.get("target_id") == target:
+			return true
+	return false
+
+
+func _keep_original_units(state: Dictionary) -> void:
+	state.units = state.units.filter(func(unit): return unit.id in PARTY or unit.id == bailiff_id)
+
+
+func _assert_hero_extraction(state: Dictionary, hero: String, label: String) -> void:
+	if state.outcome != "ongoing":
+		return
+	Board.entity(state, hero).position = Vector2i(1, 2)
+	state = rules.choose_manual(state, hero, "move", Board.cell_id(EXIT))
+	var plan := _forecast(state, label + " extraction")
+	if not plan.is_empty():
+		_check(Board.entity(plan.result, hero).position == EXIT and plan.result.outcome == "victory",
+			label + ": recovering hero must carry the report to A3")
+		_commit_matches(state, plan, label + " extraction")
 
 
 func _test_guards(opening: Dictionary) -> void:

@@ -34,6 +34,8 @@ static func blocks_forced(state: Dictionary, unit: Dictionary, events: Array) ->
 static func relocate(state: Dictionary, unit: Dictionary, destination: Vector2i) -> void:
 	var origin: Vector2i = unit.position
 	unit.position = destination
+	if origin != destination:
+		sync_report(state, unit)
 	if not state.has("rockfall") or state.rockfall.status != "ready" \
 			or not unit.has("character_id") or origin == destination or not Board.alive(unit):
 		return
@@ -44,6 +46,22 @@ static func relocate(state: Dictionary, unit: Dictionary, destination: Vector2i)
 			state.rockfall.status = "armed"
 			state.rockfall["entry"] = {"unit_id": unit.id, "position": cell, "round": state.round}
 			return
+
+
+## Track actual entries and falls, including forced movement and multi-step moves.
+static func sync_report(state: Dictionary, unit: Dictionary) -> void:
+	var objective: Dictionary = state.get("objective", {})
+	if objective.get("handler") != "report_race" or unit.is_empty():
+		return
+	if objective.report_carrier == unit.id:
+		if not Board.alive(unit):
+			objective.report_position = unit.position
+			objective.report_carrier = ""
+		return
+	if objective.report_carrier.is_empty() and Board.alive(unit) \
+			and unit.position == objective.report_position \
+			and (unit.id == objective.subject or Board.deployed_hero(state, unit)):
+		objective.report_carrier = unit.id
 
 
 static func displace(state: Dictionary, unit: Dictionary, destination: Vector2i,

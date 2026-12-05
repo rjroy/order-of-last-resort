@@ -8,7 +8,7 @@
       "objective": {
         "handler": "report_race", "subject": "bailiff", "report": "report", "exit": "exit",
         "guard_character": "grunt", "guard_entries": "guard_entries",
-        "text": "Secure the report. A living deployed hero must reach the loose report at G1, or defeat the Bailiff after he takes it. The Bailiff moves to the report and then returns to A1. If he reaches A1 with it, or the company falls, the mission is lost. The first time the Bailiff loses HP, guards attempt to enter A5 and G5 after the turns; blocked entries are skipped.",
+        "text": "Get the report out. A living deployed hero must pick up the loose report at G1 and carry it to A3. The Bailiff seeks the loose report and takes it to A3; if he escapes with it, or the company falls, the mission is lost. If a hero carries it, the Bailiff pursues and attacks that hero. A fallen carrier drops the report on their tile; recover it and get to A3. The first time the Bailiff loses HP, guards attempt to enter A5 and G5 after the turns; blocked entries are skipped.",
         "victory_text": "Signed order: supply the noble's attack.",
         "defeat_text": "The report is lost.",
         "victory_event": "The company secures the report."
@@ -19,7 +19,7 @@
   "encounters": {
     "truth_storehouse": {
       "board": "truth_storehouse",
-      "party_slots": [[2, 4], [3, 3], [4, 4]],
+      "party_slots": [[4, 3], [3, 4], [5, 4]],
       "placements": [
         {"id": "bailiff", "character": "truth_bailiff", "at": [0, 0]},
         {"id": "truth_crate_b", "object": "crate", "at": [1, 1]},
@@ -33,20 +33,20 @@
   "boards": {
     "truth_storehouse": {
       "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
-      "locations": {"report": [6, 0], "exit": [0, 0]},
+      "locations": {"report": [6, 0], "exit": [0, 2]},
       "zones": {"guard_entries": [[0, 4], [6, 4]]}
     }
   },
   "characters": {
     "truth_bailiff": {
       "class": "enemy", "label": "Bailiff", "max_hp": 8,
-      "abilities": ["move"], "behavior": "truth_report_runner",
+      "abilities": ["move", "grunt_strike"], "behavior": "truth_report_runner",
       "art_key": "enemy", "art_variant": "spear",
       "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
-      "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}}, "hit": "hit", "defeat": "defeat"}
+      "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 11}}, "hit": "hit", "defeat": "defeat"}
     }
   },
   "behaviors": {
-    "truth_report_runner": {"handler": "report_runner", "params": {"move_ability": "move"}}
+    "truth_report_runner": {"handler": "report_runner", "params": {"move_ability": "move", "ability": "grunt_strike"}}
   }
 }

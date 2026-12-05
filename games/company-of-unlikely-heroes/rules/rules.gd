@@ -10,6 +10,7 @@ const FittingState = preload("res://rules/fitting_state.gd")
 const Fittings = preload("res://rules/fittings.gd")
 const FrontierCombat = preload("res://rules/frontier_combat.gd")
 const FrontierObjectives = preload("res://rules/frontier_objectives.gd")
+const Movement = preload("res://rules/movement.gd")
 const RoadWrinkles = preload("res://rules/road_wrinkles.gd")
 const Shield = preload("res://rules/shield.gd")
 const Statuses = preload("res://rules/statuses.gd")
@@ -407,6 +408,7 @@ func _resolve_turns(state: Dictionary, events: Array, stop_before := "") -> void
 		Statuses.begin_turn(state, actor, events)
 		if actor.id == stop_before:
 			return
+		Movement.sync_report(state, actor)
 		if Board.alive(actor):
 			_resolve_turn(state, actor, events)
 			Statuses.expire(state, actor, "actor_turn_end", events)

@@ -22,12 +22,8 @@ static func controls_movement(state: Dictionary, id: String) -> bool:
 
 static func after_turn(state: Dictionary, events: Array) -> void:
 	var objective: Dictionary = state.objective
-	if objective.handler != "report_race" or objective.report_carried:
-		return
-	var bailiff := Board.entity(state, objective.subject)
-	if Board.alive(bailiff) and bailiff.position == objective.report:
-		objective.report_carried = true
-		Board.event(events, "report_claimed", "The Bailiff takes the report.", {"unit_id": bailiff.id})
+	if objective.handler == "report_race" and not objective.report_carrier.is_empty():
+		Movement.sync_report(state, Board.entity(state, objective.report_carrier))
 
 
 static func _call_report_guards(state: Dictionary, events: Array) -> void:
@@ -61,6 +57,7 @@ static func _call_report_guards(state: Dictionary, events: Array) -> void:
 static func finish_round(state: Dictionary, events: Array) -> void:
 	match state.objective.handler:
 		"report_race":
+			after_turn(state, events)
 			_call_report_guards(state, events)
 		"herd_sheep":
 			_flee_sheep(state, events)
@@ -158,10 +155,9 @@ static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
 		"report_race":
-			var bailiff := Board.entity(state, objective.subject)
-			if objective.report_carried:
-				return not Board.alive(bailiff)
-			return _hero_at(state, objective.report)
+			var carrier := Board.entity(state, objective.report_carrier)
+			return Board.alive(carrier) and Board.deployed_hero(state, carrier) \
+				and carrier.position == objective.exit
 		"witness_meeting":
 			var buyer := Board.entity(state, objective.buyer)
 			return Board.alive(buyer) and buyer.position == objective.meeting and _hero_at(state, objective.watch)
@@ -195,7 +191,7 @@ static func failure(state: Dictionary) -> String:
 	match objective.handler:
 		"report_race":
 			var bailiff := Board.entity(state, objective.subject)
-			if objective.report_carried and Board.alive(bailiff) and bailiff.position == objective.exit:
+			if objective.report_carrier == objective.subject and Board.alive(bailiff) and bailiff.position == objective.exit:
 				return "The Bailiff escapes with the report."
 		"witness_meeting":
 			if not Board.alive(Board.entity(state, objective.buyer)):
@@ -275,8 +271,10 @@ static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
 		"report_race":
-			var report := "Bailiff has it" if objective.report_carried \
-				else "Loose at %s" % Board.coordinate(objective.report)
+			var report := "Loose at %s" % Board.coordinate(objective.report_position)
+			if not objective.report_carrier.is_empty():
+				var carrier := Board.entity(state, objective.report_carrier)
+				report = "%s has it" % Board.display_name(state, carrier)
 			return {"text": "%s · Exit %s" % [report, Board.coordinate(objective.exit)]}
 		"witness_meeting":
 			var buyer := Board.entity(state, objective.buyer)
@@ -366,9 +364,18 @@ static func markers(state: Dictionary) -> Dictionary:
 	var result: Dictionary = {}
 	match objective.handler:
 		"report_race":
-			result[objective.exit] = _marker("exit", "Bailiff's exit")
-			if not objective.report_carried:
-				result[objective.report] = _marker("treasure", "Report")
+			result[objective.exit] = _marker("exit", "Report exit")
+			var report_cell: Vector2i = objective.report_position
+			var label := "Loose report"
+			if not objective.report_carrier.is_empty():
+				var carrier := Board.entity(state, objective.report_carrier)
+				if Board.alive(carrier):
+					report_cell = carrier.position
+					label = "Report carried by " + Board.display_name(state, carrier)
+			if report_cell == objective.exit:
+				result[report_cell] = _marker("exit", "Report exit · " + label)
+			else:
+				result[report_cell] = _marker("treasure", label)
 		"witness_meeting":
 			result[objective.watch] = _marker("watch", "Watch")
 		"intervention":

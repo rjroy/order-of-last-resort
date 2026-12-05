@@ -90,8 +90,16 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 			return _move(state, actor, params.move_ability, target.position, 1, extra_cost)
 		"report_runner":
 			if state.objective.get("handler") == "report_race" and actor.id == state.objective.subject:
-				var goal: Vector2i = state.objective.exit if state.objective.report_carried else state.objective.report
-				return _move(state, actor, params.move_ability, goal, 0)
+				var carrier_id: String = state.objective.report_carrier
+				if carrier_id.is_empty():
+					return _move(state, actor, params.move_ability, state.objective.report_position, 0)
+				if carrier_id == actor.id:
+					return _move(state, actor, params.move_ability, state.objective.exit, 0)
+				var carrier := Board.entity(state, carrier_id)
+				if Board.alive(carrier):
+					if _legal_target(state, actor, params.ability, carrier.id):
+						return _action(params.ability, carrier.id)
+					return _move(state, actor, params.move_ability, carrier.position, 1)
 			return {"wait": "hold"}
 		"advance_move":
 			if actor.has("shield_position"):

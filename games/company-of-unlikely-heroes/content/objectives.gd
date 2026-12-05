@@ -69,7 +69,8 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 		"intervention":
 			result["intervened"] = false
 		"report_race":
-			result["report_carried"] = false
+			result["report_carrier"] = ""
+			result["report_position"] = result.report
 			result["guards_called"] = false
 		"dragon_escort":
 			if objective.get("two_tile", false):

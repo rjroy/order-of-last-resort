@@ -78,7 +78,52 @@ func _run() -> void:
 	await _test_powder_market(catalog)
 	await _test_tragedy_estate(catalog)
 	await _test_truth_storehouse()
+	await _test_noble_stair()
 	_finish()
+
+
+func _test_noble_stair() -> void:
+	var ground_path := "res://assets/boards/noble_stair.png"
+	var surround_path := "res://assets/storybook-surrounds/noble_stair.png"
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boards/manifest.json"))
+	var boards: Dictionary = manifest.get("boards", {}) if manifest is Dictionary else {}
+	var entry: Dictionary = boards.get("noble_stair", {})
+	_check(entry.get("file") == "noble_stair.png", "Noble Stair registers its dedicated ground file")
+	var fit: Dictionary = entry.get("registration", {})
+	_check(_numeric_pair(entry.get("board_dimensions"), Vector2(7, 5))
+		and _numeric_pair(entry.get("pixels"), Vector2(1536, 1024))
+		and _numeric_pair(fit.get("a1_center_px"), Vector2(272, 176))
+		and _numeric_pair(fit.get("column_px"), Vector2(184, 18))
+		and _numeric_pair(fit.get("row_px"), Vector2(-28, 146)),
+		"Noble Stair uses the 7 by 5 Line registration")
+	_check_art(ground_path, Vector2i(1536, 1024), false)
+	_check_art(surround_path, Vector2i(1280, 820), true)
+
+	await _launch("noble_villainy")
+	var painting: Variant = board.get("_painting")
+	_check(board.get("_painting_board_id") == "noble_stair" and painting != null,
+		"Stock Noble Villainy loads its dedicated ground")
+	var page: Variant = scene.get("_storybook_page")
+	var scenery: Variant = page.get("_scenery") if page != null else null
+	var stock_surround: Texture2D = scenery.texture if scenery != null else null
+	var expected_surround: Texture2D = CastSprites.load_texture(surround_path) if FileAccess.file_exists(surround_path) else null
+	_check(expected_surround != null and stock_surround == expected_surround,
+		"Stock Noble Villainy uses its dedicated surround")
+	_check(board.get("_stock_mission_props").get("props", []).is_empty(),
+		"Noble Villainy has no stock tactical props")
+	var cells: Dictionary = board.get("_cells").duplicate()
+	_check(board.cell_at(board.cell_center(Vector2i(3, 2))) == Vector2i(3, 2),
+		"Noble Villainy retains control-cell hit testing")
+
+	await _launch("noble_villainy", ProjectSettings.globalize_path(fixture))
+	_check(board.get("_cells") == cells and board.get("_painting") == null,
+		"External ID-colliding Noble Stair keeps its terrain without stock ground")
+	_check(board.get("_stock_mission_props").get("props", []).is_empty(),
+		"External ID-colliding Noble Stair receives no stock tactical props")
+	page = scene.get("_storybook_page")
+	scenery = page.get("_scenery") if page != null else null
+	_check(expected_surround == null or scenery == null or scenery.texture != expected_surround,
+		"External ID-colliding Noble Stair does not receive the stock surround")
 
 
 func _test_truth_storehouse() -> void:
@@ -315,14 +360,14 @@ func _same_numeric_cells(actual: Array, expected: Array) -> bool:
 
 func _check_art(path: String, dimensions: Vector2i, transparent: bool) -> void:
 	if not FileAccess.file_exists(path):
-		_check(false, "Powder Market artwork exists: " + path)
+		_check(false, "Artwork exists: " + path)
 		return
 	var image := Image.load_from_file(path)
 	_check(image != null and not image.is_empty() and image.get_size() == dimensions,
-		"Powder Market artwork has the registered dimensions: " + path)
+		"Artwork has the registered dimensions: " + path)
 	if image != null and not image.is_empty() and transparent:
 		_check(image.detect_alpha() != Image.ALPHA_NONE and image.get_used_rect().has_area(),
-			"Powder Market layer contains visible pixels and transparency: " + path)
+			"Layer contains visible pixels and transparency: " + path)
 
 
 func _test_beginning() -> void:

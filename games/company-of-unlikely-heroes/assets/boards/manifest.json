@@ -10,6 +10,16 @@
     "opaque": true
   },
   "boards": {
+    "noble_stair": {
+      "file": "noble_stair.png",
+      "sha256": "0896fee9da41945339a2d1a4c9979d6d08b3b5311de3afea742ca3564b97fbf8",
+      "bytes": 1732393,
+      "board_dimensions": [7, 5],
+      "pixels": [1536, 1024],
+      "registration": {"a1_center_px": [272, 176], "column_px": [184, 18], "row_px": [-28, 146]},
+      "missions": ["noble_villainy"],
+      "provenance": {"origin": "approved Noble Villainy clear-footing revision"}
+    },
     "truth_storehouse": {
       "file": "truth_storehouse.png",
       "sha256": "864387db27326b40c208cc4c3acb15162a832e4795abfed5d6beaaab26e3709a",

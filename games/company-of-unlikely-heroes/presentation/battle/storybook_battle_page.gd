@@ -51,7 +51,7 @@ const BOARD_SURROUNDS := {
 	"tragedy_estate": "res://assets/storybook-surrounds/tragedy_estate.png",
 	"powder_market": "res://assets/storybook-surrounds/powder_market.png",
 	"truth_storehouse": "res://assets/storybook-surrounds/truth_storehouse.png",
-	"noble_stair": "res://assets/storybook-surrounds/village_square.png",
+	"noble_stair": "res://assets/storybook-surrounds/noble_stair.png",
 	"beginning_stair": "res://assets/storybook-surrounds/beginning_stair.png",
 	"village_lane": "res://assets/storybook-surrounds/village_lane.png",
 	"village_approach": "res://assets/storybook-surrounds/village_approach.png",

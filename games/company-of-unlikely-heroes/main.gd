@@ -1684,12 +1684,21 @@ func _show_storybook_battle() -> void:
 	_board.name = "BridgeBoard"
 	_board.focus_mode = Control.FOCUS_ALL
 	var trusted_board_id: String = _state.board_id if _uses_builtin_catalog else ""
-	_board.set_painting(trusted_board_id)
+	var road_paintings := {
+		"one_sack_left": "powder_market",
+		"a_toll_for_your_own_good": "tragedy_estate",
+		"the_long_way_round": "powder_market",
+		"who_sent_the_collectors": "truth_storehouse",
+		"bread_at_first_bell": "noble_stair",
+	}
+	var painting_id: String = road_paintings.get(_state.mission_id, trusted_board_id) \
+		if _uses_builtin_catalog else ""
+	_board.set_painting(painting_id, trusted_board_id)
 	_board.set_grid_visible(_grid_visible)
 	_board.set_grid_labels_visible(_grid_labels_visible)
 	_board.set_nameplates_visible(_nameplates_visible)
 	_board.set_always_show_health_bar(_always_show_health_bar)
-	_storybook_page.mount_board(_board, trusted_board_id, Vector2i(_state.width, _state.height))
+	_storybook_page.mount_board(_board, trusted_board_id, Vector2i(_state.width, _state.height), painting_id)
 	_storybook_page.set_display_options(_grid_visible, _nameplates_visible, _grid_labels_visible,
 		_always_show_health_bar)
 	_board_cues = null

@@ -230,20 +230,22 @@ func _ready() -> void:
 	_layout_page()
 
 
-func mount_board(board: Control, trusted_board_id: String, board_dimensions := Vector2i(7, 5)) -> void:
+func mount_board(board: Control, trusted_board_id: String, board_dimensions := Vector2i(7, 5),
+		painting_id := "") -> void:
 	_build()
 	assert(_board == null and board.get_parent() == null, "Supply one unmounted BridgeArt board.")
 	_board = board
 	_board_id = trusted_board_id
 	_dimensions = board_dimensions
-	_bleed.set_painting(trusted_board_id)
-	_bleed.set_quiet_edges(trusted_board_id != GATE_BOARD and trusted_board_id != FIELD_BOARD)
+	var art_id: String = painting_id if not painting_id.is_empty() else trusted_board_id
+	_bleed.set_painting(art_id)
+	_bleed.set_quiet_edges(art_id != GATE_BOARD and art_id != FIELD_BOARD)
 	if trusted_board_id == GATE_BOARD:
 		_load_gate_art()
 		board.set_finale_entries_above_scenery(true)
-	elif BOARD_SURROUNDS.has(trusted_board_id):
-		set_scene_art(CastSprites.load_texture(BOARD_SURROUNDS[trusted_board_id]), {})
-		_surround_behind_foreground = trusted_board_id != FIELD_BOARD and _scenery.texture != null
+	elif BOARD_SURROUNDS.has(art_id):
+		set_scene_art(CastSprites.load_texture(BOARD_SURROUNDS[art_id]), {})
+		_surround_behind_foreground = art_id != FIELD_BOARD and _scenery.texture != null
 		if _surround_behind_foreground:
 			# Terrain, scenery, tactical ink/figures, then the book and controls.
 			# Gate and the accepted Field retain their original composition.

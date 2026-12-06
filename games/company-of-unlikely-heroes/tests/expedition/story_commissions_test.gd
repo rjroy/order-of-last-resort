@@ -11,6 +11,13 @@ const StoryChains = preload("res://expedition/story_chains.gd")
 const CHAPTERS := ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]
 const UNDERNEATH := ["source_of_the_powder", "preventing_a_tragedy",
 	"bringing_this_to_an_beginning", "learning_the_truth", "noble_villainy"]
+const UNDERNEATH_ROADS := [
+	["one_sack_left", "ambush"],
+	["a_toll_for_your_own_good", "formation"],
+	["the_long_way_round", "skirmish"],
+	["who_sent_the_collectors", "rival_band"],
+	["bread_at_first_bell", "ambush"],
+]
 const SIDE_ROADS := ["slayers_yard_sale", "ditch_right_of_way", "knock_before_opening",
 	"scree_run", "make_an_example"]
 const ROAD_SLOTS := [1, 2, 4, 5, 7]
@@ -37,6 +44,7 @@ func _initialize() -> void:
 			return
 		_test_reports(defs)
 		_test_underneath_unlock(defs)
+		_test_underneath_reward_roads(defs)
 		_test_mission_gate_fingerprint(defs)
 		_test_underneath_saved_board(defs)
 		_test_saved_first_board(defs)
@@ -58,6 +66,48 @@ func _initialize() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+
+func _test_underneath_reward_roads(defs: Dictionary) -> void:
+	var reports: Dictionary = defs.get("mission_reports", {})
+	var missions: Dictionary = defs.get("missions", {})
+	for index in UNDERNEATH_ROADS.size():
+		var id: String = UNDERNEATH_ROADS[index][0]
+		var kind: String = UNDERNEATH_ROADS[index][1]
+		var tier := index + 1
+		var report: Dictionary = reports.get(id, {})
+		var mission: Dictionary = missions.get(id, {})
+		_check(not report.is_empty() and report.get("kind") == kind
+			and report.get("requires_chapter_win") == UNDERNEATH[index]
+			and not report.has("destination_descriptors"),
+			id + " is an ordinary road report gated by its chapter")
+		_check(not mission.is_empty() and mission.get("tier") == tier
+			and mission.get("objective", {}).get("handler") == "defeat_all",
+			id + " is a defeat-all mission at its road tier")
+		var wiped := false
+		for failure in mission.get("failures", []):
+			if failure.get("handler") == "party_wiped":
+				wiped = true
+		_check(wiped, id + " loses on party wipe")
+
+		# A saved chapter win alone must unlock the road, with no replay setting.
+		for enabled in [false, true]:
+			var profile := {"story_wins": {"the_underneath_rising": [UNDERNEATH[index]]},
+				"story_replay_preferences": ["the_underneath_rising"] if enabled else []}
+			var unlocked := Commissions.unlocked_reward_roads(defs, profile)
+			_check(unlocked.has(id), id + " unlocks from a recorded win regardless of Play set")
+			for other in UNDERNEATH_ROADS:
+				if other[0] != id:
+					_check(not unlocked.has(other[0]), str(other[0]) + " needs its own chapter win")
+			if not report.is_empty() and not mission.is_empty():
+				var available := Commissions._transit_by_kind(reports, missions, tier, unlocked)
+				var locked := Commissions._transit_by_kind(reports, missions, tier, {})
+				_check(id in available.get(kind, []), id + " enters the matching fork pool")
+				_check(id not in locked.get(kind, []), id + " is absent without its chapter win")
+				for other_tier in range(1, 6):
+					if other_tier != tier:
+						var other_pool := Commissions._transit_by_kind(reports, missions, other_tier, unlocked)
+						_check(id not in other_pool.get(kind, []), id + " stays out of other tiers")
 
 
 func _test_underneath_unlock(defs: Dictionary) -> void:
@@ -523,6 +573,8 @@ func _sample_fork(defs: Dictionary, profile: Dictionary, offer: Dictionary,
 	var rules := Rules.new()
 	var promised := ""
 	var visited: Array = []
+	var owners := StoryChains.destination_owners(defs)
+	var story_wins: Dictionary = profile.get("story_wins", {})
 	for index in range(target_slot + 1):
 		var reports: Array = run.get("reports", [])
 		_check(run.get("phase") == "route" and reports.size() == 2,
@@ -544,10 +596,12 @@ func _sample_fork(defs: Dictionary, profile: Dictionary, offer: Dictionary,
 					var other: Dictionary = defs.mission_reports[candidate]
 					if not other.has("destination_descriptors") and other.get("kind") == info.get("kind") \
 							and defs.missions[candidate].get("tier") == defs.missions[id].get("tier"):
-						# Locked roads are not alternatives to an eligible repeat.
-						if candidate not in SIDE_ROADS:
+						# Only roads unlocked in this departure can prevent a repeat.
+						var chapter: String = other.get("requires_chapter_win", "")
+						var owner: String = owners.get(chapter, "")
+						if chapter.is_empty() or chapter in story_wins.get(owner, []):
 							var candidate_base: String = defs.missions[candidate].get("base_mission_id", candidate)
-							_check(candidate_base in visited_bases, "%s: repeat avoids fresh ordinary roads of its kind" % label)
+							_check(candidate_base in visited_bases, "%s: repeat avoids fresh eligible roads of its kind" % label)
 		_check(kinds[0] != kinds[1] and (promised.is_empty() or kinds.count(promised) == 1),
 			"%s: fork has distinct kinds and keeps its previous clue" % label)
 		if index == target_slot:
@@ -908,6 +962,11 @@ func _test_story_rotation(stock: Dictionary) -> void:
 	defs.mission_reports["test_second_story_destination"] = defs.mission_reports[CHAPTERS[0]].duplicate(true)
 	original.unlock_points = 0
 	defs["story_chains"] = {"a_test_story": original, "z_test_story": second}
+	# This fixture retains only the original chain's chapter gates.
+	for id in defs.mission_reports.keys():
+		var chapter: String = defs.mission_reports[id].get("requires_chapter_win", "")
+		if not chapter.is_empty() and chapter not in CHAPTERS:
+			defs.mission_reports.erase(id)
 	defs.guild_progression.petitions.order_knight_advance.cost = 4
 	var path := "user://story_rotation_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var profile := GuildProfile.create(path, "Story Rotation Test", 2100)

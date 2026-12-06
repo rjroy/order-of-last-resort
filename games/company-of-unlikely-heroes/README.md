@@ -232,6 +232,28 @@ To finish the presentation, the side roads need art for the Slayers' oversized
 sale shield, an irrigation ford and persistent footbridge, roadside grates
 and steam, and the scree shelf and rockfall. Scout sketches are deferred.
 
+#### Try the five Underneath side roads
+
+Settled wins in **The Underneath Rising** unlock one optional road each, in
+chapter order, for later forks at tiers 1 through 5. They can appear in
+ordinary and story commissions independently of **Play set**. The tier-3
+road appears only on a ten-mission outing; it cannot replace a short outing's
+finale. Each can also be launched without a guild unlock:
+
+```sh
+godot --path games/company-of-unlikely-heroes -- --mission=one_sack_left
+godot --path games/company-of-unlikely-heroes -- --mission=a_toll_for_your_own_good
+godot --path games/company-of-unlikely-heroes -- --mission=the_long_way_round
+godot --path games/company-of-unlikely-heroes -- --mission=who_sent_the_collectors
+godot --path games/company-of-unlikely-heroes -- --mission=bread_at_first_bell
+```
+
+All five use the starting Knight, Healer and Caster for standalone launches.
+Read the objective and Forecast before committing. The individual scout
+sketches are not yet approved; these reports use text rather than inherited
+art. The roads reuse Underneath story grounds and surrounds; Bread at First Bell
+uses board markers for its shelf and rockfall strip, not a dedicated shelf painting.
+
 In **A Modest Retirement**, the grounded dragon occupies two cells: head B3
 and rear A3 at the start, head F3 and rear E3 at his roost. Both cells share
 one HP pool. Inspect either cell, and keep enemies away from both halves

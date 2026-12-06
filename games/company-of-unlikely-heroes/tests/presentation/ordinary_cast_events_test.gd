@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_guard()
 	_retaliation()
 	_chain_defeat()
+	_loose_round_end_blast()
 	_empowered_actions()
 	_swap_and_reinforcement()
 	_objectives()
@@ -133,6 +134,42 @@ func _chain_defeat() -> void:
 	_check(entries.size() == 2 and entries[0].elapsed_ms < 0.0 \
 		and is_equal_approx(entries[1].elapsed_ms, entries[0].elapsed_ms - entries[0].impact_ms),
 		"Secondary defeat begins exactly at the causing Bomber's detonation beat, not the original strike")
+
+
+func _loose_round_end_blast() -> void:
+	_bind("underneath_road_bomber", {"defeat": "fixture_fall"})
+	var state := _state([_unit("attacker", "wizard", 1, 2),
+		_unit("late_bomber", "underneath_road_bomber", 3, 2, 1)])
+	var after := state.duplicate(true)
+	after.units[1].hp = 0
+	var damage := {"type": "damage", "unit_id": "attacker", "source_id": "attacker",
+		"target_id": "late_bomber", "amount": 1, "effect_timing": "round_end"}
+	var blast := {"type": "death_blast", "unit_id": "late_bomber", "source_id": "late_bomber",
+		"position": Vector2i(3, 2), "amount": 3, "range": 1, "effect_timing": "round_end"}
+	var cues := Cues.build(state, after, [damage, blast], true)
+	var fall := _cue(cues, "late_bomber", "defeat")
+	_check(fall.get("clip") == "fixture_fall" and fall.get("death_blast_cell") == Vector2i(3, 2),
+		"Loose round-end death schedules source-tile blast ink with its owner's fall")
+	var art := Sprites.new()
+	var clip := Sprites.Clip.new()
+	clip.total_ms = 600.0
+	art.set("_actors", {"fixture_underneath_road_bomber": {"fixture_fall": clip}})
+	var playback := Playback.new()
+	playback.enqueue(cues, art)
+	var entries: Array = playback.get("_entries").filter(func(entry: Playback.Entry) -> bool:
+		return entry.cue.get("unit_id") == "late_bomber" and entry.cue.get("ordinary_role") == "defeat")
+	_check(entries.size() == 1 and entries[0].cue.get("death_blast_cell") == Vector2i(3, 2),
+		"Playback retains exactly one fall carrying the committed source-tile blast")
+	var no_blast := _cue(Cues.build(state, after, [damage], true), "late_bomber", "defeat")
+	_check(not no_blast.has("death_blast_cell"), "A loose death without a blast adds no blast ink")
+	_bind("underneath_road_bomber", {"defeat": "detonate_on_defeat"})
+	state = _state([_unit("attacker", "wizard", 1, 2),
+		_unit("late_bomber", "underneath_road_bomber", 3, 2, 1)])
+	after = state.duplicate(true)
+	after.units[1].hp = 0
+	var dedicated := _cue(Cues.build(state, after, [damage, blast], true), "late_bomber", "defeat")
+	_check(dedicated.get("clip") == "detonate_on_defeat" and not dedicated.has("death_blast_cell"),
+		"A dedicated detonation clip does not receive duplicate blast ink")
 
 
 func _empowered_actions() -> void:

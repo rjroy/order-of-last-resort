@@ -6,6 +6,8 @@ const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
 const Cues = preload("res://presentation/cast/cast_cues.gd")
 const Board = preload("res://rules/board.gd")
+const Objectives = preload("res://rules/frontier_objectives.gd")
+const FrontierCombat = preload("res://rules/frontier_combat.gd")
 
 const CASES := {
 	"source_of_the_powder": {
@@ -126,11 +128,68 @@ func _initialize() -> void:
 		var captain: Dictionary = Board.entity(captain_battle, "captain_3")
 		_check(not captain.is_empty() and Cues.cast_key_for(captain_battle, captain) == "captain",
 			"The unrelated stock Captain retains his cast")
+	_test_reward_road_cast(defs)
 	for failure: String in failures:
 		printerr("FAIL: ", failure)
 	if failures.is_empty():
 		print("PASS: Underneath story cast bindings")
 	quit(0 if failures.is_empty() else 1)
+
+
+func _test_reward_road_cast(defs: Dictionary) -> void:
+	var cases := {
+		"one_sack_left": [["sack_lookout", "archer", "noble_bow_guard", "archer_shot", "draw_and_release"]],
+		"a_toll_for_your_own_good": [
+			["toll_captain", "captain", "underneath_bailiff", "captain_strike", "close_strike"],
+			["toll_grunt_forward", "grunt", "noble_spear_guard", "grunt_strike", "close_strike"],
+			["toll_grunt_guard", "grunt", "noble_spear_guard", "grunt_strike", "close_strike"]],
+		"the_long_way_round": [
+			["detour_grunt", "grunt", "noble_spear_guard", "grunt_strike", "close_strike"],
+			["detour_archer", "archer", "noble_bow_guard", "archer_shot", "draw_and_release"]],
+		"who_sent_the_collectors": [["collector_archer", "archer", "noble_bow_guard", "archer_shot", "draw_and_release"]],
+	}
+	for mission in cases:
+		var state: Dictionary = Rules.open_mission(defs, mission, ["knight", "healer", "wizard"])
+		_check(not state.is_empty(), mission + " opens for road cast checks")
+		if state.is_empty():
+			continue
+		for expected in cases[mission]:
+			_check_road_actor(defs, state, expected)
+		if mission == "a_toll_for_your_own_good":
+			var grunt: Dictionary = Board.entity(state, "toll_grunt_guard")
+			var captain: Dictionary = Board.entity(state, "toll_captain")
+			var events: Array = []
+			var boosted := FrontierCombat.attack_damage(state, grunt, 2, events)
+			captain.hp = 0
+			var without_captain := FrontierCombat.attack_damage(state, grunt, 2, [])
+			var bonus_event := false
+			for event in events:
+				if event.get("type") == "adjacent_damage_bonus" \
+						and event.get("unit_id") == "toll_captain" \
+						and event.get("target_id") == "toll_grunt_guard":
+					bonus_event = true
+			_check(boosted == without_captain + 1 and without_captain == 2 and bonus_event,
+				"Adjacent road Captain adds one damage to his road Grunt's attack")
+		if mission == "the_long_way_round":
+			state.round = 4
+			var events: Array = []
+			Objectives.prepare_next_round(state, events)
+			_check_road_actor(defs, state,
+				["detour_archer_wave_4", "archer", "noble_bow_guard", "archer_shot", "draw_and_release"])
+
+
+func _check_road_actor(defs: Dictionary, state: Dictionary, expected: Array) -> void:
+	var unit: Dictionary = Board.entity(state, expected[0])
+	_check(not unit.is_empty(), str(expected[0]) + " is present")
+	if unit.is_empty():
+		return
+	_same_mechanics(defs, unit.character_id, expected[1])
+	_check(Cues.cast_key_for(state, unit) == expected[2],
+		str(expected[0]) + " selects its Underneath cast")
+	var actions: Dictionary = Cues.presentation_for(state, unit).get("actions", {})
+	var strike: Dictionary = actions.get(expected[3], {})
+	_check(strike.get("handler") == "attack" and strike.get("clip") == expected[4],
+		str(expected[0]) + " uses a compatible attack clip")
 
 
 func _presentation(state: Dictionary, unit: Dictionary, key: String) -> void:
@@ -174,13 +233,19 @@ func _presentation(state: Dictionary, unit: Dictionary, key: String) -> void:
 
 
 func _same_mechanics(defs: Dictionary, actual_id: String, stock_id: String) -> void:
-	var actual: Dictionary = Catalog.profile(defs, actual_id)
+	var actual: Dictionary = Catalog.profile(defs, actual_id).duplicate(true)
 	var stock: Dictionary = Catalog.profile(defs, stock_id)
+	# Only the road-local Captain's equivalent Grunt reference differs.
+	if actual_id == "underneath_road_captain" and stock_id == "captain":
+		for trait_spec in actual.get("traits", []):
+			if trait_spec.get("kind") == "adjacent_damage_bonus" \
+					and trait_spec.get("benefits") == "underneath_road_grunt":
+				trait_spec.benefits = "grunt"
 	# Presentation metadata can differ; all resolved gameplay profile fields must match.
 	for field in ["art_key", "art_variant", "cast_key", "cast_art_key", "cast_variant", "cast_team", "cast_presentation"]:
 		actual.erase(field)
 		stock.erase(field)
-	_check(actual == stock, "Finale %s retains the %s gameplay profile" % [actual_id, stock_id])
+	_check(actual == stock, "%s retains the %s gameplay profile" % [actual_id, stock_id])
 
 
 func _check(condition: bool, message: String) -> void:

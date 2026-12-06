@@ -84,6 +84,7 @@ var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
 var _painting: BoardPainting.Plate
 var _painting_board_id := ""
+var _logical_board_id := ""
 var _grid_visible := true
 var _grid_labels_visible := true
 var _nameplates_visible := true
@@ -200,8 +201,9 @@ func foreground_above_scenery() -> bool:
 
 
 ## The caller supplies a board ID only when launched from the built-in catalog.
-func set_painting(board_id: String) -> void:
+func set_painting(board_id: String, logical_board_id := "") -> void:
 	_painting_board_id = board_id
+	_logical_board_id = logical_board_id if not logical_board_id.is_empty() else board_id
 	_painting = BoardPainting.open(board_id) if not board_id.is_empty() else null
 	queue_redraw()
 
@@ -1020,7 +1022,7 @@ func _draw_tactical() -> void:
 				_draw_painted_tile(cell, not ford.is_empty() and cell.x == SideRoadArt.FORD.x)
 		else:
 			_draw_tile(cell)
-		if _cells[cell] == "market_facade" and not (painted and _painting_board_id == "powder_market"):
+		if _cells[cell] == "market_facade" and not (painted and _logical_board_id == "powder_market"):
 			_draw_market_facade(cell)
 		if cell in bridge_cracks:
 			_draw_bridge_crack(cell)
@@ -1061,7 +1063,7 @@ func _draw_tactical() -> void:
 		var bookcase_texture: Texture2D
 		if not matching_props.is_empty() and matching_props[0].get("kind") == "bookcase":
 			bookcase_texture = matching_props[0].get("texture")
-		elif painted and _painting_board_id == "truth_storehouse" and obstacle.id in StockMissionProps.TRUTH_BOOKCASE_IDS:
+		elif painted and _logical_board_id == "truth_storehouse" and obstacle.id in StockMissionProps.TRUTH_BOOKCASE_IDS:
 			# A destroyed object can remain projected until its committed impact.
 			bookcase_texture = CastSprites.load_texture(StockMissionProps.TRUTH_BOOKCASE)
 		if bookcase_texture != null:
@@ -1217,7 +1219,7 @@ func _draw_finale_entries() -> void:
 
 
 func _irrigation_ford() -> Dictionary:
-	if _painting_board_id != SideRoadArt.IRRIGATION_BOARD or not _overlay.get("irrigation_water", false) \
+	if _logical_board_id != SideRoadArt.IRRIGATION_BOARD or not _overlay.get("irrigation_water", false) \
 			or _bounds.size != Vector2i(7, 5):
 		return {}
 	for y: int in [0, 1, 3, 4]:
@@ -1240,9 +1242,9 @@ func _irrigation_ford() -> Dictionary:
 
 
 func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
-	if _painting_board_id == "powder_market":
+	if _logical_board_id == "powder_market":
 		_draw_powder_market_piece(cell)
-	if _painting_board_id == "beginning_stair":
+	if _logical_board_id == "beginning_stair":
 		if cell == Vector2i(5, 0):
 			_draw_beginning_piece("f1-sill")
 		elif cell.y == 2 and cell.x >= 0 and cell.x < BEGINNING_TREADS.size():
@@ -2444,6 +2446,13 @@ func _draw_committed_feedback(entry: CastPlayback.Entry) -> void:
 				"position": position, "rotation": rotation, "target_cell": entry.cue.get("shield_drop_cell",
 					entry.cue.get("target_cell"))})
 	var progress := entry.progress()
+	var blast_cell: Variant = entry.cue.get("death_blast_cell")
+	if progress >= 0.0 and progress < 1.0 and blast_cell is Vector2i and _cells.has(blast_cell):
+		_at(_tile_origin(blast_cell) + FOOT)
+		_draw_death_blast_ink(progress)
+		if _capture_actual_draw:
+			_actual_draw.recipients.append({"cell": blast_cell, "kind": "death_blast",
+				"source_id": entry.cue.unit_id})
 	if progress < 0.0 or progress >= 1.0 or _uses_normalized_recipient_ink(entry.cue.get("performance", {})):
 		return
 	var recipients: Array = entry.cue.get("recipients", [{"id": entry.cue.target_id,
@@ -2458,6 +2467,20 @@ func _draw_committed_feedback(entry: CastPlayback.Entry) -> void:
 			if _capture_actual_draw:
 				_actual_draw.recipients.append({"cell": cell, "kind": recipient.get("kind", ""),
 					"target_id": recipient.get("id", ""), "source_id": entry.cue.unit_id})
+
+
+func _draw_death_blast_ink(progress: float) -> void:
+	var opacity := 1.0 - progress * progress
+	var radius := 12.0 + 22.0 * (1.0 - pow(1.0 - progress, 3.0))
+	var center := Vector2(0, -22)
+	_ink_canvas.draw_arc(center, radius, 0.0, TAU, 32, Color(INK, opacity * 0.8), 5.0, true)
+	_ink_canvas.draw_arc(center, radius, 0.0, TAU, 32, Color(AMBER, opacity), 2.8, true)
+	for index in range(8):
+		var direction := Vector2.RIGHT.rotated(float(index) * TAU / 8.0)
+		var inner := center + direction * (radius + 3.0)
+		var outer := center + direction * (radius + 13.0)
+		_line([inner, outer], Color(INK, opacity * 0.8), 5.0)
+		_line([inner, outer], Color(CORAL, opacity), 2.5)
 
 
 func _draw_recipient_ink(kind: String, progress: float) -> void:

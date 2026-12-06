@@ -5,6 +5,8 @@ extends SceneTree
 
 const CastSprites = preload("res://presentation/cast/cast_sprites.gd")
 const Board = preload("res://rules/board.gd")
+const Rules = preload("res://rules/rules.gd")
+const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const BEGINNING_GROUND := "res://assets/boards/beginning_stair.png"
 const BEGINNING_SURROUND := "res://assets/storybook-surrounds/beginning_stair.png"
 
@@ -79,7 +81,90 @@ func _run() -> void:
 	await _test_tragedy_estate(catalog)
 	await _test_truth_storehouse()
 	await _test_noble_stair()
+	await _test_underneath_reward_road_art()
+	await _test_road_bomber_blast()
 	_finish()
+
+
+func _test_road_bomber_blast() -> void:
+	await _launch("one_sack_left")
+	var state: Dictionary = scene.get("_state").duplicate(true)
+	var bomber: Dictionary = Board.entity(state, "sack_bomber")
+	var wizard: Dictionary = Board.entity(state, "wizard")
+	_check(not bomber.is_empty() and not wizard.is_empty(), "Road Bomber and Caster deploy")
+	if bomber.is_empty() or wizard.is_empty():
+		return
+	wizard.position = Vector2i(2, 2)
+	var rules := Rules.new()
+	var plan: Dictionary = rules.preview(state, "wizard", "wizard_blast", bomber.id, true)
+	_check(plan.get("valid", false), "Caster can trigger the road Bomber's blast")
+	if not plan.get("valid", false):
+		return
+	var blast_events: Array = plan.events.filter(func(event):
+		return event.get("type") == "death_blast" and event.get("unit_id") == "sack_bomber")
+	_check(blast_events.size() == 1 and blast_events[0].get("position") == bomber.position,
+		"Rules report one detonation at the Bomber's source tile")
+	var committed: Dictionary = rules.apply_plan(state, plan)
+	_check(committed == plan.result, "Committed blast matches its preview")
+	var cues: Array = CastCues.build(state, committed, plan.events, true)
+	var falls: Array = cues.filter(func(cue):
+		return cue.get("unit_id") == "sack_bomber" and cue.get("ordinary_role") == "defeat")
+	_check(falls.size() == 1 and falls[0].get("cast_key") == "underneath_bomber" \
+		and falls[0].get("clip") == "defeat", "The new Bomber retains its own body fall")
+	board.set_actual_draw_capture_enabled(true)
+	board.set_process(false)
+	board.play_committed_actions(cues)
+	board.set_process(false)
+	var blast_drawn := false
+	for step in range(100):
+		board.call("_process", 0.05)
+		board.set_process(false)
+		board.get("_figures").queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var drawn: Dictionary = board.actual_draw_snapshot()
+		for mark in drawn.get("recipients", []):
+			if mark.get("kind") == "death_blast" and mark.get("cell") == bomber.position \
+					and mark.get("source_id") == "sack_bomber":
+				blast_drawn = true
+				break
+		if blast_drawn:
+			break
+	_check(blast_drawn, "Committed death blast visibly marks the Bomber's source tile separately from its fall")
+
+
+func _test_underneath_reward_road_art() -> void:
+	# Compare the actual scene-loaded plates and surrounds, not just board IDs:
+	# a road may have its own topology while reusing a registered story painting.
+	var pairs: Array = []
+	for mission in ["source_of_the_powder", "preventing_a_tragedy",
+			"bringing_this_to_an_beginning", "learning_the_truth", "noble_villainy"]:
+		await _launch(mission)
+		var plate: Variant = board.get("_painting")
+		var page: Variant = scene.get("_storybook_page")
+		var scenery: Variant = page.get("_scenery") if page != null else null
+		var surround: Texture2D = scenery.texture if scenery != null else null
+		_check(plate != null and plate.texture != null and surround != null,
+			mission + " provides a loaded story ground and surround")
+		if plate != null and plate.texture != null and surround != null:
+			pairs.append({"ground": plate.texture.get_image().get_data(), "surround": surround})
+	for mission in ["one_sack_left", "a_toll_for_your_own_good", "the_long_way_round",
+			"who_sent_the_collectors", "bread_at_first_bell"]:
+		await _launch(mission)
+		var plate: Variant = board.get("_painting")
+		var page: Variant = scene.get("_storybook_page")
+		var scenery: Variant = page.get("_scenery") if page != null else null
+		var surround: Texture2D = scenery.texture if scenery != null else null
+		var matched := false
+		if plate != null and plate.texture != null and surround != null:
+			var pixels: PackedByteArray = plate.texture.get_image().get_data()
+			for pair in pairs:
+				if pixels == pair.ground and surround == pair.surround:
+					matched = true
+					break
+		_check(matched, mission + " renders a matched Underneath story ground and surround")
+		_check(board.get("_stock_mission_props").get("props", []).is_empty(),
+			mission + " does not inherit destination tactical props")
 
 
 func _test_noble_stair() -> void:

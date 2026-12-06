@@ -1,0 +1,40 @@
+{
+  "missions": {
+    "bread_at_first_bell": {
+      "title": "Bread at First Bell",
+      "tier": 5,
+      "encounter": "road_bread_at_first_bell",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "defeat_all",
+        "text": "Defeat both Hookhands and the Harpooner. Entering the loose shelf at C2, including by forced movement, triggers one rockfall: at that round's end everyone on C3 through E3 takes 2 damage, friend or foe. Use the outer shoulder to avoid the strip.",
+        "victory_text": "The bakers' delivery lane is clear.",
+        "defeat_text": "The company falls in the delivery lane.",
+        "victory_event": "The last opponent falls."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "road_bread_at_first_bell": {
+      "board": "bread_delivery_lane",
+      "party_slots": [[1, 1], [1, 2], [1, 3]],
+      "placements": [
+        {"id": "bread_hook_north", "character": "hookhand", "at": [3, 1]},
+        {"id": "bread_hook_south", "character": "hookhand", "at": [3, 3]},
+        {"id": "bread_harpooner", "character": "harpooner", "at": [3, 2]}
+      ],
+      "rockfall": {"trigger": "shelf", "strip": "rockfall_strip", "damage": 2}
+    }
+  },
+  "boards": {
+    "bread_delivery_lane": {
+      "width": 7,
+      "height": 5,
+      "default_tile": "stone",
+      "tiles": [],
+      "locations": {},
+      "zones": {"shelf": [[2, 1]], "rockfall_strip": [[2, 2], [3, 2], [4, 2]]}
+    }
+  }
+}

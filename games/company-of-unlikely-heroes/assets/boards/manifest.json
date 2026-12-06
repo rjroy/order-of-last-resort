@@ -10,6 +10,16 @@
     "opaque": true
   },
   "boards": {
+    "truth_storehouse": {
+      "file": "truth_storehouse.png",
+      "sha256": "864387db27326b40c208cc4c3acb15162a832e4795abfed5d6beaaab26e3709a",
+      "bytes": 1608271,
+      "board_dimensions": [7, 5],
+      "pixels": [1536, 1024],
+      "registration": {"a1_center_px": [272, 176], "column_px": [184, 18], "row_px": [-28, 146]},
+      "missions": ["learning_the_truth"],
+      "provenance": {"origin": "approved Learning the Truth records-room concept"}
+    },
     "tragedy_estate": {
       "file": "tragedy_estate.png",
       "sha256": "bd123194c9b234405b72ec22fcc2105bd04f5814d47f41baae3427aa30cd6898",

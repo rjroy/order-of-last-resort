@@ -7,7 +7,7 @@
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
         "handler": "report_race", "subject": "bailiff", "report": "report", "exit": "exit",
-        "guard_character": "grunt", "guard_entries": "guard_entries",
+        "guard_character": "truth_house_guard", "guard_entries": "guard_entries",
         "text": "Get the report out. A living deployed hero must pick up the loose report at G1 and carry it to A3. The Bailiff seeks the loose report and takes it to A3; if he escapes with it, or the company falls, the mission is lost. If a hero carries it, the Bailiff pursues and attacks that hero. A fallen carrier drops the report on their tile; recover it and get to A3. The first time the Bailiff loses HP, guards attempt to enter A5 and G5 after the turns; blocked entries are skipped.",
         "victory_text": "Signed order: supply the noble's attack.",
         "defeat_text": "The report is lost.",
@@ -22,11 +22,11 @@
       "party_slots": [[4, 3], [3, 4], [5, 4]],
       "placements": [
         {"id": "bailiff", "character": "truth_bailiff", "at": [0, 0]},
-        {"id": "truth_crate_b", "object": "crate", "at": [1, 1]},
-        {"id": "truth_crate_c", "object": "crate", "at": [2, 1]},
-        {"id": "truth_crate_d", "object": "crate", "at": [3, 1]},
-        {"id": "truth_crate_e", "object": "crate", "at": [4, 1]},
-        {"id": "truth_crate_f", "object": "crate", "at": [5, 1]}
+        {"id": "truth_crate_b", "object": "truth_bookcase", "at": [1, 1]},
+        {"id": "truth_crate_c", "object": "truth_bookcase", "at": [2, 1]},
+        {"id": "truth_crate_d", "object": "truth_bookcase", "at": [3, 1]},
+        {"id": "truth_crate_e", "object": "truth_bookcase", "at": [4, 1]},
+        {"id": "truth_crate_f", "object": "truth_bookcase", "at": [5, 1]}
       ]
     }
   },
@@ -37,6 +37,12 @@
       "zones": {"guard_entries": [[0, 4], [6, 4]]}
     }
   },
+  "objects": {
+    "truth_bookcase": {
+      "label": "Bookcase", "max_hp": 4, "art_key": "obstacle",
+      "capabilities": ["blocks_movement", "pushable", "damageable"]
+    }
+  },
   "characters": {
     "truth_bailiff": {
       "class": "enemy", "label": "Bailiff", "max_hp": 8,
@@ -44,6 +50,15 @@
       "art_key": "enemy", "art_variant": "spear",
       "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 11}}, "hit": "hit", "defeat": "defeat"}
+    },
+    "truth_house_guard": {
+      "class": "enemy", "label": "Grunt", "art_key": "enemy", "art_variant": "spear",
+      "max_hp": 5, "abilities": ["move", "grunt_strike"], "behavior": "frontier_grunt_strike",
+      "cast_key": "noble_spear_guard", "cast_art_key": "enemy", "cast_team": "enemies", "cast_variant": "spear",
+      "cast_presentation": {
+        "actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 10}},
+        "hit": "hit", "defeat": "defeat"
+      }
     }
   },
   "behaviors": {

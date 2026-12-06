@@ -4,6 +4,7 @@ extends SceneTree
 ## Uses an external copy of the stock catalog to test an identical, ID-colliding custom board.
 
 const CastSprites = preload("res://presentation/cast/cast_sprites.gd")
+const Board = preload("res://rules/board.gd")
 const BEGINNING_GROUND := "res://assets/boards/beginning_stair.png"
 const BEGINNING_SURROUND := "res://assets/storybook-surrounds/beginning_stair.png"
 
@@ -76,7 +77,84 @@ func _run() -> void:
 	await _test_beginning()
 	await _test_powder_market(catalog)
 	await _test_tragedy_estate(catalog)
+	await _test_truth_storehouse()
 	_finish()
+
+
+func _test_truth_storehouse() -> void:
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boards/manifest.json"))
+	var boards: Dictionary = manifest.get("boards", {}) if manifest is Dictionary else {}
+	_check(boards.has("truth_storehouse"), "Truth has dedicated registered records-room ground")
+	if not boards.has("truth_storehouse"):
+		return
+	var entry: Dictionary = boards.truth_storehouse
+	_check(entry.get("file") == "truth_storehouse.png", "Truth registers its dedicated ground file")
+	_check(_numeric_pair(entry.get("board_dimensions"), Vector2(7, 5)),
+		"Records-room ground uses the existing 7 by 5 field")
+	var fit: Dictionary = entry.get("registration", {})
+	_check(_numeric_pair(fit.get("a1_center_px"), Vector2(272, 176))
+		and _numeric_pair(fit.get("column_px"), Vector2(184, 18))
+		and _numeric_pair(fit.get("row_px"), Vector2(-28, 146)), "Records-room ground uses Line registration")
+	_check_art("res://assets/boards/truth_storehouse.png", Vector2i(1536, 1024), false)
+	var surround_path := "res://assets/storybook-surrounds/truth_storehouse.png"
+	var bookcase_path := "res://assets/underneath-tactical/truth-storehouse/bookcase.png"
+	_check_art(surround_path, Vector2i(1280, 820), true)
+	_check_art(bookcase_path, Vector2i(288, 240), true)
+
+	await _launch("learning_the_truth")
+	_check(board.get("_painting_board_id") == "truth_storehouse" and board.get("_painting") != null,
+		"Stock Truth loads its registered records-room ground")
+	var page: Variant = scene.get("_storybook_page")
+	var scenery: Variant = page.get("_scenery") if page != null else null
+	var surround: Texture2D = scenery.texture if scenery != null else null
+	_check(surround != null and surround == CastSprites.load_texture(surround_path)
+		and surround != CastSprites.load_texture("res://assets/storybook-surrounds/village_square.png"),
+		"Stock Truth uses its own records-room surround")
+	_check(board.foreground_above_scenery(), "Records-room tactical art and figures render above scenery")
+	var bookcase := CastSprites.load_texture(bookcase_path)
+	var props: Array = board.get("_stock_mission_props").get("props", [])
+	var ids := ["truth_crate_b", "truth_crate_c", "truth_crate_d", "truth_crate_e", "truth_crate_f"]
+	_check(props.size() == ids.size(), "Records room has exactly five bookcase props")
+	for index in range(ids.size()):
+		_check(_truth_prop_at(props, ids[index], Vector2i(index + 1, 1), bookcase),
+			ids[index] + " uses the shared bookcase texture on its occupied cell")
+	var state: Dictionary = scene.get("_state")
+	var moved := Board.entity(state, ids[0])
+	var destroyed := Board.entity(state, ids[1])
+	if not moved.is_empty() and not destroyed.is_empty():
+		moved.position = Vector2i(1, 0)
+		destroyed.hp = 0
+		scene.call("_refresh")
+		props = board.get("_stock_mission_props").get("props", [])
+		_check(_truth_prop_at(props, ids[0], Vector2i(1, 0), bookcase)
+			and not _truth_prop_at(props, ids[0], Vector2i(1, 1), bookcase),
+			"Bookcase artwork follows its moved object")
+		_check(not props.any(func(prop): return prop.get("obstacle_id") == ids[1]),
+			"Destroyed bookcase no longer has artwork")
+	var cells: Dictionary = board.get("_cells").duplicate()
+	var stock := await _render(cells)
+	await _launch("learning_the_truth", ProjectSettings.globalize_path(fixture))
+	var custom_cells: Dictionary = board.get("_cells").duplicate()
+	_check(board.get("_stock_mission_props").get("props", []).is_empty(),
+		"External ID-colliding records room does not receive stock bookcase props")
+	var custom := await _render(custom_cells)
+	_check(custom_cells == cells and board.get("_painting") == null,
+		"External ID-colliding records room keeps geometry without stock ground")
+	_check(_difference(stock, custom, Rect2i(Vector2i.ZERO, stock.get_size())) > 0.05,
+		"Stock records-room ground differs from custom fallback")
+	page = scene.get("_storybook_page")
+	scenery = page.get("_scenery") if page != null else null
+	_check(surround == null or scenery == null or scenery.texture != surround,
+		"External ID-colliding records room does not receive stock surround")
+
+
+func _truth_prop_at(props: Array, id: String, cell: Vector2i, texture: Texture2D) -> bool:
+	if texture == null:
+		return false
+	for prop: Dictionary in props:
+		if prop.get("obstacle_id") == id and prop.get("cell") == cell and prop.get("texture") == texture:
+			return true
+	return false
 
 
 func _test_tragedy_estate(catalog: Dictionary) -> void:

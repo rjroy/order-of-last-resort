@@ -618,6 +618,7 @@ func _process(delta: float) -> void:
 	if _playback.pending():
 		var obstacle_visuals := _obstacle_visuals()
 		var door_hp := _story_door_hp()
+		var hidden_paths := _pending_path_reveals()
 		var beats: Array = _playback.advance(delta_ms)
 		var presentation := _playback.presentation_beats()
 		for beat: Dictionary in presentation:
@@ -633,7 +634,8 @@ func _process(delta: float) -> void:
 			for id in _play_dead_corpses.keys():
 				if _units_by_id.get(id, {}).get("label") != "Corpse":
 					_play_dead_corpses.erase(id)
-		if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp():
+		if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp() \
+				or hidden_paths != _pending_path_reveals():
 			_queue_tactical_redraw()
 		_sync_playback_geometry()
 		for entry in _playback.active():
@@ -992,6 +994,10 @@ func _draw_tactical_layer() -> void:
 	_ink_canvas = self
 
 
+func _pending_path_reveals() -> Array:
+	return _overlay.get("path_owners", []).filter(func(id): return _playback.has_pending_reveal(str(id)))
+
+
 func _draw_tactical() -> void:
 	var painted: bool = _painting != null and _bounds.position == Vector2i.ZERO \
 		and _bounds.size == _painting.dimensions
@@ -1036,8 +1042,12 @@ func _draw_tactical() -> void:
 			_at(_tile_origin(cell))
 			_draw_painted_grid(cell)
 	_at(Vector2.ZERO)
-	for path in _overlay.get("paths", []):
-		_draw_path(path)
+	var paths: Array = _overlay.get("paths", [])
+	var owners: Array = _overlay.get("path_owners", [])
+	for index in range(paths.size()):
+		if index < owners.size() and _playback.has_pending_reveal(str(owners[index])):
+			continue
+		_draw_path(paths[index])
 	var escort: Array = _overlay.get("forecast_escort_cells", [])
 	if escort.size() == 2:
 		_draw_dragon_span(_tile_origin(escort[0]), escort[1] - escort[0], true)
@@ -1046,8 +1056,22 @@ func _draw_tactical() -> void:
 		_at(_tile_origin(cell))
 		_draw_overlays(cell)
 	for obstacle: Dictionary in _presentation_obstacles():
-		if _stock_mission_props.get("props", []).any(func(row: Dictionary) -> bool:
-				return row.get("obstacle_id", "") == obstacle.id):
+		var matching_props: Array = _stock_mission_props.get("props", []).filter(func(row: Dictionary) -> bool:
+			return row.get("obstacle_id", "") == obstacle.id)
+		var bookcase_texture: Texture2D
+		if not matching_props.is_empty() and matching_props[0].get("kind") == "bookcase":
+			bookcase_texture = matching_props[0].get("texture")
+		elif painted and _painting_board_id == "truth_storehouse" and obstacle.id in StockMissionProps.TRUTH_BOOKCASE_IDS:
+			# A destroyed object can remain projected until its committed impact.
+			bookcase_texture = CastSprites.load_texture(StockMissionProps.TRUTH_BOOKCASE)
+		if bookcase_texture != null:
+			var bookcase_position: Variant = _obstacle_position(obstacle)
+			if bookcase_position is Vector2:
+				_at(bookcase_position)
+				_ink_canvas.draw_texture_rect(bookcase_texture, Rect2(Vector2.ZERO, TILE), false)
+				_draw_health(obstacle, false, false)
+			continue
+		if not matching_props.is_empty() and matching_props[0].get("kind") != "bookcase":
 			continue
 		var position: Variant = _obstacle_position(obstacle)
 		if position is Vector2:
@@ -1081,6 +1105,8 @@ func _draw_stock_mission_props() -> void:
 			continue
 		if row.kind == "blocking_wagon" and row.get("texture_path") == StockMissionProps.TRAGEDY_WAGON:
 			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
+			continue
+		if row.kind == "bookcase":
 			continue
 		var center := Vector2(0.72, 0.36) * TILE
 		var maximum := Vector2(0.40, 0.55) * TILE

@@ -904,7 +904,15 @@ static func _ordinary_events(state: Dictionary, event: Dictionary, action: Dicti
 			var arrival: Dictionary = actors.get(owner, {})
 			var vent: bool = arrival.get("character_id") == "mountain_vent_creature" \
 				and state.get("mission_id") in ["empty_mountain", "one_last_flight"]
-			if not positions.has(owner) and (vent or objective.get("handler") == "survive"):
+			if not positions.has(owner) and objective.get("handler") == "report_race" \
+					and not arrival.is_empty() and arrival.get("character_id") == objective.get("guard_character") \
+					and event.get("position") is Vector2i and event.position in objective.get("guard_entries", []):
+				result.append({"unit_id": owner, "cast_key": cast_key_for(state, arrival), "clip": "",
+					"ordinary_presentation": true, "ordinary_role": kind, "source_cell": event.position,
+					"actor_cell": event.position, "target_id": "", "recipients": [],
+					"presentation_kind": "projection", "reveal_at_start": true,
+					"after_round": true, "action_beat": false})
+			elif not positions.has(owner) and (vent or objective.get("handler") == "survive"):
 				var cue := _event_cue(state, arrival, kind, event.get("position"))
 				if not cue.is_empty():
 					if vent:

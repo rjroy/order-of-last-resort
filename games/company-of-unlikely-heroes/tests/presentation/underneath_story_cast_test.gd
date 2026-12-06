@@ -96,9 +96,6 @@ func _initialize() -> void:
 			_check(defs.behaviors.powder_seller_flee == {"handler": "seller_flee", "params": {"move_ability": "move"}},
 				"Seller flees using the existing movement ability")
 			_check(state.objective.get("handler") == "seller_chase", "Source retains the Seller chase")
-		if mission == "learning_the_truth":
-			_check(defs.missions.learning_the_truth.objective.get("guard_character") == "grunt",
-				"Truth reinforcements retain the shared grunt definition")
 		if mission == "noble_villainy":
 			_check(state.objective.get("handler") == "stair_control",
 				"Finale retains stair control")

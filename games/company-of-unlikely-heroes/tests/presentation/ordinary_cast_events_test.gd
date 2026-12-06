@@ -19,6 +19,7 @@ func _initialize() -> void:
 	_empowered_actions()
 	_swap_and_reinforcement()
 	_objectives()
+	_report_guard_arrivals()
 	_validation()
 	for message in failures:
 		push_error("FAIL: " + message)
@@ -237,6 +238,93 @@ func _objectives() -> void:
 	_check(destroyed.get("clip") == "fall" \
 		and Cues.held_clip_for(plan.result, wreck, Cues.presentation_for(plan.result, wreck)) == "wreck",
 		"Only the destroyed objective wagon has the wreck pose")
+
+
+func _report_guard_arrivals() -> void:
+	_bind("wizard", {"actions": {"wizard_blast": {"handler": "blast", "clip": "fixture_blast"}}})
+	var state: Dictionary = Rules.open_mission(defs, "learning_the_truth", ["knight", "healer", "wizard"])
+	_check(not state.is_empty(), "Report guard playback fixture opens")
+	if state.is_empty():
+		return
+	state.orders = {}
+	for unit: Dictionary in state.units:
+		if unit.id == "wizard":
+			unit.position = Vector2i(2, 0)
+		elif unit.id == "bailiff":
+			unit.hp = 100
+			unit.max_hp = 100
+	state = rules.choose_manual(state, "wizard", "wizard_blast", "bailiff")
+	var plan: Dictionary = rules.preview_round(state)
+	_check(plan.get("valid", false), "Report guard playback fixture forecasts the Bailiff hit")
+	if not plan.get("valid", false):
+		return
+	var arrivals: Array = plan.events.filter(func(event): return event.get("type") == "reserve_arrival")
+	_check(arrivals.size() == 2, "Both clear report entrances actually produce arrival events")
+	if arrivals.size() != 2:
+		return
+	var cues := Cues.build(state, plan.result, plan.events)
+	var arrival_cues: Array = []
+	for event: Dictionary in arrivals:
+		var cue := _cue(cues, event.unit_id, "reserve_arrival")
+		if not cue.is_empty():
+			arrival_cues.append(cue)
+	_check(arrival_cues.size() == 2, "Actual report guards each receive an end-of-round reveal cue")
+	if arrival_cues.size() == 2:
+		var scheduled := true
+		for cue: Dictionary in arrival_cues:
+			scheduled = scheduled and cue.get("reveal_at_start", false) and cue.get("after_round", false)
+		_check(scheduled, "Report guards reveal at their end-of-round cue, not before the Bailiff hit")
+		var clip := Sprites.Clip.new()
+		clip.total_ms = 300.0
+		var art := Sprites.new()
+		art.set("_actors", {"fixture_wizard": {"fixture_blast": clip}})
+		var playback := Playback.new()
+		playback.enqueue(cues, art)
+		var board: Control = load("res://presentation/battle/bridge_art.gd").new()
+		board.set("_playback", playback)
+		board.set("_overlay", {"path_owners": [arrivals[0].unit_id, "wizard", arrivals[1].unit_id]})
+		_check(board.call("_pending_path_reveals") == [arrivals[0].unit_id, arrivals[1].unit_id],
+			"Only unrevealed actors' forecast paths are hidden")
+		var entries: Array = playback.get("_entries")
+		var hit_entry: Variant = null
+		var starts := {}
+		for entry: Playback.Entry in entries:
+			if entry.cue.get("unit_id") == "wizard" and entry.cue.get("ordinary_role") == "action":
+				hit_entry = entry
+			if entry.cue.get("ordinary_role") == "reserve_arrival":
+				starts[entry.cue.unit_id] = -entry.elapsed_ms
+		for event: Dictionary in arrivals:
+			var start: float = starts.get(event.unit_id, -1.0)
+			_check(hit_entry != null and start > -hit_entry.elapsed_ms + hit_entry.impact_ms,
+				"Report guard reveal is scheduled after the actual injury impact (start %s, hit %s)" % [start, hit_entry])
+			var individual := Playback.new()
+			individual.enqueue(cues, art)
+			_check(individual.has_pending_reveal(event.unit_id), "Report guard is hidden before its arrival cue")
+			if start > 0.0:
+				individual.advance(start - 0.01)
+				_check(individual.has_pending_reveal(event.unit_id), "Report guard remains hidden until its own cue")
+				individual.advance(0.02)
+				_check(not individual.has_pending_reveal(event.unit_id), "Report guard appears at its arrival cue")
+		playback.advance(10000.0)
+		_check(board.call("_pending_path_reveals").is_empty(), "Guard paths return after their reveals")
+		# The unmounted board has not parented its two drawing nodes in _ready.
+		board.get("_tactical").free()
+		board.get("_figures").free()
+		board.free()
+
+	var blocked := state.duplicate(true)
+	for unit: Dictionary in blocked.units:
+		if unit.id == "healer":
+			unit.position = Vector2i(6, 4)
+	var blocked_plan: Dictionary = rules.preview_round(blocked)
+	if blocked_plan.get("valid", false):
+		var blocked_cues := Cues.build(blocked, blocked_plan.result, blocked_plan.events)
+		var blocked_events: Array = blocked_plan.events.filter(func(event): return event.get("type") == "reserve_blocked")
+		_check(blocked_events.size() == 1 and blocked_events[0].get("position") == Vector2i(6, 4)
+			and _cue(blocked_cues, "report_guard_2", "reserve_arrival").is_empty(),
+			"Blocked report entry produces no guard reveal cue")
+	else:
+		_check(false, "Blocked report guard playback fixture forecasts")
 
 
 func _validation() -> void:

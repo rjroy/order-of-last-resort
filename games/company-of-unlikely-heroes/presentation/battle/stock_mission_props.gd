@@ -7,6 +7,8 @@ const Objectives := preload("res://rules/frontier_objectives.gd")
 
 const ART_DIR := "res://assets/stock-mission-props/"
 const TRAGEDY_WAGON := "res://assets/underneath-tactical/tragedy-estate/wagon.png"
+const TRUTH_BOOKCASE := "res://assets/underneath-tactical/truth-storehouse/bookcase.png"
+const TRUTH_BOOKCASE_IDS := ["truth_crate_b", "truth_crate_c", "truth_crate_d", "truth_crate_e", "truth_crate_f"]
 const GOAL := Vector2i(6, 2)
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
 const PEN := [Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3),
@@ -117,6 +119,9 @@ static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 		"preventing_a_tragedy":
 			if state.get("board_id") == "tragedy_estate" and objective.get("handler") == "intervention":
 				_add_tragedy_wagons(view, state)
+		"learning_the_truth":
+			if state.get("board_id") == "truth_storehouse" and objective.get("handler") == "report_race":
+				_add_truth_bookcases(view, state)
 		"dont_wake_the_giant":
 			if state.get("board_id") == "frontier_treasure_board" \
 					and objective.get("handler") == "treasure_noise" and objective.get("treasure") == GOAL:
@@ -150,6 +155,17 @@ static func _add_tragedy_wagons(view: Dictionary, state: Dictionary) -> void:
 		if Board.alive(wagon):
 			view.props.append({"kind": "blocking_wagon", "cell": wagon.position, "texture": texture,
 				"texture_path": TRAGEDY_WAGON, "obstacle_id": wagon.id})
+
+
+static func _add_truth_bookcases(view: Dictionary, state: Dictionary) -> void:
+	var texture := CastSprites.load_texture(TRUTH_BOOKCASE)
+	if texture == null:
+		return
+	for id in TRUTH_BOOKCASE_IDS:
+		var bookcase := Board.entity(state, id)
+		if Board.alive(bookcase) and bookcase.get("object_id") == "truth_bookcase":
+			view.props.append({"kind": "bookcase", "cell": bookcase.position, "texture": texture,
+				"texture_path": TRUTH_BOOKCASE, "obstacle_id": bookcase.id})
 
 
 static func _same_cells(value: Variant, expected: Array) -> bool:

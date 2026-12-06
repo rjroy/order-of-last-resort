@@ -4,6 +4,7 @@ extends SceneTree
 const Board = preload("res://rules/board.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
+const Cues = preload("res://presentation/cast/cast_cues.gd")
 
 const MISSION := "learning_the_truth"
 const PARTY := ["knight", "healer", "wizard"]
@@ -51,12 +52,29 @@ func _test_opening(state: Dictionary, defs: Dictionary) -> void:
 			break
 	_check(not bailiff_id.is_empty(), "The Bailiff starts alive at A1")
 	_check(state.objective.get("exit") == EXIT, "The shared exit is A3")
+	var bookcases: Array = []
 	for x in range(1, 6):
 		var cell := Vector2i(x, 1)
 		var crate := _obstacle_at(state, cell)
 		_check(not crate.is_empty() and Board.capable(state, crate, "blocks_movement")
 			and Board.capable(state, crate, "pushable") and Board.capable(state, crate, "damageable"),
 			"A blocking pushable destructible crate starts at " + Board.coordinate(cell))
+		bookcases.append(crate)
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boards/manifest.json"))
+	var registered: Dictionary = manifest.get("boards", {}) if manifest is Dictionary else {}
+	if registered.has("truth_storehouse"):
+		_check(bookcases.all(func(item): return item.get("object_id") == "truth_bookcase"),
+			"All five report-room blockers use the mission-local Bookcase")
+		_check(defs.get("objects", {}).has("truth_bookcase"), "Mission-local Bookcase definition exists")
+	if registered.has("truth_storehouse") and defs.get("objects", {}).has("truth_bookcase"):
+		var actual: Dictionary = defs.objects.truth_bookcase.duplicate(true)
+		var original: Dictionary = defs.objects.crate.duplicate(true)
+		_check(actual.get("label") == "Bookcase", "The report-room blocker is labelled Bookcase")
+		actual.erase("label")
+		original.erase("label")
+		actual.erase("art_key")
+		original.erase("art_key")
+		_check(actual == original, "Bookcase retains the crate's complete mechanical profile")
 
 
 func _obstacle_at(state: Dictionary, cell: Vector2i) -> Dictionary:
@@ -341,11 +359,49 @@ func _test_guards(opening: Dictionary) -> void:
 	bailiff.max_hp = 100
 	var original_count: int = state.units.size()
 	state = rules.choose_manual(state, "wizard", "wizard_blast", bailiff_id)
+	var blocked := state.duplicate(true)
+	Board.entity(blocked, "healer").position = Vector2i(6, 4)
+	var blocked_plan := _forecast(blocked, "First Bailiff hit with G5 occupied")
+	if not blocked_plan.is_empty():
+		var blocked_events: Array = blocked_plan.events.filter(func(event): return event.get("type") == "reserve_blocked")
+		var arrived: Array = blocked_plan.events.filter(func(event): return event.get("type") == "reserve_arrival")
+		_check(blocked_events.size() == 1 and blocked_events[0].get("position") == Vector2i(6, 4)
+			and arrived.size() == 1 and arrived[0].get("position") == Vector2i(0, 4),
+			"Occupied G5 skips that guard while the A5 guard arrives")
+		_commit_matches(blocked, blocked_plan, "First Bailiff hit with G5 occupied")
 	var hit := _forecast(state, "First Bailiff hit")
 	if hit.is_empty():
 		return
 	_check(Board.entity(hit.result, bailiff_id).hp < 100, "The control actually damages the Bailiff")
 	_check(hit.result.units.size() > original_count, "First HP loss to Bailiff calls guards")
+	var arrivals: Array = hit.events.filter(func(event): return event.get("type") == "reserve_arrival")
+	_check(arrivals.size() == 2 and arrivals.any(func(event): return event.get("position") == Vector2i(0, 4))
+		and arrivals.any(func(event): return event.get("position") == Vector2i(6, 4)),
+		"First Bailiff damage calls exactly one guard to each of A5 and G5")
+	var household := true
+	for event: Dictionary in arrivals:
+		var guard: Dictionary = Board.entity(hit.result, event.get("unit_id", ""))
+		if guard.is_empty() or Cues.cast_key_for(hit.result, guard) != "noble_spear_guard":
+			household = false
+	_check(arrivals.size() == 2 and household, "Both actually arriving guards select the household spear cast")
+	if household and arrivals.size() == 2:
+		for event: Dictionary in arrivals:
+			var guard: Dictionary = Board.entity(hit.result, event.unit_id)
+			var presentation: Dictionary = Cues.presentation_for(hit.result, guard)
+			var actions: Dictionary = presentation.get("actions", {})
+			var strike: Dictionary = actions.get("grunt_strike", {})
+			_check(actions.get("move", {}).get("handler") == "move" \
+				and actions.get("move", {}).get("clip") == "advance" \
+				and strike.get("handler") == "attack" and strike.get("clip") == "close_strike" \
+				and strike.get("impact_frame") == 10 and presentation.get("hit") == "hit" \
+				and presentation.get("defeat") == "defeat",
+				"Arriving guard maps movement, strike contact F10, hit and defeat")
+			var actual: Dictionary = Catalog.profile(hit.result.catalog.defs, guard.character_id)
+			var original: Dictionary = Catalog.profile(hit.result.catalog.defs, "grunt")
+			for field in ["art_key", "art_variant", "cast_key", "cast_art_key", "cast_variant", "cast_team", "cast_presentation"]:
+				actual.erase(field)
+				original.erase(field)
+			_check(actual == original, "Arriving household guard retains the grunt gameplay profile")
 	state = _commit_matches(state, hit, "First Bailiff hit")
 	if state.outcome != "ongoing":
 		return

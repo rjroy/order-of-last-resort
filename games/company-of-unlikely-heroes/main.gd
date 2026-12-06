@@ -2714,6 +2714,7 @@ func _refresh_board() -> void:
 			overlay["chosen_target"] = _draft_target_cell
 		var hits: Array = []
 		var paths: Array = []
+		var path_owners: Array = []
 		var threat_cells := {}
 		var displaced: Dictionary = {}
 		var event_impacts := _event_impact_cells()
@@ -2745,14 +2746,16 @@ func _refresh_board() -> void:
 				and _planned_state.overrides[entity.id].ability_id == "move"
 			if predicted.position != entity.position and not displaced.has(entity.id) and not manual_move:
 				paths.append([entity.position, predicted.position])
+				path_owners.append(entity.id)
 				if Board.alive(predicted) and entity.id == _state.objective.get("subject") \
 						and entity.has("footprint_offsets"):
 					overlay["forecast_escort_cells"] = Board.occupied_cells(predicted)
-		paths.append_array(_ordered_displacement_paths(displaced))
+		paths.append_array(_ordered_displacement_paths(displaced, path_owners))
 		overlay["impact"] = hits
 		if not threat_cells.is_empty():
 			overlay["threat"] = threat_cells.keys()
 		overlay["paths"] = paths
+		overlay["path_owners"] = path_owners
 	_board.set_render_state(_painted_cells, units, overlay, story_art, side_road_art, stock_mission_props)
 	if _board_cues != null:
 		var suppressed: Array = story_art.get("suppressed_markers", []) \
@@ -2867,7 +2870,7 @@ func _shared_enemy_art() -> Dictionary:
 	return shared
 
 
-func _ordered_displacement_paths(displaced: Dictionary) -> Array:
+func _ordered_displacement_paths(displaced: Dictionary, owners: Array) -> Array:
 	# Replay position-bearing events in order, so a move before or after a displacement
 	# does not become a misleading straight line to the final position.
 	var positions: Dictionary = {}
@@ -2877,25 +2880,26 @@ func _ordered_displacement_paths(displaced: Dictionary) -> Array:
 	for event in _plan.events:
 		match event.type:
 			"move":
-				_trace_position(positions, paths, displaced, event.unit_id, event.position)
+				_trace_position(positions, paths, owners, displaced, event.unit_id, event.position)
 			"summon":
 				positions[event.summon_id] = event.position
 			"push", "pull", "repel":
 				# A shift can affect a piece that was not on the opening board.
 				if event.has("from_position"):
 					positions[event.target_id] = event.from_position
-				_trace_position(positions, paths, displaced, event.target_id, event.position)
+				_trace_position(positions, paths, owners, displaced, event.target_id, event.position)
 				if event.has("recoil_position"):
-					_trace_position(positions, paths, displaced, event.unit_id, event.recoil_position)
+					_trace_position(positions, paths, owners, displaced, event.unit_id, event.recoil_position)
 			"swap":
-				_trace_position(positions, paths, displaced, event.unit_id, event.position)
-				_trace_position(positions, paths, displaced, event.target_id, event.target_position)
+				_trace_position(positions, paths, owners, displaced, event.unit_id, event.position)
+				_trace_position(positions, paths, owners, displaced, event.target_id, event.target_position)
 	return paths
 
 
-func _trace_position(positions: Dictionary, paths: Array, displaced: Dictionary, id: String, destination: Vector2i) -> void:
+func _trace_position(positions: Dictionary, paths: Array, owners: Array, displaced: Dictionary, id: String, destination: Vector2i) -> void:
 	if displaced.has(id) and positions.has(id) and positions[id] != destination:
 		paths.append([positions[id], destination])
+		owners.append(id)
 	positions[id] = destination
 
 

@@ -74,7 +74,94 @@ func _run() -> void:
 	_check(board.cell_at(board.cell_center(Vector2i(2, 2))) == Vector2i(2, 2),
 		"Fallback preserves grid hit testing")
 	await _test_beginning()
+	await _test_powder_market(catalog)
 	_finish()
+
+
+func _test_powder_market(catalog: Dictionary) -> void:
+	var definition: Dictionary = catalog.boards.get("powder_market", {})
+	var blocked: Array = []
+	for tile in definition.get("tiles", []):
+		if not catalog.tiles.get(tile.get("type", ""), {}).get("passable", true):
+			blocked.append(tile.get("at"))
+	var expected := [Vector2(5, 0), Vector2(6, 0), Vector2(5, 4), Vector2(6, 4)]
+	_check(_same_numeric_cells(blocked, expected),
+		"Powder Market has exactly the four building blockers F1, G1, F5 and G5")
+	var exits: Array = definition.get("zones", {}).get("seller_exits", [])
+	var expected_exits := [Vector2(6, 1), Vector2(6, 2), Vector2(6, 3)]
+	_check(_same_numeric_cells(exits, expected_exits),
+		"Powder Market retains exactly the three Seller exits G2, G3 and G4")
+
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boards/manifest.json"))
+	var boards: Dictionary = manifest.get("boards", {}) if manifest is Dictionary else {}
+	_check(boards.has("powder_market"), "Powder Market has dedicated registered ground")
+	if not boards.has("powder_market"):
+		return
+	var entry: Dictionary = boards.powder_market
+	var ground_path := "res://assets/boards/powder_market.png"
+	_check(entry.get("file") == "powder_market.png", "Powder Market registers its dedicated ground file")
+	_check(_numeric_pair(entry.get("board_dimensions"), Vector2(7, 5)),
+		"Powder Market ground is registered for its 7 by 5 board")
+	var fit: Dictionary = entry.get("registration", {})
+	_check(_numeric_pair(fit.get("a1_center_px"), Vector2(272, 176))
+		and _numeric_pair(fit.get("column_px"), Vector2(184, 18))
+		and _numeric_pair(fit.get("row_px"), Vector2(-28, 146)), "Powder Market uses Line registration")
+	_check_art(ground_path, Vector2i(1536, 1024), false)
+	var surround_path := "res://assets/storybook-surrounds/powder_market.png"
+	_check_art(surround_path, Vector2i(1280, 820), true)
+	var tactical_path := "res://assets/underneath-tactical/powder-market/"
+	for name in ["north-shop", "south-shop"]:
+		_check_art(tactical_path + name + ".png", Vector2i(576, 240), true)
+	_check_art(tactical_path + "exit-sill.png", Vector2i(288, 240), true)
+
+	await _launch("source_of_the_powder")
+	var painting: Variant = board.get("_painting")
+	_check(board.get("_painting_board_id") == "powder_market" and painting != null,
+		"Stock Powder Market actually loads its registered ground")
+	var page: Variant = scene.get("_storybook_page")
+	var scenery: Variant = page.get("_scenery") if page != null else null
+	var stock_surround: Texture2D = scenery.texture if scenery != null else null
+	_check(stock_surround != null and stock_surround == CastSprites.load_texture(surround_path)
+		and stock_surround != CastSprites.load_texture("res://assets/storybook-surrounds/village_square.png"),
+		"Stock Powder Market uses its own surround, not the generic village square")
+	_check(board.foreground_above_scenery(), "Powder Market tactical marks and figures render above scenery")
+	var cells: Dictionary = board.get("_cells").duplicate()
+	var stock := await _render(cells)
+	_check(board.cell_at(board.cell_center(Vector2i(6, 2))) == Vector2i(6, 2),
+		"Powder Market retains exit hit testing")
+
+	await _launch("source_of_the_powder", ProjectSettings.globalize_path(fixture))
+	var custom_cells: Dictionary = board.get("_cells").duplicate()
+	var custom := await _render(custom_cells)
+	_check(custom_cells == cells and board.get("_painting") == null,
+		"External ID-colliding Powder Market keeps its geometry without stock ground")
+	_check(_difference(stock, custom, Rect2i(Vector2i.ZERO, stock.get_size())) > 0.25,
+		"Stock Powder Market paints distinct ground rather than the custom fallback")
+	page = scene.get("_storybook_page")
+	scenery = page.get("_scenery") if page != null else null
+	_check(stock_surround == null or scenery == null or scenery.texture != stock_surround,
+		"External ID-colliding Powder Market does not receive the stock surround")
+
+
+func _same_numeric_cells(actual: Array, expected: Array) -> bool:
+	if actual.size() != expected.size():
+		return false
+	for cell: Vector2 in expected:
+		if not actual.any(func(value): return _numeric_pair(value, cell)):
+			return false
+	return true
+
+
+func _check_art(path: String, dimensions: Vector2i, transparent: bool) -> void:
+	if not FileAccess.file_exists(path):
+		_check(false, "Powder Market artwork exists: " + path)
+		return
+	var image := Image.load_from_file(path)
+	_check(image != null and not image.is_empty() and image.get_size() == dimensions,
+		"Powder Market artwork has the registered dimensions: " + path)
+	if image != null and not image.is_empty() and transparent:
+		_check(image.detect_alpha() != Image.ALPHA_NONE and image.get_used_rect().has_area(),
+			"Powder Market layer contains visible pixels and transparency: " + path)
 
 
 func _test_beginning() -> void:

@@ -19,6 +19,7 @@ const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
 const BEGINNING_ART := "res://assets/underneath-tactical/beginning-stair/"
 const BEGINNING_TREADS := ["a", "b", "c"]
 const BEGINNING_FORECAST_OFFSET := Vector2(0, 80.0 * 11.0 / 240.0)
+const POWDER_MARKET_ART := "res://assets/underneath-tactical/powder-market/"
 
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
@@ -1012,7 +1013,7 @@ func _draw_tactical() -> void:
 				_draw_painted_tile(cell, not ford.is_empty() and cell.x == SideRoadArt.FORD.x)
 		else:
 			_draw_tile(cell)
-		if _cells[cell] == "market_facade":
+		if _cells[cell] == "market_facade" and not (painted and _painting_board_id == "powder_market"):
 			_draw_market_facade(cell)
 		if cell in bridge_cracks:
 			_draw_bridge_crack(cell)
@@ -1206,6 +1207,8 @@ func _irrigation_ford() -> Dictionary:
 
 
 func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
+	if _painting_board_id == "powder_market":
+		_draw_powder_market_piece(cell)
 	if _painting_board_id == "beginning_stair":
 		if cell == Vector2i(5, 0):
 			_draw_beginning_piece("f1-sill")
@@ -1229,6 +1232,23 @@ func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
 			# Mark the drop even where the painted rock or shoreline wanders into the cell.
 			_line([Vector2(6, 19), Vector2(6, 6), Vector2(19, 6)], GAP_TICKS, 1.55)
 			_line([TILE - Vector2(6, 19), TILE - Vector2(6, 6), TILE - Vector2(19, 6)], GAP_TICKS, 1.55)
+
+
+func _draw_powder_market_piece(cell: Vector2i) -> void:
+	var piece := ""
+	var extent := TILE
+	if cell == Vector2i(5, 0):
+		piece = "north-shop"
+		extent.x *= 2
+	elif cell == Vector2i(5, 4):
+		piece = "south-shop"
+		extent.x *= 2
+	elif cell.x == 6 and cell.y >= 1 and cell.y <= 3:
+		piece = "exit-sill"
+	if not piece.is_empty():
+		var texture := CastSprites.load_texture(POWDER_MARKET_ART + piece + ".png")
+		if texture != null:
+			_ink_canvas.draw_texture_rect(texture, Rect2(Vector2.ZERO, extent), false)
 
 
 func _draw_beginning_piece(piece: String, offset := Vector2.ZERO) -> void:

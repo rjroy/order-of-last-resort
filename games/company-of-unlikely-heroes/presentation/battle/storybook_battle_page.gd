@@ -48,7 +48,7 @@ const BOARD_SURROUNDS := {
 	"road_scree_board": "res://assets/storybook-surrounds/dragon_empty_mountain_board.png",
 	"dragon_last_flight_board": "res://assets/storybook-surrounds/dragon_last_flight_board.png",
 	"village_square": "res://assets/storybook-surrounds/village_square.png",
-	"powder_market": "res://assets/storybook-surrounds/village_square.png",
+	"powder_market": "res://assets/storybook-surrounds/powder_market.png",
 	"truth_storehouse": "res://assets/storybook-surrounds/village_square.png",
 	"noble_stair": "res://assets/storybook-surrounds/village_square.png",
 	"beginning_stair": "res://assets/storybook-surrounds/beginning_stair.png",

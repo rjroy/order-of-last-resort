@@ -22,7 +22,7 @@ const CASES := {
 		"pursuit_rear": ["noble_spear_guard", Vector2i(0, 2)],
 	},
 	"learning_the_truth": {
-		"bailiff": ["captain", Vector2i(0, 0)],
+		"bailiff": ["underneath_bailiff", Vector2i(0, 0)],
 	},
 	"noble_villainy": {
 		"stair_archer": ["noble_bow_guard", Vector2i(5, 2)],
@@ -51,7 +51,7 @@ func _initialize() -> void:
 			var selected := Cues.cast_key_for(state, unit)
 			_check(selected == expected[0],
 				"%s / %s selects %s through runtime cast lookup" % [mission, id, expected[0]])
-			if selected == expected[0] and selected in ["noble_spear_guard", "noble_bow_guard", "underneath_noble", "underneath_bomber", "underneath_seller"]:
+			if selected == expected[0] and selected in ["noble_spear_guard", "noble_bow_guard", "underneath_noble", "underneath_bomber", "underneath_seller", "underneath_bailiff"]:
 				_presentation(state, unit, selected)
 			if mission == "noble_villainy":
 				_same_mechanics(defs, unit.character_id, "archer" if id == "stair_archer" else "grunt")
@@ -96,6 +96,21 @@ func _initialize() -> void:
 			_check(defs.behaviors.powder_seller_flee == {"handler": "seller_flee", "params": {"move_ability": "move"}},
 				"Seller flees using the existing movement ability")
 			_check(state.objective.get("handler") == "seller_chase", "Source retains the Seller chase")
+		if mission == "learning_the_truth":
+			var bailiff: Dictionary = Catalog.profile(defs, "truth_bailiff")
+			_check(bailiff.get("class") == "enemy" and bailiff.get("label") == "Bailiff" \
+				and bailiff.get("max_hp") == 8 and bailiff.get("abilities") == ["move", "grunt_strike"] \
+				and bailiff.get("behavior") == "truth_report_runner",
+				"Bailiff retains identity, health, abilities and report-runner behavior")
+			_check(defs.behaviors.truth_report_runner == {"handler": "report_runner",
+				"params": {"move_ability": "move", "ability": "grunt_strike"}},
+				"Bailiff retains the report-runner movement and attack")
+			_check(state.objective.get("report_position") == Vector2i(6, 0) \
+				and state.objective.get("report_carrier") == "",
+				"Report starts loose at G1, not attached to the Bailiff")
+			var guard := {"id": "report_guard_fixture", "character_id": state.objective.get("guard_character", "")}
+			_check(Cues.cast_key_for(state, guard) == "noble_spear_guard",
+				"Truth reinforcements retain their household spear cast")
 		if mission == "noble_villainy":
 			_check(state.objective.get("handler") == "stair_control",
 				"Finale retains stair control")
@@ -105,6 +120,12 @@ func _initialize() -> void:
 		var ferryman: Dictionary = Board.entity(rescue, "civilian")
 		_check(not ferryman.is_empty() and Cues.cast_key_for(rescue, ferryman) == "ferryman",
 			"The unrelated stock Ferryman retains his cast")
+	var captain_battle: Dictionary = Rules.open_mission(defs, "cowardly_captain", ["knight", "healer", "wizard"])
+	_check(not captain_battle.is_empty(), "The unrelated stock Captain battle opens")
+	if not captain_battle.is_empty():
+		var captain: Dictionary = Board.entity(captain_battle, "captain_3")
+		_check(not captain.is_empty() and Cues.cast_key_for(captain_battle, captain) == "captain",
+			"The unrelated stock Captain retains his cast")
 	for failure: String in failures:
 		printerr("FAIL: ", failure)
 	if failures.is_empty():
@@ -139,6 +160,11 @@ func _presentation(state: Dictionary, unit: Dictionary, key: String) -> void:
 		var strike: Dictionary = actions.get(ability, {})
 		_check(strike.get("handler") == "attack" and strike.get("clip") == "close_strike" \
 			and strike.get("impact_frame") == 10, unit.id + " maps the spear strike to contact F10")
+	elif key == "underneath_bailiff":
+		var strike: Dictionary = actions.get("grunt_strike", {})
+		_check(actions.size() == 2 and strike.get("handler") == "attack" \
+			and strike.get("clip") == "close_strike",
+			"Bailiff maps the existing strike to close_strike")
 	elif key == "noble_bow_guard":
 		var shot: Dictionary = actions.get("archer_shot", {})
 		_check(shot.get("handler") == "attack" and shot.get("clip") == "draw_and_release",

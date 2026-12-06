@@ -9,6 +9,82 @@
     -0.435386419
   ],
   "actors": {
+    "underneath_bailiff": {
+      "source": "art/models/truth-bailiff/truth-bailiff.blend",
+      "sha256": "728e2dfced56b79ac35f41e84b475d96bdd1b127af0542e197fce2d035470acf",
+      "clips": {
+        "advance": {
+          "frames": [
+            {"source_frame": 1, "duration_ms": 125, "rect": [0, 0, 107, 211]},
+            {"source_frame": 4, "duration_ms": 125, "rect": [107, 0, 107, 211]},
+            {"source_frame": 7, "duration_ms": 125, "rect": [214, 0, 107, 211]},
+            {"source_frame": 10, "duration_ms": 125, "rect": [107, 0, 107, 211]},
+            {"source_frame": 13, "duration_ms": 125, "rect": [0, 0, 107, 211]},
+            {"source_frame": 16, "duration_ms": 125, "rect": [321, 0, 107, 211]},
+            {"source_frame": 19, "duration_ms": 125, "rect": [0, 211, 107, 211]},
+            {"source_frame": 22, "duration_ms": 125, "rect": [321, 0, 107, 211]},
+            {"source_frame": 25, "duration_ms": 42, "rect": [0, 0, 107, 211]}
+          ],
+          "loop": false, "anchor": [49, 191], "action": "Bailiff | Escape",
+          "path": "res://assets/cast/underneath_bailiff.png"
+        },
+        "hit": {
+          "frames": [
+            {"source_frame": 1, "duration_ms": 83, "rect": [107, 211, 109, 210]},
+            {"source_frame": 3, "duration_ms": 84, "rect": [216, 211, 109, 210]},
+            {"source_frame": 5, "duration_ms": 83, "rect": [325, 211, 109, 210]},
+            {"source_frame": 7, "duration_ms": 125, "rect": [325, 211, 109, 210]},
+            {"source_frame": 10, "duration_ms": 125, "rect": [0, 422, 109, 210]},
+            {"source_frame": 13, "duration_ms": 42, "rect": [107, 211, 109, 210]}
+          ],
+          "loop": false, "anchor": [52, 194], "action": "Bailiff | Hit",
+          "path": "res://assets/cast/underneath_bailiff.png"
+        },
+        "ready": {
+          "frames": [
+            {"source_frame": 1, "duration_ms": 292, "rect": [0, 1285, 106, 207]},
+            {"source_frame": 8, "duration_ms": 333, "rect": [106, 1285, 106, 207]},
+            {"source_frame": 16, "duration_ms": 333, "rect": [212, 1285, 106, 207]},
+            {"source_frame": 24, "duration_ms": 250, "rect": [318, 1285, 106, 207]},
+            {"source_frame": 30, "duration_ms": 334, "rect": [424, 1285, 106, 207]},
+            {"source_frame": 38, "duration_ms": 333, "rect": [530, 1285, 106, 207]},
+            {"source_frame": 46, "duration_ms": 125, "rect": [0, 1285, 106, 207]}
+          ],
+          "loop": true, "anchor": [49, 191], "action": "Bailiff | Check the aisle",
+          "path": "res://assets/cast/underneath_bailiff.png"
+        },
+        "close_strike": {
+          "frames": [
+            {"source_frame": 1, "duration_ms": 125, "rect": [570, 855, 118, 207]},
+            {"source_frame": 4, "duration_ms": 125, "rect": [0, 1078, 118, 207]},
+            {"source_frame": 7, "duration_ms": 83, "rect": [118, 1078, 118, 207]},
+            {"source_frame": 9, "duration_ms": 84, "rect": [236, 1078, 118, 207]},
+            {"source_frame": 11, "duration_ms": 125, "rect": [354, 1078, 118, 207]},
+            {"source_frame": 14, "duration_ms": 125, "rect": [472, 1078, 118, 207]},
+            {"source_frame": 17, "duration_ms": 166, "rect": [590, 1078, 118, 207]},
+            {"source_frame": 21, "duration_ms": 42, "rect": [570, 855, 118, 207]}
+          ],
+          "loop": false, "anchor": [49, 191], "action": "Bailiff | Palm check",
+          "path": "res://assets/cast/underneath_bailiff.png"
+        },
+        "defeat": {
+          "frames": [
+            {"source_frame": 1, "duration_ms": 125, "rect": [0, 632, 190, 223]},
+            {"source_frame": 4, "duration_ms": 167, "rect": [190, 632, 190, 223]},
+            {"source_frame": 8, "duration_ms": 166, "rect": [380, 632, 190, 223]},
+            {"source_frame": 12, "duration_ms": 167, "rect": [570, 632, 190, 223]},
+            {"source_frame": 16, "duration_ms": 167, "rect": [0, 855, 190, 223]},
+            {"source_frame": 20, "duration_ms": 166, "rect": [190, 855, 190, 223]},
+            {"source_frame": 24, "duration_ms": 167, "rect": [380, 855, 190, 223]}
+          ],
+          "loop": false, "anchor": [87, 195], "action": "Bailiff | Give way",
+          "path": "res://assets/cast/underneath_bailiff.png"
+        }
+      },
+      "supplements": [
+        {"source": "art/production/truth-bailiff/performances.blend", "sha256": "22a1a92a5b4bb223f1ce5891a0b955e53a9c6c71bb94764d4460b91b8a1eda8c"}
+      ]
+    },
     "blacksmith": {
       "source": "art/models/hobby-smith/hobby-smith-candidate.blend",
       "sha256": "ea58f1387a860da88f87445b916c2bf2f82bf39ae71771549ca53f0566148b4a",

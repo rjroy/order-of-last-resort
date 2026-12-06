@@ -48,7 +48,7 @@
       "class": "enemy", "label": "Bailiff", "max_hp": 8,
       "abilities": ["move", "grunt_strike"], "behavior": "truth_report_runner",
       "art_key": "enemy", "art_variant": "spear",
-      "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_key": "underneath_bailiff", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 11}}, "hit": "hit", "defeat": "defeat"}
     },
     "truth_house_guard": {

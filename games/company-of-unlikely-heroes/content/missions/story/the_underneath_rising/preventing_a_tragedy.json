@@ -40,10 +40,10 @@
       "class": "civilian", "label": "The Bomber", "max_hp": 3,
       "abilities": ["move", "tragedy_bomber_strike"], "behavior": "tragedy_bomber_pursuit",
       "art_key": "enemy", "art_variant": "spear",
-      "cast_key": "bomber", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
+      "cast_key": "underneath_bomber", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
       "cast_presentation": {
-        "actions": {"move": {"handler": "move", "clip": "move"}, "tragedy_bomber_strike": {"handler": "attack", "clip": "close_strike"}},
-        "hit": "hit"
+        "actions": {"move": {"handler": "move", "clip": "move"}, "tragedy_bomber_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 9}},
+        "hit": "hit", "defeat": "defeat"
       }
     },
     "tragedy_noble": {

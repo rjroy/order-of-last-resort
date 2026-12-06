@@ -35187,6 +35187,799 @@
           "sha256": "f157544076ad56d9bf93f15caf53e1bf00c570f8fcefb665c004d049e5ef0529"
         }
       ]
+    },
+    "underneath_bomber": {
+      "source": "art/models/bomber-and-seller/bomber-nose.blend",
+      "sha256": "0707752925d6ee70f12fa4af7d0164383d6b2c456869854709f82e0970f06ed1",
+      "clips": {
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                122,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                247,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                372,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                497,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                622,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                747,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                372,
+                496,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                721,
+                125,
+                224
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 42,
+              "rect": [
+                122,
+                496,
+                125,
+                224
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            52,
+            206
+          ],
+          "action": "Bomber | Pursuit",
+          "path": "res://assets/cast/underneath_bomber.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                336,
+                248,
+                122,
+                225
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                458,
+                248,
+                122,
+                225
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                580,
+                248,
+                122,
+                225
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                702,
+                248,
+                122,
+                225
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                496,
+                122,
+                225
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 42,
+              "rect": [
+                336,
+                248,
+                122,
+                225
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            52,
+            214
+          ],
+          "action": "Bomber | Hit",
+          "path": "res://assets/cast/underneath_bomber.png"
+        },
+        "close_strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                125,
+                721,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                250,
+                721,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 125,
+              "rect": [
+                375,
+                721,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 84,
+              "rect": [
+                500,
+                721,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                625,
+                721,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                750,
+                721,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                945,
+                125,
+                217
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 41,
+              "rect": [
+                125,
+                721,
+                125,
+                217
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            50,
+            206
+          ],
+          "action": "Bomber | Close reach",
+          "path": "res://assets/cast/underneath_bomber.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                0,
+                168,
+                248
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 167,
+              "rect": [
+                168,
+                0,
+                168,
+                248
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 166,
+              "rect": [
+                336,
+                0,
+                168,
+                248
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 167,
+              "rect": [
+                504,
+                0,
+                168,
+                248
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 167,
+              "rect": [
+                672,
+                0,
+                168,
+                248
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                248,
+                168,
+                248
+              ]
+            },
+            {
+              "source_frame": 23,
+              "duration_ms": 83,
+              "rect": [
+                168,
+                248,
+                168,
+                248
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            97,
+            219
+          ],
+          "action": "Bomber | Fall",
+          "path": "res://assets/cast/underneath_bomber.png"
+        },
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 250,
+              "rect": [
+                0,
+                1162,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 208,
+              "rect": [
+                121,
+                1162,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 250,
+              "rect": [
+                242,
+                1162,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 209,
+              "rect": [
+                0,
+                1381,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 23,
+              "duration_ms": 250,
+              "rect": [
+                121,
+                1381,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 250,
+              "rect": [
+                242,
+                1381,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 35,
+              "duration_ms": 291,
+              "rect": [
+                0,
+                1600,
+                121,
+                219
+              ]
+            },
+            {
+              "source_frame": 42,
+              "duration_ms": 292,
+              "rect": [
+                0,
+                1162,
+                121,
+                219
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            50,
+            208
+          ],
+          "action": "Bomber | Worried watch",
+          "path": "res://assets/cast/underneath_bomber.png"
+        }
+      },
+      "supplements": [
+        {
+          "source": "art/production/bomber-and-seller/performances.blend",
+          "sha256": "efe4044b15a0b7d4daf59d8f5fcfd18797144705c9a7fd54c4dc074b6f253ed6"
+        }
+      ]
+    },
+    "underneath_seller": {
+      "source": "art/models/bomber-and-seller/seller-v5.blend",
+      "sha256": "169e995c9b4b51ba9f1aa6ae9e6a316eb2a6b59b347d2a444d26bb8299143105",
+      "clips": {
+        "move": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                0,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                97,
+                0,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                194,
+                0,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                291,
+                0,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                388,
+                0,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                219,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                194,
+                0,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                97,
+                219,
+                97,
+                219
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                0,
+                97,
+                219
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            48,
+            198
+          ],
+          "action": "Seller | Escape step",
+          "path": "res://assets/cast/underneath_seller.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                194,
+                219,
+                99,
+                215
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                293,
+                219,
+                99,
+                215
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                392,
+                219,
+                99,
+                215
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                438,
+                99,
+                215
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 83,
+              "rect": [
+                99,
+                438,
+                99,
+                215
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 42,
+              "rect": [
+                194,
+                219,
+                99,
+                215
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            49,
+            200
+          ],
+          "action": "Seller | Hit",
+          "path": "res://assets/cast/underneath_seller.png"
+        },
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 250,
+              "rect": [
+                0,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 208,
+              "rect": [
+                96,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 250,
+              "rect": [
+                192,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 209,
+              "rect": [
+                288,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 23,
+              "duration_ms": 250,
+              "rect": [
+                384,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 250,
+              "rect": [
+                480,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 35,
+              "duration_ms": 291,
+              "rect": [
+                576,
+                1113,
+                96,
+                211
+              ]
+            },
+            {
+              "source_frame": 42,
+              "duration_ms": 292,
+              "rect": [
+                0,
+                1324,
+                96,
+                211
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            47,
+            196
+          ],
+          "action": "Seller | Watch the lane",
+          "path": "res://assets/cast/underneath_seller.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                653,
+                200,
+                230
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                200,
+                653,
+                200,
+                230
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 209,
+              "rect": [
+                400,
+                653,
+                200,
+                230
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                883,
+                200,
+                230
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 208,
+              "rect": [
+                200,
+                883,
+                200,
+                230
+              ]
+            },
+            {
+              "source_frame": 24,
+              "duration_ms": 84,
+              "rect": [
+                400,
+                883,
+                200,
+                230
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            90,
+            197
+          ],
+          "action": "Seller | Lose footing",
+          "path": "res://assets/cast/underneath_seller.png"
+        }
+      },
+      "supplements": [
+        {
+          "source": "art/production/bomber-and-seller/performances.blend",
+          "sha256": "efe4044b15a0b7d4daf59d8f5fcfd18797144705c9a7fd54c4dc074b6f253ed6"
+        }
+      ]
     }
   }
 }

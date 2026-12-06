@@ -1,0 +1,22 @@
+{
+  "kind": "actions",
+  "source": "production/bomber-and-seller/performances.blend",
+  "sha256": "efe4044b15a0b7d4daf59d8f5fcfd18797144705c9a7fd54c4dc074b6f253ed6",
+  "takes": {
+    "ready": [
+      "Worried watch",
+      [
+        1,
+        7,
+        12,
+        18,
+        23,
+        29,
+        35,
+        42
+      ],
+      49,
+      true
+    ]
+  }
+}

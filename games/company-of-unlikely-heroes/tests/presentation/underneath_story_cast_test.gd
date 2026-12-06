@@ -9,10 +9,10 @@ const Board = preload("res://rules/board.gd")
 
 const CASES := {
 	"source_of_the_powder": {
-		"seller": ["ferryman", Vector2i(0, 2)],
+		"seller": ["underneath_seller", Vector2i(0, 2)],
 	},
 	"preventing_a_tragedy": {
-		"bomber": ["bomber", Vector2i(0, 0)],
+		"bomber": ["underneath_bomber", Vector2i(0, 0)],
 		"noble": ["underneath_noble", Vector2i(6, 1)],
 		"guard": ["grunt", Vector2i(6, 0)],
 	},
@@ -51,7 +51,7 @@ func _initialize() -> void:
 			var selected := Cues.cast_key_for(state, unit)
 			_check(selected == expected[0],
 				"%s / %s selects %s through runtime cast lookup" % [mission, id, expected[0]])
-			if selected == expected[0] and selected in ["noble_spear_guard", "noble_bow_guard", "underneath_noble"]:
+			if selected == expected[0] and selected in ["noble_spear_guard", "noble_bow_guard", "underneath_noble", "underneath_bomber", "underneath_seller"]:
 				_presentation(state, unit, selected)
 			if mission == "noble_villainy":
 				_same_mechanics(defs, unit.character_id, "archer" if id == "stair_archer" else "grunt")
@@ -70,12 +70,36 @@ func _initialize() -> void:
 				and not noble.has("abilities") and not noble.has("behavior"),
 				"Tragedy Noble remains the unarmed civilian, not an enemy captain")
 			_check(state.objective.get("handler") == "intervention", "Tragedy retains intervention")
+			var bomber: Dictionary = Catalog.profile(defs, "tragedy_bomber")
+			_check(bomber.get("team") == "civilian" and bomber.get("label") == "The Bomber" \
+				and bomber.get("max_hp") == 3 and bomber.get("abilities") == ["move", "tragedy_bomber_strike"] \
+				and bomber.get("behavior") == "tragedy_bomber_pursuit",
+				"Bomber retains civilian identity, abilities and pursuit behavior")
+			var pursuit: Dictionary = defs.behaviors.tragedy_bomber_pursuit
+			_check(pursuit.get("handler") == "objective_pursue" \
+				and pursuit.get("params") == {"ability": "tragedy_bomber_strike", "move_ability": "move", "target": "protected", "avoid_hero_adjacency": true},
+				"Bomber pursues the protected Noble while avoiding hero adjacency")
+		if mission == "source_of_the_powder":
+			var seller: Dictionary = Catalog.profile(defs, "powder_seller")
+			_check(seller.get("team") == "civilian" and seller.get("label") == "Seller" \
+				and seller.get("max_hp") == 4 and seller.get("abilities") == ["move"] \
+				and seller.get("behavior") == "powder_seller_flee",
+				"Seller retains civilian identity, movement-only ability and flee behavior")
+			_check(defs.behaviors.powder_seller_flee == {"handler": "seller_flee", "params": {"move_ability": "move"}},
+				"Seller flees using the existing movement ability")
+			_check(state.objective.get("handler") == "seller_chase", "Source retains the Seller chase")
 		if mission == "learning_the_truth":
 			_check(defs.missions.learning_the_truth.objective.get("guard_character") == "grunt",
 				"Truth reinforcements retain the shared grunt definition")
 		if mission == "noble_villainy":
 			_check(state.objective.get("handler") == "stair_control",
 				"Finale retains stair control")
+	var rescue: Dictionary = Rules.open_mission(defs, "company_rescue", ["knight", "healer", "wizard"])
+	_check(not rescue.is_empty(), "The stock Ferryman rescue opens")
+	if not rescue.is_empty():
+		var ferryman: Dictionary = Board.entity(rescue, "civilian")
+		_check(not ferryman.is_empty() and Cues.cast_key_for(rescue, ferryman) == "ferryman",
+			"The unrelated stock Ferryman retains his cast")
 	for failure: String in failures:
 		printerr("FAIL: ", failure)
 	if failures.is_empty():
@@ -86,6 +110,20 @@ func _initialize() -> void:
 func _presentation(state: Dictionary, unit: Dictionary, key: String) -> void:
 	var presentation: Dictionary = Cues.presentation_for(state, unit)
 	var actions: Dictionary = presentation.get("actions", {})
+	if key in ["underneath_bomber", "underneath_seller"]:
+		_check(actions.get("move", {}).get("handler") == "move" \
+			and actions.get("move", {}).get("clip") == "move",
+			unit.id + " maps movement to move")
+		_check(presentation.get("hit") == "hit" and presentation.get("defeat") == "defeat" \
+			and not presentation.has("events"), unit.id + " maps hit and defeat without added events")
+		if key == "underneath_bomber":
+			var strike: Dictionary = actions.get("tragedy_bomber_strike", {})
+			_check(actions.size() == 2 and strike.get("handler") == "attack" \
+				and strike.get("clip") == "close_strike" and strike.get("impact_frame") == 9,
+				"Bomber maps the existing strike to close_strike at visual contact F9")
+		else:
+			_check(actions.size() == 1, "Seller has movement presentation only, with no attack")
+		return
 	_check(actions.get("move", {}).get("handler") == "move" \
 		and actions.get("move", {}).get("clip") == "advance",
 		unit.id + " maps movement to advance")

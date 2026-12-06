@@ -40,7 +40,8 @@
     "powder_seller": {
       "class": "civilian", "label": "Seller", "max_hp": 4,
       "behavior": "powder_seller_flee",
-      "art_key": "ferryman", "cast_key": "ferryman", "cast_art_key": "ferryman", "cast_team": "civilian"
+      "art_key": "ferryman", "cast_key": "underneath_seller", "cast_art_key": "ferryman", "cast_team": "civilian",
+      "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "move"}}, "hit": "hit", "defeat": "defeat"}
     }
   },
   "behaviors": {

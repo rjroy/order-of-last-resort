@@ -62,6 +62,8 @@ func _run() -> void:
 		return
 	var replay_complete: Variant = await _replay_preferences()
 	_check(replay_complete == true, "Replay opt-in and opt-out lifecycle reached its final check")
+	if replay_complete == true:
+		await _underneath_resolution()
 	_cleanup()
 
 
@@ -208,6 +210,110 @@ func _controlled_victory() -> bool:
 		_check(false, "Committed controlled victory opens the real debrief or result")
 		return false
 	return true
+
+
+func _underneath_resolution() -> void:
+	var store = load("res://guild/guild_profile.gd")
+	var adventure = load("res://expedition/adventure.gd")
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(profile_path))
+	if not disk is Dictionary:
+		_check(false, "Underneath fixture reads its isolated guild")
+		return
+	# Qualify for the next board without changing the already posted offers.
+	disk.guild_record.mission_wins["explosive_situation"] = "3"
+	var file := FileAccess.open(profile_path, FileAccess.WRITE)
+	if file == null:
+		_check(false, "Underneath fixture writes its isolated history")
+		return
+	file.store_string(JSON.stringify(disk))
+	file.close()
+	await _launch_normal()
+	if not await _test_commission_back_and_forfeit():
+		return
+	var index := -1
+	for candidate in 3:
+		if "The Source of the Powder" in str(_commission_snapshot(candidate)):
+			index = candidate
+			break
+	if index < 0:
+		_check(false, "Renewed stock board features the first Underneath chapter")
+		return
+	var before: Dictionary = store.load_profile(profile_path)
+	_check("source_of_the_powder" not in before.get("story_wins", {}).get("the_underneath_rising", []),
+		"First Underneath win is absent before departure")
+	await _press("Commission_%d" % index)
+	for hero in FOUNDER_PARTY:
+		await _press("Recruit_" + hero)
+	await _press("StartAdventure")
+	var run: Dictionary = scene.get("_run")
+	if scene.current_screen() != "routes" or run.get("destination_id") != "source_of_the_powder":
+		_check(false, "Featured Underneath chapter starts its real commission")
+		return
+	var length: int = run.get("mission_count", 0)
+	for stage in length:
+		if stage < length - 1:
+			await _press("Route_0")
+		if scene.current_screen() != "battle" or not await _controlled_victory():
+			_check(false, "Underneath stage %d commits a controlled victory" % (stage + 1))
+			return
+		if stage == length - 1:
+			break
+		for hero in FOUNDER_PARTY:
+			var reward := _node("Reward_" + hero) as BaseButton
+			if reward != null and reward.is_visible_in_tree() and not reward.disabled:
+				await _press(str(reward.name))
+				break
+		var continuation := _node("ContinueAdventure") as BaseButton
+		if continuation == null or continuation.disabled:
+			_check(false, "Underneath road debrief permits continuation")
+			return
+		await _press("ContinueAdventure")
+	run = scene.get("_run")
+	var receipt: Dictionary = adventure.terminal_receipt(run)
+	if scene.current_screen() != "result" or receipt.is_empty():
+		_check(false, "Underneath victory produces a genuine terminal receipt")
+		return
+	_check(receipt.get("origin") == "story" and receipt.get("destination_id") == "source_of_the_powder"
+		and receipt.get("destination_outcome") == "victory",
+		"Terminal receipt identifies the won Underneath story destination")
+	_check(store.load_profile(profile_path).get("story_wins", {}) == before.get("story_wins", {}),
+		"Winning without returning does not unlock the resolution")
+	# Refuse the actual save first; no resolution may play for an unconfirmed return.
+	var lock := ProjectSettings.globalize_path(profile_path + ".migration-lock")
+	if DirAccess.make_dir_absolute(lock) != OK:
+		_check(false, "Create isolated settlement lock")
+		return
+	await _press("ReturnToGuild")
+	_check(scene.current_screen() == "result",
+		"Blocked settlement stays on result instead of playing a vignette")
+	_check(store.load_profile(profile_path).get("story_wins", {}) == before.get("story_wins", {}),
+		"Blocked settlement does not record the win")
+	if DirAccess.remove_absolute(lock) != OK:
+		_check(false, "Remove isolated settlement lock")
+		return
+	await _press("ReturnToGuild")
+	var saved: Dictionary = store.load_profile(profile_path)
+	_check(saved.get("last_receipt", {}) == receipt,
+		"Resolution follows confirmation of the exact terminal receipt")
+	_check(saved.get("story_wins", {}).get("the_underneath_rising", []) == ["source_of_the_powder"],
+		"Confirmed return records the first chapter win")
+	if scene.current_screen() != "vignette":
+		_check(false, "First confirmed Underneath win opens its resolution before the board")
+		return
+	var continue_button: BaseButton
+	for button in scene.find_children("*", "BaseButton", true, false):
+		if button.is_visible_in_tree() and not button.disabled and button.text == "Continue":
+			continue_button = button
+			break
+	if continue_button == null:
+		_check(false, "Automatic resolution offers Continue")
+		return
+	continue_button.pressed.emit()
+	await process_frame
+	_check(scene.current_screen() == "commissions", "Continue returns to the renewed commission board")
+	_check(store.load_profile(profile_path) == saved, "Continuing does not settle the return again")
+	await _launch_normal()
+	_check(scene.current_screen() == "commissions", "Reload after the win does not autoplay the resolution")
 
 
 func _text_under(parent: Node) -> String:

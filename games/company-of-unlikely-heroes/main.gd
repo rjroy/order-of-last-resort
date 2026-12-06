@@ -14,6 +14,7 @@ const BackgroundMusic = preload("res://presentation/audio/background_music.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Adventure = preload("res://expedition/adventure.gd")
 const Commissions = preload("res://expedition/commissions.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 const GuildProfile = preload("res://guild/guild_profile.gd")
 const GuildHonors = preload("res://guild/guild_honors.gd")
 const GuildRecord = preload("res://guild/guild_record.gd")
@@ -360,6 +361,17 @@ func _show_vignette(id: String, close_requested: Callable, allow_cancel := false
 	vignette.populate(page, close_requested, allow_cancel)
 
 
+func _show_story_vignette(id: String, title: String, close_requested: Callable, automatic: bool) -> bool:
+	var spec: Dictionary = GuildHonors.story_vignette(id)
+	if spec.is_empty():
+		print_verbose("Story vignette '%s' is unavailable; continuing." % id)
+		return false
+	var vignette = load("res://presentation/book/vignette_page.gd").new()
+	var page := _book_page("vignette", -1.0, vignette)
+	vignette.populate_story(page, close_requested, spec, title, automatic)
+	return true
+
+
 func _book_page(screen: String, gutter := -1.0, book: GuildBookPage = null) -> VBoxContainer:
 	_pending_milestone = {}
 	_clear_terminal_replay()
@@ -592,13 +604,16 @@ func _show_guild_honors(return_state: Dictionary = {}, lead_award_id := "") -> v
 func _open_honors_vignette(id: String) -> void:
 	if _screen != "honors" or not _uses_builtin_catalog:
 		return
-	for entry: Dictionary in GuildHonors.vignette_rows(GuildHonors.read_stock(), _guild_profile):
+	for entry: Dictionary in GuildHonors.vignette_rows(GuildHonors.read_stock(), _guild_profile, _definitions):
 		if entry.id != id or not entry.earned:
 			continue
 		var vignette_id: String = entry.get("vignette_id", "")
 		if not vignette_id.is_empty():
 			var return_state := (_book as GuildHonorsPage).register_view_state()
-			_show_vignette(vignette_id, _show_guild_honors.bind(return_state), true)
+			if GuildHonors.vignette_page_path(vignette_id).is_empty():
+				_show_story_vignette(vignette_id, entry.label, _show_guild_honors.bind(return_state), false)
+			else:
+				_show_vignette(vignette_id, _show_guild_honors.bind(return_state), true)
 		return
 
 
@@ -613,7 +628,7 @@ func _guild_honors_model(feedback := "", lead_award_id := "") -> Dictionary:
 		display_profile.guild_honors.equipped_title_id = null
 	return {
 		"rows": GuildHonors.rows(register, display_profile),
-		"vignettes": GuildHonors.vignette_rows(register, display_profile),
+		"vignettes": GuildHonors.vignette_rows(register, display_profile, _definitions if _uses_builtin_catalog else {}),
 		"guild_name": _guild_profile.name,
 		"lead_award_id": lead_award_id,
 		"equipped_label": GuildHonors.equipped_title_label(register, display_profile),
@@ -1581,11 +1596,15 @@ func _return_to_guild() -> void:
 				added = settled.get("newly_earned_ids", [])
 				settled.erase("newly_earned_ids")
 			print_verbose("Guild return settled.")
+			var resolution := _chapter_resolution_for_return(_guild_profile, settled, _run)
 			_guild_profile = settled
 			_honors_update_error = ""
 			_return_error = ""
 			_return_conflict = false
 			_return_seed = null
+			if not resolution.is_empty() and _show_story_vignette(resolution.id, resolution.title,
+					_open_commission_hub.bind(false, GuildEntry.NAVIGATION, added), true):
+				return
 			_open_commission_hub(false, GuildEntry.NAVIGATION, added)
 			return
 		var next_seed := randi()
@@ -1599,6 +1618,28 @@ func _return_to_guild() -> void:
 			print_verbose("Commission board refreshed.")
 		_open_commission_hub(renewed.has("error"))
 		return
+
+
+func _chapter_resolution_for_return(before: Dictionary, settled: Dictionary, run: Dictionary) -> Dictionary:
+	var receipt: Dictionary = Adventure.terminal_receipt(run)
+	if receipt.is_empty() or settled.get("last_receipt", {}) != receipt \
+			or receipt.get("origin") != "story" or receipt.get("destination_outcome") != "victory":
+		return {}
+	var story_id := str(receipt.get("story_id", ""))
+	var destination := str(receipt.get("destination_id", ""))
+	var story: Dictionary = _definitions.get("story_chains", {}).get(story_id, {})
+	if story.is_empty():
+		return {}
+	var prior_wins: Array = before.get("story_wins", {}).get(story_id, [])
+	var saved_wins: Array = settled.get("story_wins", {}).get(story_id, [])
+	var index := StoryChains.next_chapter(story, prior_wins)
+	if destination in prior_wins or destination not in saved_wins or index < 0 \
+			or story.chapters[index].destination_id != destination:
+		return {}
+	var id: String = story.chapters[index].get("resolution_vignette", "")
+	if id.is_empty():
+		return {}
+	return {"id": id, "title": _definitions.get("missions", {}).get(destination, {}).get("title", destination)}
 
 
 func _discard_conflicted_return() -> void:

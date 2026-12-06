@@ -64,6 +64,7 @@ func _run() -> void:
 	await _ambiguous_title_readback()
 	await _incompatible_board_back(store)
 	await _vignette_from_honors(store)
+	await _underneath_vignettes_from_history(store)
 	_cleanup()
 
 
@@ -275,6 +276,72 @@ func _vignette_from_honors(store) -> void:
 			"Restored scroll does not displace focus from the vignette row")
 	_check(FileAccess.get_file_as_bytes(profile_path) == before,
 		"Opening, replaying and closing the vignette are read-only")
+
+
+func _underneath_vignettes_from_history(store) -> void:
+	var ids := ["source_of_the_powder", "preventing_a_tragedy",
+		"bringing_this_to_an_beginning", "learning_the_truth", "noble_villainy"]
+	var titles := ["The Source of the Powder", "Preventing a Tragedy",
+		"Bringing This to an… Beginning", "Learning the Truth", "Noble Villainy"]
+	var defs: Dictionary = scene.get("_definitions")
+	var chapters: Array = defs.get("story_chains", {}).get("the_underneath_rising", {}).get("chapters", [])
+	_check(chapters.size() == ids.size(), "Underneath has five chapters")
+	for chapter: Dictionary in chapters:
+		var destination := str(chapter.get("destination_id", ""))
+		_check(destination in ids and chapter.get("resolution_vignette", "") == destination,
+			"Underneath chapter binds its stable vignette ID: " + destination)
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(profile_path))
+	if not disk is Dictionary:
+		_check(false, "Underneath history fixture reads the test profile")
+		return
+	# A save made before resolution vignettes existed has only story_wins.
+	disk.story_wins["the_underneath_rising"] = ids.slice(0, 2)
+	if not _write_bytes(JSON.stringify(disk).to_utf8_buffer()):
+		return
+	await _launch_normal()
+	_check(scene.current_screen() == "commissions",
+		"Reloading existing story wins does not autoplay a vignette")
+	var saved := FileAccess.get_file_as_bytes(profile_path)
+	var profile: Dictionary = store.load_profile(profile_path)
+	_check(profile.get("story_wins", {}).get("the_underneath_rising", []) == ids.slice(0, 2),
+		"Existing story wins survive reload")
+	await _press("GuildHonors")
+	var words := _visible_text()
+	for index in ids.size():
+		_check((titles[index] in words) == (index < 2),
+			"Honors lists only unlocked Underneath chapter " + titles[index])
+	var row: BaseButton
+	for button in scene.find_children("*", "BaseButton", true, false):
+		if button.is_visible_in_tree() and not button.disabled \
+				and (str(button.text) == titles[0] or str(button.accessibility_name) == titles[0]):
+			row = button
+			break
+	if row == null:
+		_check(false, "An unlocked chapter has a selectable Honors entry")
+		return
+	row.pressed.emit()
+	await process_frame
+	var action: BaseButton
+	for button in scene.find_children("*", "BaseButton", true, false):
+		if button.is_visible_in_tree() and not button.disabled and button.text == "Open vignette":
+			action = button
+			break
+	if action == null:
+		_check(false, "Unlocked chapter offers Open vignette")
+		return
+	action.pressed.emit()
+	await process_frame
+	_check(scene.current_screen() == "vignette", "Chapter replay opens the vignette")
+	var close := _node("VignetteClose") as BaseButton
+	if close == null or not close.is_visible_in_tree() or close.disabled:
+		_check(false, "Replayed vignette offers Close")
+		return
+	_check(close.text == "Close", "Honors replay uses Close rather than Continue")
+	await _press("VignetteClose")
+	_check(scene.current_screen() == "honors" and titles[0] in _visible_text(),
+		"Closing chapter replay returns to Honors")
+	_check(FileAccess.get_file_as_bytes(profile_path) == saved,
+		"Viewing an unlocked chapter does not write the profile")
 
 
 func _write_v5_history() -> bool:

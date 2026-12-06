@@ -6,6 +6,25 @@ const GuildRecord = preload("res://guild/guild_record.gd")
 const STOCK_PATH := "res://content/guild/honors.json"
 const RANK_LABELS := ["", "I", "II", "III"]
 const MAX_EXACT_JSON_INTEGER := 9007199254740991.0
+# Stock-only illustration data. Paths are constructed from these trusted IDs and
+# filenames, never from a custom catalog or an authored script path.
+const STORY_VIGNETTES := {
+	"source_of_the_powder": {
+		"patches": [["patch-release.png", 100, 435, 1.8], ["patch-look.png", 100, 196, 3.0]],
+		"dialogue": [[0.0, "The buyer went to the noble’s estate.", "Seller"]]},
+	"preventing_a_tragedy": {
+		"patches": [["patch-pivot.png", 0, 110, 3.6], ["patch-exit.png", 0, 110, 4.16]],
+		"dialogue": [[0.0, "Why go after him?", "Edwin"], [1.5, "You don’t understand.", "Bomber"], [3.6, "", ""]]},
+	"bringing_this_to_an_beginning": {
+		"patches": [["patch-final.png", 579, 462, 1.8]],
+		"dialogue": [[0.0, "They work for the Noble’s steward. Why go this far?", ""]]},
+	"learning_the_truth": {
+		"patches": [["patch-final.png", 333, 492, 1.8]],
+		"dialogue": [[0.0, "The report exposed the bribed Bailiff and a signed order to supply the noble's attack.", ""]]},
+	"noble_villainy": {
+		"patches": [["patch-contact.png", 452, 510, 1.6]],
+		"dialogue": [[0.0, "The stair passes to the ward stewards.", ""]]},
+}
 
 static var _stock_register: Dictionary = {}
 
@@ -104,6 +123,29 @@ static func vignette_page_path(id: String) -> String:
 		"marta-edwin":
 			return "res://presentation/book/vignette_page.gd"
 	return ""
+
+
+## Resolve only our stock registry and load every texture before changing pages.
+static func story_vignette(id: String) -> Dictionary:
+	if not STORY_VIGNETTES.has(id):
+		return {}
+	var spec: Dictionary = STORY_VIGNETTES[id].duplicate(true)
+	var directory := "res://assets/vignettes/" + id + "/"
+	var rest := directory + "rest.png"
+	if not ResourceLoader.exists(rest):
+		return {}
+	spec["rest"] = load(rest) as Texture2D
+	if spec.rest == null:
+		return {}
+	for patch: Array in spec.patches:
+		var path: String = directory + patch[0]
+		if not ResourceLoader.exists(path):
+			return {}
+		var texture := load(path) as Texture2D
+		if texture == null:
+			return {}
+		patch[0] = texture
+	return spec
 
 
 static func _build_entry(raw: Variant, defs: Dictionary) -> Dictionary:
@@ -249,7 +291,7 @@ static func notification_batch(register: Dictionary, ids: Array) -> Dictionary:
 	return lead
 
 
-static func vignette_rows(register: Dictionary, profile: Dictionary) -> Array[Dictionary]:
+static func vignette_rows(register: Dictionary, profile: Dictionary, defs: Dictionary = {}) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var earned: Array = profile.get("guild_honors", {}).get("earned_ids", [])
 	for vignette: Dictionary in register.get("vignettes", []):
@@ -266,6 +308,15 @@ static func vignette_rows(register: Dictionary, profile: Dictionary) -> Array[Di
 			if is_earned:
 				row["vignette_id"] = vignette.vignette_id
 		result.append(row)
+	for story_id in defs.get("story_chains", {}):
+		var wins: Array = profile.get("story_wins", {}).get(story_id, [])
+		for chapter: Dictionary in defs.story_chains[story_id].chapters:
+			var id: String = chapter.get("resolution_vignette", "")
+			var destination: String = chapter.destination_id
+			if id.is_empty() or destination not in wins or story_vignette(id).is_empty():
+				continue
+			result.append({"id": id, "label": defs.get("missions", {}).get(destination, {}).get("title", destination),
+				"earned": true, "identity_only": false, "vignette_id": id})
 	return result
 
 

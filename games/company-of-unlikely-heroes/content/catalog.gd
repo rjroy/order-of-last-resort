@@ -1969,6 +1969,7 @@ class Validator:
 	func _check_story_chains(reports: Dictionary, tiered: bool) -> Dictionary:
 		var stories := _dictionary(_defs.get("story_chains", {}), "story_chains")
 		var destinations: Dictionary = {}
+		var vignette_ids: Dictionary = {}
 		if not stories.is_empty() and not tiered:
 			_error("story_chains", "requires tiered commissions")
 		for story_id in stories:
@@ -1991,10 +1992,18 @@ class Validator:
 			for i in chapters.size():
 				var chapter_path := "%s.chapters[%d]" % [path, i]
 				var chapter := _dictionary(chapters[i], chapter_path)
-				_check_commission_fields(chapter, ["destination_id", "description", "return_note"], chapter_path)
+				_check_commission_fields(chapter, ["destination_id", "description", "return_note", "resolution_vignette"], chapter_path)
 				_text(chapter.get("description"), chapter_path + ".description")
 				if chapter.has("return_note"):
 					_text(chapter.return_note, chapter_path + ".return_note")
+				if chapter.has("resolution_vignette"):
+					var vignette: Variant = chapter.resolution_vignette
+					if not vignette is String or not vignette.is_valid_identifier():
+						_error(chapter_path + ".resolution_vignette", "requires a valid vignette ID")
+					elif vignette_ids.has(vignette):
+						_error(chapter_path + ".resolution_vignette", "duplicate vignette ID '%s'" % vignette)
+					else:
+						vignette_ids[vignette] = true
 				var id: Variant = chapter.get("destination_id")
 				if not _ref(id, "missions", chapter_path + ".destination_id"):
 					continue

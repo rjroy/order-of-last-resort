@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_reports(defs)
 	_test_pool(defs)
 	_test_tiered_catalog()
+	_test_story_vignette_bindings()
 	_test_variants()
 	_test_malformed_encounter_does_not_hide_hp_error()
 	if "--controlled-only" not in OS.get_cmdline_user_args():
@@ -230,6 +231,27 @@ func _test_tiered_catalog() -> void:
 	legacy.commission_settings.tiered = false
 	_valid(legacy, "legacy commission catalog explicitly opts out")
 	_valid(_fixture(), "legacy commission catalog without opt-in")
+
+
+func _test_story_vignette_bindings() -> void:
+	var defs := _tiered_fixture()
+	defs.story_chains = {
+		"first": {"title": "First", "unlock_points": 0, "chapters": [
+			{"destination_id": "destination_0", "description": "First chapter",
+				"resolution_vignette": "first_resolution"},
+			{"destination_id": "destination_1", "description": "Second chapter",
+				"resolution_vignette": "second_resolution"}]},
+		"second": {"title": "Second", "unlock_points": 0, "chapters": [
+			{"destination_id": "destination_4", "description": "Another story",
+				"resolution_vignette": "third_resolution"}]},
+	}
+	_valid(defs, "distinct story vignette bindings across chapters and stories")
+	var same_story := defs.duplicate(true)
+	same_story.story_chains.first.chapters[1].resolution_vignette = "first_resolution"
+	_invalid_at(same_story, ["resolution_vignette"], "duplicate vignette binding within a story")
+	var across_stories := defs.duplicate(true)
+	across_stories.story_chains.second.chapters[0].resolution_vignette = "first_resolution"
+	_invalid_at(across_stories, ["resolution_vignette"], "duplicate vignette binding across stories")
 
 
 func _variant_fixture() -> Dictionary:

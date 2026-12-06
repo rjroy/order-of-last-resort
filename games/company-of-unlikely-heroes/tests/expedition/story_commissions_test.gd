@@ -7,7 +7,10 @@ const GuildProfile = preload("res://guild/guild_profile.gd")
 const Adventure = preload("res://expedition/adventure.gd")
 const Rules = preload("res://rules/rules.gd")
 const Controlled = preload("res://tests/fixtures/controlled_commission.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 const CHAPTERS := ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]
+const UNDERNEATH := ["source_of_the_powder", "preventing_a_tragedy",
+	"bringing_this_to_an_beginning", "learning_the_truth", "noble_villainy"]
 const SIDE_ROADS := ["slayers_yard_sale", "ditch_right_of_way", "knock_before_opening",
 	"scree_run", "make_an_example"]
 const ROAD_SLOTS := [1, 2, 4, 5, 7]
@@ -33,6 +36,9 @@ func _initialize() -> void:
 			quit(0 if failures.is_empty() else 1)
 			return
 		_test_reports(defs)
+		_test_underneath_unlock(defs)
+		_test_mission_gate_fingerprint(defs)
+		_test_underneath_saved_board(defs)
 		_test_saved_first_board(defs)
 		_test_story_returns(defs)
 		_test_multiround_return(defs)
@@ -52,6 +58,114 @@ func _initialize() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+
+func _test_underneath_unlock(defs: Dictionary) -> void:
+	var story_id := "the_underneath_rising"
+	var chain: Dictionary = defs.get("story_chains", {}).get(story_id, {})
+	_check(not chain.is_empty(), "Underneath has an authored story chain")
+	if chain.is_empty():
+		return
+	var gate: Variant = chain.get("unlock_mission_wins")
+	var count: Variant = gate.get("count") if gate is Dictionary else null
+	_check(chain.get("unlock_points") == 0 and gate is Dictionary
+		and gate.get("mission_ids") == ["explosive_situation", "veteran_explosive_situation"]
+		and (count is int or count is float) and count == 3,
+		"Underneath requires three wins across the two explosive missions")
+	var chapters: Array = chain.get("chapters", [])
+	var destinations: Array = chapters.map(func(chapter): return chapter.get("destination_id"))
+	_check(destinations == UNDERNEATH, "Underneath chapter order matches the authored campaign")
+	for id in UNDERNEATH:
+		_check(defs.get("missions", {}).get(id, {}).get("tier") == 3
+			and not defs.get("mission_reports", {}).get(id, {}).get("destination_descriptors", []).is_empty(),
+			id + " is a tier-three destination with an ordinary replay report")
+	var profile := {"lifetime_points": 0, "guild_record": {
+		"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}, "story_wins": {}}
+	for wins in [{}, {"explosive_situation": 2}, {"veteran_explosive_situation": 2},
+			{"explosive_situation": 1, "veteran_explosive_situation": 1, "bridge_patrol": 99}]:
+		profile.guild_record.mission_wins = wins
+		_check(StoryChains.eligible_destination(defs, profile, story_id) == "",
+			"Fewer than three qualifying recorded wins stay locked: " + str(wins))
+	for wins in [{"explosive_situation": 2, "veteran_explosive_situation": 1},
+			{"explosive_situation": 1, "veteran_explosive_situation": 2},
+			{"explosive_situation": 3}, {"veteran_explosive_situation": 3}]:
+		profile.guild_record.mission_wins = wins
+		_check(StoryChains.eligible_destination(defs, profile, story_id) == UNDERNEATH[0],
+			"Existing qualifying wins unlock regardless of variant order: " + str(wins))
+	_check(StoryChains.eligible_destination(defs, profile, "the_dragon_who_retired") == CHAPTERS[0],
+		"The original zero-point story remains eligible")
+	for index in UNDERNEATH.size():
+		profile.story_wins[story_id] = UNDERNEATH.slice(0, index)
+		_check(StoryChains.eligible_destination(defs, profile, story_id) == UNDERNEATH[index],
+			"Underneath advances to chapter %d only after preceding wins" % (index + 1))
+	profile.story_wins[story_id] = UNDERNEATH.duplicate()
+	_check(StoryChains.eligible_destination(defs, profile, story_id) == "",
+		"Completed Underneath no longer has a featured chapter")
+	var gated := defs.duplicate(true)
+	gated.story_chains[story_id].unlock_points = 5
+	profile.story_wins = {}
+	_check(StoryChains.eligible_destination(gated, profile, story_id) == "",
+		"Mission wins do not bypass a separate points requirement")
+	profile.lifetime_points = 5
+	_check(StoryChains.eligible_destination(gated, profile, story_id) == UNDERNEATH[0],
+		"Both points and mission wins satisfy a combined gate")
+
+
+func _test_mission_gate_fingerprint(defs: Dictionary) -> void:
+	var story_id := "the_underneath_rising"
+	if not defs.get("story_chains", {}).has(story_id):
+		_check(false, "Fingerprint fixture requires the Underneath story")
+		return
+	var original := Commissions.offer_fingerprint(defs)
+	var threshold := defs.duplicate(true)
+	threshold.story_chains[story_id].unlock_mission_wins.count = 5
+	_check(Commissions.offer_fingerprint(threshold) != original,
+		"Changing the mission-win threshold changes the board fingerprint")
+	var mission_set := defs.duplicate(true)
+	mission_set.story_chains[story_id].unlock_mission_wins.mission_ids = [
+		"explosive_situation", "bridge_patrol"]
+	_check(Commissions.offer_fingerprint(mission_set) != original,
+		"Changing qualifying missions changes the board fingerprint")
+	var reordered := defs.duplicate(true)
+	reordered.story_chains[story_id].unlock_mission_wins.mission_ids.reverse()
+	_check(Commissions.offer_fingerprint(reordered) == original,
+		"Reordering the same qualifying missions preserves the board fingerprint")
+
+
+func _test_underneath_saved_board(stock: Dictionary) -> void:
+	if not stock.get("story_chains", {}).has("the_underneath_rising"):
+		return
+	var defs := _controlled_stock(stock)
+	var path := "user://underneath_board_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var profile := GuildProfile.create(path, "Underneath Board", 4040)
+	if not profile.has("error"):
+		profile = GuildProfile.prepare_story_board(path, profile, defs)
+	if profile.has("error"):
+		_check(false, "Underneath board fixture prepares: " + str(profile))
+	else:
+		var snapshot := Commissions.guild_board(defs, profile)
+		var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		disk.guild_record.mission_wins = {"explosive_situation": "2", "veteran_explosive_situation": "1"}
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(disk))
+		file.close()
+		profile = GuildProfile.load_profile(path)
+		var reopened := GuildProfile.prepare_story_board(path, profile, defs)
+		_check(not reopened.has("error") and Commissions.guild_board(defs, reopened) == snapshot,
+			"Stored qualifying wins do not reroll the posted board on reopen or reload")
+		if not reopened.has("error") and not snapshot.is_empty():
+			var run := _play(defs, reopened, snapshot[0], 0)
+			if not run.is_empty():
+				var settled := GuildProfile.settle_return(path, reopened, run, 4041)
+				_check(not settled.has("error"), "Forfeited outing renews the qualifying board")
+				if not settled.has("error"):
+					var board := Commissions.guild_board(defs, GuildProfile.load_profile(path))
+					_check(_featured(board).get("destination_id") == UNDERNEATH[0],
+						"Next normal renewal rotates to Underneath using stored wins")
+	for owned_path in [path, path + ".backup"]:
+		if FileAccess.file_exists(owned_path):
+			_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(owned_path)) == OK,
+				"Remove disposable Underneath profile: " + owned_path)
 
 
 func _test_reports(defs: Dictionary) -> void:

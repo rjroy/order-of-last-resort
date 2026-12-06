@@ -320,6 +320,7 @@ func _test_authored() -> void:
 		return
 	var defs: Dictionary = source.definitions
 	_valid(defs, "built-in commission catalog")
+	_test_story_mission_win_schema(defs)
 	var reports: Dictionary = defs.get("mission_reports", {})
 	for id in ["bridge_patrol", "goblin_mob", "harpoon_squad", "shield_wall",
 			"cowardly_captain", "explosive_situation", "unfortunate_healer",
@@ -331,3 +332,25 @@ func _test_authored() -> void:
 			"dont_wake_the_giant", "unfortunate_ritual", "last_wagon"]:
 		if not reports.has(id) or not reports[id].has("destination_descriptors"):
 			failures.append("built-in destination report must remain a destination: " + id)
+
+
+func _test_story_mission_win_schema(defs: Dictionary) -> void:
+	var story_id := "the_dragon_who_retired"
+	var valid := defs.duplicate(true)
+	valid.story_chains[story_id]["unlock_mission_wins"] = {
+		"mission_ids": ["explosive_situation", "veteran_explosive_situation"], "count": 3}
+	_valid(valid, "story with a valid mission-win gate")
+	var path := "story_chains." + story_id + ".unlock_mission_wins"
+	for value in [null, [], {}, {"mission_ids": [], "count": 3},
+			{"mission_ids": ["explosive_situation", "explosive_situation"], "count": 3},
+			{"mission_ids": ["missing_mission"], "count": 3},
+			{"mission_ids": [""], "count": 3},
+			{"mission_ids": [42], "count": 3},
+			{"mission_ids": ["explosive_situation"], "count": 0},
+			{"mission_ids": ["explosive_situation"], "count": -1},
+			{"mission_ids": ["explosive_situation"], "count": 1.5},
+			{"mission_ids": ["explosive_situation"], "count": true},
+			{"mission_ids": ["explosive_situation"], "count": "3"}]:
+		var bad := defs.duplicate(true)
+		bad.story_chains[story_id]["unlock_mission_wins"] = value
+		_invalid_at(bad, [path], "invalid story mission-win gate " + str(value))

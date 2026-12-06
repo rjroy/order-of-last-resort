@@ -28,26 +28,47 @@ def verify(output: Path, expected: dict) -> None:
         raise ValueError(f"{output}: candidate checksum differs")
 
 
-def render(native: Path, rectangle: str, output: Path) -> None:
-    magick(str(native), "-crop", rectangle, "+repage", "-filter", "Lanczos",
-           "-resize", "960x500!", "-alpha", "off", "-colorspace", "sRGB", "-depth", "8",
-           "-strip", "-define", "png:exclude-chunks=date,time", "PNG24:" + str(output))
+def render(native: Path, crop: dict, output: Path) -> None:
+    rectangle = crop.get("rectangle")
+    fit = crop.get("fit")
+    if isinstance(rectangle, str) and fit is None:
+        # Preserve the historical crop and PNG encoding, including metadata removal.
+        operations = ("-crop", rectangle, "+repage", "-filter", "Lanczos",
+                      "-resize", "960x500!", "-alpha", "off", "-colorspace", "sRGB",
+                      "-depth", "8", "-strip")
+    elif rectangle is None and fit == "center-cover":
+        # Match the reviewed cover recipe, which did not strip the PNG metadata.
+        operations = ("-colorspace", "sRGB", "-alpha", "off", "-filter", "Lanczos",
+                      "-resize", "960x500^", "-gravity", "center", "-extent", "960x500",
+                      "-depth", "8")
+    else:
+        raise ValueError(f"{output}: expected a crop rectangle or center-cover fit")
+    magick(str(native), *operations, "-define", "png:exclude-chunks=date,time",
+           "PNG24:" + str(output))
 
 
 def main() -> None:
     source = Path(__file__).resolve().parent
     package = source.parent.parent.parent / "assets" / "guild-book" / "destinations"
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--render-to", type=Path, help="stage rebuilt textures in a separate directory")
-    args = parser.parse_args()
     manifest = json.loads((source / "manifest.json").read_text())
     textures = manifest["destinations"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--render-to", type=Path, help="stage rebuilt textures in a separate directory")
+    parser.add_argument("--mission", action="append", choices=sorted(textures),
+                        help="check or render only this mission; repeat to select a batch")
+    args = parser.parse_args()
+    if args.mission:
+        textures = {mission: textures[mission] for mission in dict.fromkeys(args.mission)}
+    masters = manifest["masters"]
+    selected_masters = ({crop["master"] for crop in textures.values()} if args.mission else set(masters))
     target = args.render_to.resolve() if args.render_to else package
     if args.render_to:
         target.mkdir(parents=True, exist_ok=True)
         if any((target / f"{mission}.png").exists() for mission in textures):
             parser.error("render destination must not contain any of the packaged textures")
-    for master in manifest["masters"].values():
+    for key, master in masters.items():
+        if key not in selected_masters:
+            continue
         native = source / master["file"]
         if digest(native) != master["sha256"]:
             raise ValueError(f"{native}: native checksum differs")
@@ -57,12 +78,12 @@ def main() -> None:
     for mission, crop in textures.items():
         output = target / f"{mission}.png"
         if args.render_to:
-            native = source / manifest["masters"][crop["master"]]["file"]
-            render(native, crop["rectangle"], output)
+            native = source / masters[crop["master"]]["file"]
+            render(native, crop, output)
         verify(output, crop)
-    if not args.render_to and {path.stem for path in package.glob("*.png")} != set(textures):
+    if not args.render_to and not args.mission and {path.stem for path in package.glob("*.png")} != set(textures):
         raise ValueError(f"{package}: packaged IDs differ from manifest")
-    print(f"Decoded and checked {len(textures)} textures and {len(manifest['masters'])} native hashes.")
+    print(f"Decoded and checked {len(textures)} textures and {len(selected_masters)} native hashes.")
 
 
 if __name__ == "__main__":

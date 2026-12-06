@@ -43,6 +43,7 @@ func _run() -> void:
 		await _capture("02-commissions-long-name-receipt" + ("-warning" if failed_refresh else ""))
 	_check(Profile.load_profile(profile_path) == canonical, "Showing the warning does not replace the board or receipt")
 	await _check_stock_return_copy(defs, canonical, summary)
+	await _check_underneath_offerings(defs, canonical)
 	_cleanup()
 
 
@@ -105,6 +106,31 @@ func _check_stock_return_copy(defs: Dictionary, profile: Dictionary, summary: St
 			break
 	_check(remaining.is_empty(), "Stock return fixture covers every authored destination description")
 	print("Checked stock return descriptions on %d boards with short and long names, with and without the warning." % sampled)
+
+
+func _check_underneath_offerings(defs: Dictionary, profile: Dictionary) -> void:
+	var ids := [
+		"source_of_the_powder", "preventing_a_tragedy", "bringing_this_to_an_beginning",
+		"learning_the_truth", "noble_villainy",
+	]
+	# Synthetic postings exercise the board without adding campaign listings.
+	for start in [0, 3]:
+		var offers: Array = []
+		for id in ids.slice(start, mini(start + 3, ids.size())):
+			offers.append({"destination_id": id, "length": 5, "description": "A commission awaits."})
+		_render_board_fixture(defs, profile, offers, "", false)
+		for tick in 4:
+			await process_frame
+		for index in offers.size():
+			var id: String = offers[index].destination_id
+			var expected: Texture2D = scene.call("_destination_plate", id)
+			var card := _node("CommissionCard_%d" % index)
+			var shown := false
+			if card != null and expected != null:
+				for node in card.find_children("*", "TextureRect", true, false):
+					if node.texture == expected:
+						shown = true
+			_check(shown, id + " offering displays its destination painting")
 
 
 func _render_board_fixture(defs: Dictionary, profile: Dictionary, offers: Array,

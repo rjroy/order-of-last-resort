@@ -23,6 +23,36 @@
           "return_note": "The vents are clear. The village has agreed to keep them that way, and the old dragon has gone back to his retirement in the valley."
         }
       ]
+    },
+    "the_underneath_rising": {
+      "title": "The Underneath Rising",
+      "unlock_points": 0,
+      "unlock_mission_wins": {
+        "mission_ids": ["explosive_situation", "veteran_explosive_situation"],
+        "count": 3
+      },
+      "chapters": [
+        {
+          "destination_id": "source_of_the_powder",
+          "description": "The powder keeps turning up on the road. We have a chance to catch a seller and ask where it goes."
+        },
+        {
+          "destination_id": "preventing_a_tragedy",
+          "description": "The seller sent us to a noble's estate. Someone has arrived with powder, and the guard is closing in."
+        },
+        {
+          "destination_id": "bringing_this_to_an_beginning",
+          "description": "The confrontation is over, but three guards are leaving by the stair. Stop one before they all get away."
+        },
+        {
+          "destination_id": "learning_the_truth",
+          "description": "The guards named the noble's steward. A report in the storehouse may explain what they were doing."
+        },
+        {
+          "destination_id": "noble_villainy",
+          "description": "The report names who ordered the attack. The public stair is under guard; the Order must secure the passage."
+        }
+      ]
     }
   },
   "mission_kinds": {
@@ -41,9 +71,54 @@
     "vent_plates": {
       "label": "Vent plates",
       "descriptors": ["Keep all three plates occupied to open a landing window."]
+    },
+    "seller_chase": {
+      "label": "Seller chase",
+      "descriptors": ["Catch the seller alive before they reach an exit."]
+    },
+    "intervention": {
+      "label": "Intervention",
+      "descriptors": ["Stop a confrontation without losing anyone."]
+    },
+    "stair_pursuit": {
+      "label": "Stair pursuit",
+      "descriptors": ["Stop at least one guard before all three escape."]
+    },
+    "report_race": {
+      "label": "Report race",
+      "descriptors": ["Recover the report before the bailiff carries it away."]
+    },
+    "stair_control": {
+      "label": "Stair control",
+      "descriptors": ["Hold the control and keep the public passage clear."]
     }
   },
   "mission_reports": {
+    "source_of_the_powder": {
+      "kind": "seller_chase",
+      "descriptors": ["Corner the seller alive before they escape through the market exits."],
+      "destination_descriptors": ["A seller is fleeing through the market. Catch them alive before they reach an exit."]
+    },
+    "preventing_a_tragedy": {
+      "kind": "intervention",
+      "descriptors": ["Intervene with the bomber or escort the noble out, keeping everyone alive."],
+      "destination_descriptors": ["A bomber, a noble and a guard are converging. End the confrontation without losing anyone."]
+    },
+    "bringing_this_to_an_beginning": {
+      "kind": "stair_pursuit",
+      "descriptors": ["Three guards are climbing the stair. Stop at least one before all three escape."],
+      "destination_descriptors": ["Three guards are escaping up a collapsing stair. Stop at least one and keep a hero alive."]
+    },
+    "learning_the_truth": {
+      "kind": "report_race",
+      "descriptors": ["Get the report out before the bailiff carries it away. His guards may arrive if he is hurt."],
+      "destination_descriptors": ["A report lies inside the storehouse. Retrieve it before the bailiff escapes with it."]
+    },
+    "noble_villainy": {
+      "kind": "stair_control",
+      "descriptors": ["Hold the stair control and keep the public passage free of enemies for two consecutive rounds."],
+      "destination_descriptors": ["Secure the public stair by holding its control and clearing the passage."]
+    },
     "unreasonable_eviction": {
       "kind": "cave_defense",
       "descriptors": ["Slayers are coming for the cave door from two approaches. Keep it standing through the siege."],

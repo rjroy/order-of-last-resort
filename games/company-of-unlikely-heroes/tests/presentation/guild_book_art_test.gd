@@ -14,6 +14,13 @@ const REWARD_REPORTS := [
 	"scree_run", "make_an_example",
 ]
 const REWARD_ROOT := "res://assets/story-arc-reward-scout-reports"
+const UNDERNEATH_DESTINATIONS := {
+	"source_of_the_powder": "0988afa7f88156317829f6e91b6d805e5730acab21826c2162ff8a47fac8cd67",
+	"preventing_a_tragedy": "ebbe33c68475ac6e9e3625f08f3929abb358d06d7582127b8e5a6a0d9c4ec967",
+	"bringing_this_to_an_beginning": "630b5909a7dbaa1baf4d87e726797f537354978c01c722ced1a549db35d89813",
+	"learning_the_truth": "6b010da2e3e13d82386dbc49ff035b0314b01c792571c5d01c973dd95495dcc9",
+	"noble_villainy": "ea1e60b4a89709c9365ec8b747741a97f1c116381cd84cd8afc5da490f205f7e",
+}
 var failures: Array[String] = []
 
 
@@ -50,12 +57,35 @@ func _initialize() -> void:
 			_check(art.call("class_portrait", "custom_edda") == null,
 				"Unknown custom identity does not inherit a stock portrait")
 			_check_reward_report_boundary(defs, art, destinations)
+			_check_underneath_destinations()
 	if failures.is_empty():
 		print("PASS: guild book art")
 	else:
 		for failure in failures:
 			push_error("FAIL: " + failure)
 	quit(0 if failures.is_empty() else 1)
+
+
+func _check_underneath_destinations() -> void:
+	var scene: Node = load("res://main.tscn").instantiate()
+	scene.set("_uses_builtin_catalog", true)
+	for id in UNDERNEATH_DESTINATIONS:
+		var path := "res://assets/guild-book/destinations/%s.png" % id
+		var image := _png_image(path)
+		_check(image != null, path + " is a packaged readable PNG")
+		if image != null:
+			_check(FileAccess.get_sha256(path) == UNDERNEATH_DESTINATIONS[id],
+				id + " is the approved distinct painting")
+			_check(image.get_size() == Vector2i(960, 500), id + " painting is 960×500")
+		_check(_texture_matches(scene.call("_destination_plate", id), image),
+			id + " resolves to its exact painting")
+		_check(scene.call("_destination_plate", "test_renamed_" + id) == null,
+			"Renamed mission cannot inherit destination art " + id)
+	scene.set("_uses_builtin_catalog", false)
+	for id in UNDERNEATH_DESTINATIONS:
+		_check(scene.call("_destination_plate", id) == null,
+			"Custom catalog cannot inherit stock destination art " + id)
+	scene.free()
 
 
 func _check_reward_report_boundary(defs: Dictionary, art: Script, destinations: Dictionary) -> void:

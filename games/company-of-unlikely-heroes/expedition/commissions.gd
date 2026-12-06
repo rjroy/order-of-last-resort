@@ -64,7 +64,13 @@ static func offer_fingerprint(defs: Dictionary) -> String:
 		var chapters: Array = []
 		for chapter in story.chapters:
 			chapters.append([chapter.destination_id, chapter.description])
-		chains.append([story_id, story.title, int(story.unlock_points), chapters])
+		var chain := [story_id, story.title, int(story.unlock_points), chapters]
+		if story.has("unlock_mission_wins"):
+			var gate: Dictionary = story.unlock_mission_wins
+			var mission_ids: Array = gate.mission_ids.duplicate()
+			mission_ids.sort()
+			chain.append([mission_ids, int(gate.count)])
+		chains.append(chain)
 	return JSON.stringify([BOARD_LENGTHS, tiered, destinations, chains]).sha256_text()
 
 

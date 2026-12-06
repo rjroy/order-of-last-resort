@@ -1975,9 +1975,16 @@ class Validator:
 			var path := "story_chains." + str(story_id)
 			_text(story_id, path)
 			var story := _dictionary(stories[story_id], path)
-			_check_commission_fields(story, ["title", "unlock_points", "chapters"], path)
+			_check_commission_fields(story, ["title", "unlock_points", "unlock_mission_wins", "chapters"], path)
 			_text(story.get("title"), path + ".title")
 			_integer(story.get("unlock_points"), path + ".unlock_points")
+			if story.has("unlock_mission_wins"):
+				var gate_path := path + ".unlock_mission_wins"
+				var gate := _dictionary(story.unlock_mission_wins, gate_path)
+				_check_commission_fields(gate, ["mission_ids", "count"], gate_path)
+				if _id_list(gate.get("mission_ids"), gate_path + ".mission_ids", "missions").is_empty():
+					_error(gate_path + ".mission_ids", "requires at least one mission")
+				_integer(gate.get("count"), gate_path + ".count", 1)
 			var chapters := _array(story.get("chapters"), path + ".chapters")
 			if chapters.is_empty():
 				_error(path + ".chapters", "requires at least one chapter")

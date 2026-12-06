@@ -1106,6 +1106,9 @@ func _draw_stock_mission_props() -> void:
 		if row.kind == "blocking_wagon" and row.get("texture_path") == StockMissionProps.TRAGEDY_WAGON:
 			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
 			continue
+		if row.kind == "truth_report":
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
+			continue
 		if row.kind == "bookcase":
 			continue
 		var center := Vector2(0.72, 0.36) * TILE

@@ -8,6 +8,7 @@ const Objectives := preload("res://rules/frontier_objectives.gd")
 const ART_DIR := "res://assets/stock-mission-props/"
 const TRAGEDY_WAGON := "res://assets/underneath-tactical/tragedy-estate/wagon.png"
 const TRUTH_BOOKCASE := "res://assets/underneath-tactical/truth-storehouse/bookcase.png"
+const TRUTH_REPORT := "res://assets/underneath-tactical/truth-storehouse/report-scrolls.png"
 const TRUTH_BOOKCASE_IDS := ["truth_crate_b", "truth_crate_c", "truth_crate_d", "truth_crate_e", "truth_crate_f"]
 const GOAL := Vector2i(6, 2)
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
@@ -122,6 +123,12 @@ static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 		"learning_the_truth":
 			if state.get("board_id") == "truth_storehouse" and objective.get("handler") == "report_race":
 				_add_truth_bookcases(view, state)
+				var cell: Variant = objective.get("report_position")
+				if objective.get("report_carrier") == "" and cell is Vector2i:
+					var texture := CastSprites.load_texture(TRUTH_REPORT)
+					if texture != null:
+						view.props.append({"kind": "truth_report", "cell": cell, "texture": texture,
+							"texture_path": TRUTH_REPORT})
 		"dont_wake_the_giant":
 			if state.get("board_id") == "frontier_treasure_board" \
 					and objective.get("handler") == "treasure_noise" and objective.get("treasure") == GOAL:

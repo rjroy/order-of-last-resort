@@ -114,7 +114,8 @@ func _test_truth_storehouse() -> void:
 	var bookcase := CastSprites.load_texture(bookcase_path)
 	var props: Array = board.get("_stock_mission_props").get("props", [])
 	var ids := ["truth_crate_b", "truth_crate_c", "truth_crate_d", "truth_crate_e", "truth_crate_f"]
-	_check(props.size() == ids.size(), "Records room has exactly five bookcase props")
+	_check(props.filter(func(prop): return prop.get("kind") == "bookcase").size() == ids.size(),
+		"Records room has exactly five bookcase props")
 	for index in range(ids.size()):
 		_check(_truth_prop_at(props, ids[index], Vector2i(index + 1, 1), bookcase),
 			ids[index] + " uses the shared bookcase texture on its occupied cell")

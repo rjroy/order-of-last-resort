@@ -1,0 +1,6 @@
+{
+  "kind": "actions",
+  "source": "production/noble-retainers/house-performances.blend",
+  "sha256": "f157544076ad56d9bf93f15caf53e1bf00c570f8fcefb665c004d049e5ef0529",
+  "takes": {"ready": ["Composed watch", [1, 8, 14, 20, 27, 34, 40], 49, true]}
+}

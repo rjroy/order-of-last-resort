@@ -229,6 +229,37 @@ def ground_travel(origin, position, axis):
     return offset
 
 
+def release_attachment(scene, rig, spec):
+    """Resolve the visibility set and a live world-space launch point."""
+    if isinstance(spec, str):
+        root = scene.objects[spec]
+        return {root, *root.children_recursive}, lambda: root.matrix_world.translation
+    if not isinstance(spec, dict) or set(spec) != {"bone", "meshes"}:
+        raise ValueError("release attachment must be an object name or {bone, meshes}")
+    names = spec["meshes"]
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+        raise ValueError("skinned release requires an explicit list of mesh names")
+    bone = rig.pose.bones.get(spec["bone"])
+    if bone is None:
+        raise ValueError(f"unknown release bone: {spec['bone']}")
+    parts = set()
+    for name in names:
+        part = scene.objects.get(name)
+        if (part is None or part.type != "MESH" or not part.vertex_groups.get(bone.name)
+                or not any(m.type == "ARMATURE" and m.object == rig for m in part.modifiers)):
+            raise ValueError(f"{name} is not skinned to release bone {bone.name}")
+        parts.add(part)
+    return parts, lambda: rig.matrix_world @ bone.head
+
+
+def set_release_visibility(original, prop, masked, prop_only, hidden_prop):
+    for obj, hidden in original.items():
+        obj.hide_render = (
+            hidden or obj in masked or (prop_only and obj not in prop)
+            or (not prop_only and hidden_prop and obj in prop)
+        )
+
+
 def bake(role, work, recipe=None, supplementary=False, shelf_index=0):
     masters, takes, releases = load_registered(
         HERE / "actors", json.loads((HERE / "masters.json").read_text()), TAKES, RELEASES, [role]
@@ -302,11 +333,10 @@ def bake(role, work, recipe=None, supplementary=False, shelf_index=0):
         raise ValueError(f"{role}: in-place capture for unknown takes {sorted(unknown)}")
     prop = set()
     if release:
-        actor_clip, prop_clip, prop_name, release_frame, marker = release
+        actor_clip, prop_clip, attachment, release_frame, marker = release
         if in_place.keys() & {actor_clip, prop_clip}:
             raise ValueError(f"{role}: in-place capture does not support detached prop takes")
-        root = bpy.data.objects[prop_name]
-        prop = {root, *root.children_recursive}
+        prop, launch_point = release_attachment(s, rig, attachment)
     visibility = {
         o: o.hide_render
         for o in s.objects if o.type in {"MESH", "CURVE", "SURFACE", "FONT"}
@@ -384,12 +414,8 @@ def bake(role, work, recipe=None, supplementary=False, shelf_index=0):
                     if marker:
                         assert take.pose_markers[marker].frame == f
             if release or master.get("prop_visibility"):
-                for o, hidden in visibility.items():
-                    o.hide_render = (
-                        hidden or o in clip_hidden or (prop_only and o not in prop)
-                        or (not prop_only and hidden_prop and o in prop)
-                        or (without_shield and o in shield_draw)
-                    )
+                masked = clip_hidden.union(shield_draw) if without_shield else clip_hidden
+                set_release_visibility(visibility, prop, masked, prop_only, hidden_prop)
             turns = pose.turns if pose else ()
             carried = pose.carried if pose else None
             shifts = pose.shifts if pose else ()
@@ -413,7 +439,7 @@ def bake(role, work, recipe=None, supplementary=False, shelf_index=0):
                 # A derived release must use the same evaluated pose as the
                 # drawing, including any offset inherited by the prop socket.
                 with ready_turns(rig, turns, carried, shifts):
-                    uv = world_to_camera_view(s, s.camera, root.matrix_world.translation)
+                    uv = world_to_camera_view(s, s.camera, launch_point())
                 px = [round(uv.x * size, 3), round((1 - uv.y) * size, 3)]
                 if prop_only:
                     data[clip]["anchor"] = px

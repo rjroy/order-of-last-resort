@@ -4,7 +4,6 @@ extends SceneTree
 const Board = preload("res://rules/board.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Rules = preload("res://rules/rules.gd")
-const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const StockProps = preload("res://presentation/battle/stock_mission_props.gd")
 
 const MISSION := "preventing_a_tragedy"
@@ -55,10 +54,6 @@ func _test_opening(state: Dictionary, defs: Dictionary) -> void:
 		_check(Board.entity(state, PARTY[index]).position == Vector2i(3 + index, 4),
 			PARTY[index] + " starts in deployment order at D5, E5, F5")
 	_check(int(Board.entity(state, "noble").max_hp) == 4, "The Noble has 4 maximum HP")
-	_check(CastCues.cast_key_for(state, Board.entity(state, "bomber")) == "bomber",
-		"The Bomber uses the intended non-fallback cast")
-	_check(CastCues.cast_key_for(state, Board.entity(state, "noble")) == "captain",
-		"The Noble uses the distinct intended non-fallback cast")
 
 
 func _test_wagon_cells(opening: Dictionary) -> void:

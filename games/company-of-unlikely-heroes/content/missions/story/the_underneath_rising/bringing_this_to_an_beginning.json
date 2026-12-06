@@ -49,7 +49,7 @@
       "class": "enemy", "label": "Guard", "max_hp": 11,
       "abilities": ["move", "grunt_strike"], "behavior": "beginning_stair_guard",
       "art_key": "enemy", "art_variant": "spear",
-      "cast_key": "grunt", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_key": "noble_spear_guard", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {
         "actions": {"move": {"handler": "move", "clip": "advance"}, "grunt_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 10}},
         "hit": "hit", "defeat": "defeat"

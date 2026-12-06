@@ -49,7 +49,7 @@
     "tragedy_noble": {
       "class": "civilian", "label": "The Noble", "max_hp": 4,
       "art_key": "enemy", "art_variant": "spear",
-      "cast_key": "captain", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
+      "cast_key": "underneath_noble", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
       "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}}, "hit": "hit", "defeat": "defeat"}
     },
     "tragedy_guard": {

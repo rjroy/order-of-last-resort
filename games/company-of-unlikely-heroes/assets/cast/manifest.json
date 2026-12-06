@@ -33769,6 +33769,1424 @@
           "path": "res://assets/cast/example_flanker_south.png"
         }
       }
+    },
+    "noble_spear_guard": {
+      "source": "art/models/noble-retainers/spear-guard.blend",
+      "sha256": "f5c7ba814135504cd70c1eb77b3f49d3871064efd73c2d3fad433b39de86fe50",
+      "clips": {
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                954,
+                87,
+                221
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                87,
+                954,
+                87,
+                221
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                174,
+                954,
+                87,
+                221
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                261,
+                954,
+                87,
+                221
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                348,
+                954,
+                87,
+                221
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                435,
+                954,
+                87,
+                221
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            42,
+            201
+          ],
+          "action": "Spear Guard | Ready",
+          "path": "res://assets/cast/noble_spear_guard.png"
+        },
+        "advance": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                101,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                202,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                303,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                0,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                404,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 167,
+              "rect": [
+                505,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 29,
+              "duration_ms": 166,
+              "rect": [
+                606,
+                508,
+                101,
+                225
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                508,
+                101,
+                225
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            52,
+            201
+          ],
+          "action": "Spear Guard | March study",
+          "path": "res://assets/cast/noble_spear_guard.png"
+        },
+        "close_strike": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                707,
+                508,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                733,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                149,
+                733,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 83,
+              "rect": [
+                298,
+                733,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                447,
+                733,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                596,
+                733,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 167,
+              "rect": [
+                745,
+                733,
+                149,
+                221
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 41,
+              "rect": [
+                707,
+                508,
+                149,
+                221
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            88,
+            201
+          ],
+          "action": "Spear Guard | Close thrust study",
+          "path": "res://assets/cast/noble_spear_guard.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                334,
+                254,
+                121,
+                239
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                455,
+                254,
+                121,
+                239
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                576,
+                254,
+                121,
+                239
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 125,
+              "rect": [
+                697,
+                254,
+                121,
+                239
+              ]
+            },
+            {
+              "source_frame": 11,
+              "duration_ms": 166,
+              "rect": [
+                818,
+                254,
+                121,
+                239
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 42,
+              "rect": [
+                334,
+                254,
+                121,
+                239
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            55,
+            217
+          ],
+          "action": "Spear Guard | Recoil study",
+          "path": "res://assets/cast/noble_spear_guard.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                0,
+                167,
+                254
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                167,
+                0,
+                167,
+                254
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 125,
+              "rect": [
+                334,
+                0,
+                167,
+                254
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 125,
+              "rect": [
+                501,
+                0,
+                167,
+                254
+              ]
+            },
+            {
+              "source_frame": 15,
+              "duration_ms": 125,
+              "rect": [
+                668,
+                0,
+                167,
+                254
+              ]
+            },
+            {
+              "source_frame": 18,
+              "duration_ms": 84,
+              "rect": [
+                0,
+                254,
+                167,
+                254
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 83,
+              "rect": [
+                167,
+                254,
+                167,
+                254
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            104,
+            218
+          ],
+          "action": "Spear Guard | Fall study",
+          "path": "res://assets/cast/noble_spear_guard.png"
+        }
+      }
+    },
+    "noble_bow_guard": {
+      "source": "art/models/noble-retainers/bow-guard-model.blend",
+      "sha256": "56cb93aa1c91742fc393fc6957806021451ea21bab2fa51be642e1801d13a7c5",
+      "clips": {
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                645,
+                815,
+                148,
+                196
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 166,
+              "rect": [
+                793,
+                815,
+                148,
+                196
+              ]
+            },
+            {
+              "source_frame": 9,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                1012,
+                148,
+                196
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                148,
+                1012,
+                148,
+                196
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                0,
+                1012,
+                148,
+                196
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 167,
+              "rect": [
+                793,
+                815,
+                148,
+                196
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            51,
+            181
+          ],
+          "action": "Bow Guard | Ready",
+          "path": "res://assets/cast/noble_bow_guard.png"
+        },
+        "advance": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                652,
+                208,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                810,
+                208,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                416,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                158,
+                416,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                652,
+                208,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                316,
+                416,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                474,
+                416,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                632,
+                416,
+                158,
+                202
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 42,
+              "rect": [
+                652,
+                208,
+                158,
+                202
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            54,
+            180
+          ],
+          "action": "Bow Guard | Advance",
+          "path": "res://assets/cast/noble_bow_guard.png"
+        },
+        "draw_and_release": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                163,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                326,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 83,
+              "rect": [
+                489,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 42,
+              "rect": [
+                652,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                815,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 42,
+              "rect": [
+                815,
+                0,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                208,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                208,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 23,
+              "duration_ms": 166,
+              "rect": [
+                163,
+                208,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 27,
+              "duration_ms": 125,
+              "rect": [
+                326,
+                208,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 30,
+              "duration_ms": 125,
+              "rect": [
+                489,
+                208,
+                163,
+                208
+              ]
+            },
+            {
+              "source_frame": 33,
+              "duration_ms": 42,
+              "rect": [
+                0,
+                0,
+                163,
+                208
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            58,
+            192
+          ],
+          "action": "Bow Guard | Draw and Release",
+          "release": {
+            "time_ms": 667,
+            "offset": [
+              57.454,
+              -136.499
+            ],
+            "clip": "arrow_projectile"
+          },
+          "path": "res://assets/cast/noble_bow_guard.png"
+        },
+        "arrow_projectile": {
+          "frames": [
+            {
+              "source_frame": 17,
+              "duration_ms": 42,
+              "rect": [
+                296,
+                1012,
+                72,
+                16
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            5.454,
+            7.501
+          ],
+          "action": "Bow Guard | Draw and Release",
+          "tip": [
+            66.47,
+            8.279
+          ],
+          "path": "res://assets/cast/noble_bow_guard.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                618,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                215,
+                618,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                430,
+                618,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 292,
+              "rect": [
+                645,
+                618,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 125,
+              "rect": [
+                645,
+                618,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                815,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 23,
+              "duration_ms": 166,
+              "rect": [
+                215,
+                815,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 27,
+              "duration_ms": 167,
+              "rect": [
+                430,
+                815,
+                215,
+                197
+              ]
+            },
+            {
+              "source_frame": 31,
+              "duration_ms": 42,
+              "rect": [
+                430,
+                815,
+                215,
+                197
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            51,
+            182
+          ],
+          "action": "Bow Guard | Defeat",
+          "path": "res://assets/cast/noble_bow_guard.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                1208,
+                156,
+                198
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 42,
+              "rect": [
+                156,
+                1208,
+                156,
+                198
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                1406,
+                156,
+                198
+              ]
+            },
+            {
+              "source_frame": 6,
+              "duration_ms": 84,
+              "rect": [
+                156,
+                1406,
+                156,
+                198
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 208,
+              "rect": [
+                0,
+                1604,
+                156,
+                198
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 167,
+              "rect": [
+                156,
+                1604,
+                156,
+                198
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                0,
+                1208,
+                156,
+                198
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            59,
+            183
+          ],
+          "action": "Bow Guard | Ward recoil",
+          "path": "res://assets/cast/noble_bow_guard.png"
+        }
+      },
+      "supplements": [
+        {
+          "source": "art/production/noble-retainers/house-performances.blend",
+          "sha256": "f157544076ad56d9bf93f15caf53e1bf00c570f8fcefb665c004d049e5ef0529"
+        }
+      ]
+    },
+    "underneath_noble": {
+      "source": "art/models/noble-retainers/noble-composed.blend",
+      "sha256": "efdeefa2583001216bcbad9a008f3940c370a1e8b65bc41bc257c05f307b23b9",
+      "clips": {
+        "advance": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                109,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                196,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                283,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                370,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                457,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                544,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                283,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                196,
+                239,
+                87,
+                213
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 42,
+              "rect": [
+                109,
+                239,
+                87,
+                213
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            42,
+            193
+          ],
+          "action": "Noble | Walk",
+          "path": "res://assets/cast/underneath_noble.png"
+        },
+        "retreat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 125,
+              "rect": [
+                631,
+                239,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 4,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 7,
+              "duration_ms": 125,
+              "rect": [
+                86,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 125,
+              "rect": [
+                172,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 13,
+              "duration_ms": 125,
+              "rect": [
+                258,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 16,
+              "duration_ms": 125,
+              "rect": [
+                344,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 19,
+              "duration_ms": 125,
+              "rect": [
+                86,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 22,
+              "duration_ms": 125,
+              "rect": [
+                430,
+                478,
+                86,
+                207
+              ]
+            },
+            {
+              "source_frame": 25,
+              "duration_ms": 42,
+              "rect": [
+                631,
+                239,
+                86,
+                207
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            43,
+            187
+          ],
+          "action": "Noble | Retreat",
+          "path": "res://assets/cast/underneath_noble.png"
+        },
+        "hit": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 83,
+              "rect": [
+                516,
+                478,
+                112,
+                205
+              ]
+            },
+            {
+              "source_frame": 3,
+              "duration_ms": 84,
+              "rect": [
+                628,
+                478,
+                112,
+                205
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                0,
+                685,
+                112,
+                205
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 83,
+              "rect": [
+                112,
+                685,
+                112,
+                205
+              ]
+            },
+            {
+              "source_frame": 10,
+              "duration_ms": 167,
+              "rect": [
+                224,
+                685,
+                112,
+                205
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 125,
+              "rect": [
+                336,
+                685,
+                112,
+                205
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 41,
+              "rect": [
+                516,
+                478,
+                112,
+                205
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            47,
+            192
+          ],
+          "action": "Noble | Hit",
+          "path": "res://assets/cast/underneath_noble.png"
+        },
+        "defeat": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 167,
+              "rect": [
+                0,
+                0,
+                109,
+                239
+              ]
+            },
+            {
+              "source_frame": 5,
+              "duration_ms": 125,
+              "rect": [
+                109,
+                0,
+                109,
+                239
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 166,
+              "rect": [
+                218,
+                0,
+                109,
+                239
+              ]
+            },
+            {
+              "source_frame": 12,
+              "duration_ms": 209,
+              "rect": [
+                327,
+                0,
+                109,
+                239
+              ]
+            },
+            {
+              "source_frame": 17,
+              "duration_ms": 166,
+              "rect": [
+                436,
+                0,
+                109,
+                239
+              ]
+            },
+            {
+              "source_frame": 21,
+              "duration_ms": 209,
+              "rect": [
+                545,
+                0,
+                109,
+                239
+              ]
+            },
+            {
+              "source_frame": 26,
+              "duration_ms": 83,
+              "rect": [
+                0,
+                239,
+                109,
+                239
+              ]
+            }
+          ],
+          "loop": false,
+          "anchor": [
+            49,
+            194
+          ],
+          "action": "Noble | Fall",
+          "path": "res://assets/cast/underneath_noble.png"
+        },
+        "ready": {
+          "frames": [
+            {
+              "source_frame": 1,
+              "duration_ms": 292,
+              "rect": [
+                0,
+                890,
+                83,
+                205
+              ]
+            },
+            {
+              "source_frame": 8,
+              "duration_ms": 250,
+              "rect": [
+                83,
+                890,
+                83,
+                205
+              ]
+            },
+            {
+              "source_frame": 14,
+              "duration_ms": 250,
+              "rect": [
+                166,
+                890,
+                83,
+                205
+              ]
+            },
+            {
+              "source_frame": 20,
+              "duration_ms": 291,
+              "rect": [
+                0,
+                1095,
+                83,
+                205
+              ]
+            },
+            {
+              "source_frame": 27,
+              "duration_ms": 292,
+              "rect": [
+                83,
+                1095,
+                83,
+                205
+              ]
+            },
+            {
+              "source_frame": 34,
+              "duration_ms": 250,
+              "rect": [
+                166,
+                1095,
+                83,
+                205
+              ]
+            },
+            {
+              "source_frame": 40,
+              "duration_ms": 375,
+              "rect": [
+                0,
+                890,
+                83,
+                205
+              ]
+            }
+          ],
+          "loop": true,
+          "anchor": [
+            47,
+            192
+          ],
+          "action": "Noble | Composed watch",
+          "path": "res://assets/cast/underneath_noble.png"
+        }
+      },
+      "supplements": [
+        {
+          "source": "art/production/noble-retainers/house-performances.blend",
+          "sha256": "f157544076ad56d9bf93f15caf53e1bf00c570f8fcefb665c004d049e5ef0529"
+        }
+      ]
     }
   }
 }

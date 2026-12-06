@@ -1,0 +1,22 @@
+{
+  "role": "noble_bow_guard",
+  "master": {
+    "source": "models/noble-retainers/bow-guard-model.blend",
+    "sha256": "56cb93aa1c91742fc393fc6957806021451ea21bab2fa51be642e1801d13a7c5",
+    "rig_name": "Bow Guard_Rig", "action_prefix": "Bow Guard",
+    "capture_size": 384, "capture_anchor": [192, 280],
+    "release_visible_frames": {"draw_and_release": [13, 16]},
+    "projectile_tip_offsets": {"arrow_projectile": [61.016, 0.778]}
+  },
+  "takes": {
+    "ready": ["Ready", [1, 5, 9, 13, 17, 21], 25, true],
+    "advance": ["Advance", [1, 4, 7, 10, 13, 16, 19, 22, 25], 26, false],
+    "draw_and_release": ["Draw and Release", [1, 4, 7, 10, 12, 13, 16, 17, 19, 23, 27, 30, 33], 34, false],
+    "arrow_projectile": ["Draw and Release", [17], 18, false],
+    "defeat": ["Defeat", [1, 4, 7, 10, 17, 20, 23, 27, 31], 32, false]
+  },
+  "release": ["draw_and_release", "arrow_projectile", {
+    "bone": "arrow",
+    "meshes": ["Release arrow · ash shaft", "Release arrow · iron head", "Release arrow · fletching", "Release arrow · fletching.001", "Release arrow · fletching.002"]
+  }, 17, "Release diagnostic"]
+}

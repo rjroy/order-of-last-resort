@@ -17,7 +17,7 @@
   },
   "encounters": {
     "tragedy_confrontation": {
-      "board": "village_square",
+      "board": "tragedy_estate",
       "party_slots": [[3, 4], [4, 4], [5, 4]],
       "placements": [
         {"id": "tragedy_wagon", "object": "tragedy_wagon", "at": [4, 0]},
@@ -27,6 +27,13 @@
         {"id": "noble", "character": "tragedy_noble", "at": [6, 1]},
         {"id": "guard", "character": "tragedy_guard", "at": [6, 0]}
       ]
+    }
+  },
+  "boards": {
+    "tragedy_estate": {
+      "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
+      "locations": {"tragedy_exit": [0, 2]},
+      "zones": {"square": [[2, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3], [4, 3]]}
     }
   },
   "objects": {
@@ -56,9 +63,9 @@
       "class": "enemy", "label": "Guard", "max_hp": 4,
       "art_key": "enemy", "art_variant": "spear",
       "abilities": ["move", "tragedy_guard_strike"], "behavior": "tragedy_guard_pursuit",
-      "cast_key": "grunt", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_key": "noble_spear_guard", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
       "cast_presentation": {
-        "actions": {"move": {"handler": "move", "clip": "advance"}, "tragedy_guard_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 11}},
+        "actions": {"move": {"handler": "move", "clip": "advance"}, "tragedy_guard_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 10}},
         "hit": "hit", "defeat": "defeat"
       }
     }

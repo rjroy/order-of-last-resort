@@ -75,7 +75,89 @@ func _run() -> void:
 		"Fallback preserves grid hit testing")
 	await _test_beginning()
 	await _test_powder_market(catalog)
+	await _test_tragedy_estate(catalog)
 	_finish()
+
+
+func _test_tragedy_estate(catalog: Dictionary) -> void:
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/boards/manifest.json"))
+	var boards: Dictionary = manifest.get("boards", {}) if manifest is Dictionary else {}
+	_check(boards.has("tragedy_estate"), "Tragedy has dedicated registered estate ground")
+	if not boards.has("tragedy_estate"):
+		return
+	var entry: Dictionary = boards.tragedy_estate
+	_check(entry.get("file") == "tragedy_estate.png", "Estate registers its dedicated ground file")
+	_check(_numeric_pair(entry.get("board_dimensions"), Vector2(7, 5)),
+		"Estate ground is registered for the existing 7 by 5 field")
+	var fit: Dictionary = entry.get("registration", {})
+	_check(_numeric_pair(fit.get("a1_center_px"), Vector2(272, 176))
+		and _numeric_pair(fit.get("column_px"), Vector2(184, 18))
+		and _numeric_pair(fit.get("row_px"), Vector2(-28, 146)), "Estate ground uses Line registration")
+	_check_art("res://assets/boards/tragedy_estate.png", Vector2i(1536, 1024), false)
+	var surround_path := "res://assets/storybook-surrounds/tragedy_estate.png"
+	var wagon_path := "res://assets/underneath-tactical/tragedy-estate/wagon.png"
+	_check_art(surround_path, Vector2i(1280, 820), true)
+	_check_art(wagon_path, Vector2i(288, 240), true)
+	var encounter: Dictionary = catalog.encounters.get("tragedy_confrontation", {})
+	_check(encounter.get("board") == "tragedy_estate", "Tragedy encounter uses its dedicated estate board")
+	var estate: Dictionary = catalog.boards.get("tragedy_estate", {})
+	var village: Dictionary = catalog.boards.get("village_square", {})
+	_check(estate.get("width") == village.get("width") and estate.get("height") == village.get("height")
+		and estate.get("default_tile") == village.get("default_tile") and estate.get("tiles") == village.get("tiles")
+		and _numeric_pair(estate.get("locations", {}).get("tragedy_exit"), Vector2(0, 2)),
+		"Estate retains the village field terrain and A3 exit")
+
+	await _launch("unwelcome_guest")
+	var village_painting: Variant = board.get("_painting")
+	var village_page: Variant = scene.get("_storybook_page")
+	var village_scenery: Variant = village_page.get("_scenery") if village_page != null else null
+	var village_surround: Texture2D = village_scenery.texture if village_scenery != null else null
+	var village_cells: Dictionary = board.get("_cells").duplicate()
+	var village_image := await _render(village_cells)
+
+	await _launch("preventing_a_tragedy")
+	var painting: Variant = board.get("_painting")
+	_check(board.get("_painting_board_id") == "tragedy_estate" and painting != null,
+		"Stock Tragedy actually loads its registered estate ground")
+	var page: Variant = scene.get("_storybook_page")
+	var scenery: Variant = page.get("_scenery") if page != null else null
+	var stock_surround: Texture2D = scenery.texture if scenery != null else null
+	_check(stock_surround != null and stock_surround == CastSprites.load_texture(surround_path)
+		and stock_surround != village_surround,
+		"Stock Tragedy uses its own surround, not the village square")
+	_check(board.foreground_above_scenery(), "Estate tactical marks and figures render above scenery")
+	var props: Array = board.get("_stock_mission_props").get("props", [])
+	var wagons := {"tragedy_wagon": Vector2i(4, 0), "tragedy_wagon_west": Vector2i(2, 2),
+		"tragedy_wagon_east": Vector2i(6, 3)}
+	_check(props.size() == wagons.size(), "Estate retains exactly three wagon props")
+	for id: String in wagons:
+		var found := false
+		for prop: Dictionary in props:
+			if prop.get("kind") == "blocking_wagon" and prop.get("obstacle_id") == id \
+					and prop.get("cell") == wagons[id] and prop.get("texture") is Texture2D:
+				found = true
+				break
+		_check(found, id + " retains its wagon art and cell")
+	if props.size() == 3:
+		var wagon_texture := CastSprites.load_texture(wagon_path)
+		_check(wagon_texture != null and props.all(func(prop): return prop.get("texture") == wagon_texture),
+			"Estate wagons share the dedicated wagon texture")
+	var cells: Dictionary = board.get("_cells").duplicate()
+	var stock := await _render(cells)
+	_check(cells == village_cells and village_painting != null and painting != null
+		and _difference(stock, village_image, Rect2i(Vector2i.ZERO, stock.get_size())) > 0.05,
+		"Estate renders distinct ground while retaining the village terrain")
+	_check(board.cell_at(board.cell_center(Vector2i(0, 2))) == Vector2i(0, 2),
+		"Estate retains A3 exit hit testing")
+
+	await _launch("preventing_a_tragedy", ProjectSettings.globalize_path(fixture))
+	var custom_cells: Dictionary = board.get("_cells").duplicate()
+	_check(custom_cells == cells and board.get("_painting") == null,
+		"External ID-colliding estate retains geometry without stock ground")
+	page = scene.get("_storybook_page")
+	scenery = page.get("_scenery") if page != null else null
+	_check(stock_surround == null or scenery == null or scenery.texture != stock_surround,
+		"External ID-colliding estate does not receive the stock surround")
 
 
 func _test_powder_market(catalog: Dictionary) -> void:

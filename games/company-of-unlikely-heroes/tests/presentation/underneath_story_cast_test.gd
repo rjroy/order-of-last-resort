@@ -14,7 +14,7 @@ const CASES := {
 	"preventing_a_tragedy": {
 		"bomber": ["underneath_bomber", Vector2i(0, 0)],
 		"noble": ["underneath_noble", Vector2i(6, 1)],
-		"guard": ["grunt", Vector2i(6, 0)],
+		"guard": ["noble_spear_guard", Vector2i(6, 0)],
 	},
 	"bringing_this_to_an_beginning": {
 		"pursuit_front": ["noble_spear_guard", Vector2i(2, 2)],
@@ -65,6 +65,14 @@ func _initialize() -> void:
 			_check(state.objective.get("handler") == "stair_pursuit",
 				"Beginning retains stair pursuit")
 		if mission == "preventing_a_tragedy":
+			var guard: Dictionary = Catalog.profile(defs, "tragedy_guard")
+			_check(guard.get("class") == "enemy" and guard.get("label") == "Guard" \
+				and guard.get("max_hp") == 4 and guard.get("abilities") == ["move", "tragedy_guard_strike"] \
+				and guard.get("behavior") == "tragedy_guard_pursuit",
+				"Tragedy Guard retains identity, abilities and pursuit behavior")
+			_check(defs.behaviors.tragedy_guard_pursuit == {"handler": "objective_pursue",
+				"params": {"ability": "tragedy_guard_strike", "move_ability": "move", "target": "subject"}},
+				"Tragedy Guard continues pursuing the Bomber")
 			var noble: Dictionary = defs.characters.tragedy_noble
 			_check(noble.get("class") == "civilian" and noble.get("max_hp") == 4 \
 				and not noble.has("abilities") and not noble.has("behavior"),
@@ -130,7 +138,8 @@ func _presentation(state: Dictionary, unit: Dictionary, key: String) -> void:
 	_check(presentation.get("hit") == "hit" and presentation.get("defeat") == "defeat",
 		unit.id + " maps hit and defeat")
 	if key == "noble_spear_guard":
-		var strike: Dictionary = actions.get("grunt_strike", {})
+		var ability := "tragedy_guard_strike" if unit.id == "guard" else "grunt_strike"
+		var strike: Dictionary = actions.get(ability, {})
 		_check(strike.get("handler") == "attack" and strike.get("clip") == "close_strike" \
 			and strike.get("impact_frame") == 10, unit.id + " maps the spear strike to contact F10")
 	elif key == "noble_bow_guard":

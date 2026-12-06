@@ -16,6 +16,7 @@ const FittedCastBindings := preload("res://presentation/cast/fitted_cast_binding
 const BoardPainting := preload("res://presentation/battle/board_painting.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
+const StockMissionProps := preload("res://presentation/battle/stock_mission_props.gd")
 const BEGINNING_ART := "res://assets/underneath-tactical/beginning-stair/"
 const BEGINNING_TREADS := ["a", "b", "c"]
 const BEGINNING_FORECAST_OFFSET := Vector2(0, 80.0 * 11.0 / 240.0)
@@ -1077,6 +1078,9 @@ func _draw_stock_mission_props() -> void:
 		_at(_tile_origin(row.cell))
 		if row.kind == "pen_fence":
 			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2(-8, -19), Vector2(126, 439)), false)
+			continue
+		if row.kind == "blocking_wagon" and row.get("texture_path") == StockMissionProps.TRAGEDY_WAGON:
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
 			continue
 		var center := Vector2(0.72, 0.36) * TILE
 		var maximum := Vector2(0.40, 0.55) * TILE

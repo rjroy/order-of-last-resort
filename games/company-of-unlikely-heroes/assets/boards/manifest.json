@@ -10,6 +10,16 @@
     "opaque": true
   },
   "boards": {
+    "tragedy_estate": {
+      "file": "tragedy_estate.png",
+      "sha256": "bd123194c9b234405b72ec22fcc2105bd04f5814d47f41baae3427aa30cd6898",
+      "bytes": 2094978,
+      "board_dimensions": [7, 5],
+      "pixels": [1536, 1024],
+      "registration": {"a1_center_px": [272, 176], "column_px": [184, 18], "row_px": [-28, 146]},
+      "missions": ["preventing_a_tragedy"],
+      "provenance": {"origin": "approved Tragedy estate concept"}
+    },
     "powder_market": {
       "file": "powder_market.png",
       "sha256": "1bee2ce5d125c441f5166a36b40c500bb0f91ef16ac4c29e2eead6598fef5d21",

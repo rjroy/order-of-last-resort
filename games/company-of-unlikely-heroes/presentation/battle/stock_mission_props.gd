@@ -6,6 +6,7 @@ const Board := preload("res://rules/board.gd")
 const Objectives := preload("res://rules/frontier_objectives.gd")
 
 const ART_DIR := "res://assets/stock-mission-props/"
+const TRAGEDY_WAGON := "res://assets/underneath-tactical/tragedy-estate/wagon.png"
 const GOAL := Vector2i(6, 2)
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
 const PEN := [Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3),
@@ -19,9 +20,6 @@ const ENTRY_HANDLERS := {
 	"last_wagon": "wagon",
 	"bridge_is_out": "sabotaged_bridge",
 }
-
-static var _wagon_frame: AtlasTexture
-
 
 ## The bell belongs to the committed corpse, not to its forecast or tile occupancy.
 static func pending_corpse_rise(state: Dictionary) -> Dictionary:
@@ -117,7 +115,7 @@ static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 							predicted.append(event.position)
 				view["forecast_stair_breaks"] = predicted
 		"preventing_a_tragedy":
-			if state.get("board_id") == "village_square" and objective.get("handler") == "intervention":
+			if state.get("board_id") == "tragedy_estate" and objective.get("handler") == "intervention":
 				_add_tragedy_wagons(view, state)
 		"dont_wake_the_giant":
 			if state.get("board_id") == "frontier_treasure_board" \
@@ -144,31 +142,14 @@ static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 
 
 static func _add_tragedy_wagons(view: Dictionary, state: Dictionary) -> void:
-	var texture := _stock_wagon_frame()
+	var texture := CastSprites.load_texture(TRAGEDY_WAGON)
 	if texture == null:
 		return
 	for id in ["tragedy_wagon", "tragedy_wagon_west", "tragedy_wagon_east"]:
 		var wagon := Board.entity(state, id)
 		if Board.alive(wagon):
 			view.props.append({"kind": "blocking_wagon", "cell": wagon.position, "texture": texture,
-				"obstacle_id": wagon.id})
-
-
-static func _stock_wagon_frame() -> AtlasTexture:
-	if _wagon_frame != null:
-		return _wagon_frame
-	var sprites := CastSprites.new()
-	sprites.load_manifest()
-	var clip := sprites.clip_for("frontier_wagon", "ready")
-	if clip == null or clip.frames.is_empty():
-		return null
-	var atlas := CastSprites.load_texture(clip.path)
-	if atlas == null or not Rect2(Vector2.ZERO, atlas.get_size()).encloses(clip.frames[0]):
-		return null
-	_wagon_frame = AtlasTexture.new()
-	_wagon_frame.atlas = atlas
-	_wagon_frame.region = clip.frames[0]
-	return _wagon_frame
+				"texture_path": TRAGEDY_WAGON, "obstacle_id": wagon.id})
 
 
 static func _same_cells(value: Variant, expected: Array) -> bool:

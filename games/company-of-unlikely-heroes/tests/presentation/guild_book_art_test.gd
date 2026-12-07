@@ -12,6 +12,8 @@ const ILLUSTRATED_REPORTS := [
 const REWARD_REPORTS := [
 	"slayers_yard_sale", "ditch_right_of_way", "knock_before_opening",
 	"scree_run", "make_an_example",
+	"one_sack_left", "a_toll_for_your_own_good", "the_long_way_round",
+	"who_sent_the_collectors", "bread_at_first_bell",
 ]
 const REWARD_ROOT := "res://assets/story-arc-reward-scout-reports"
 const UNDERNEATH_DESTINATIONS := {

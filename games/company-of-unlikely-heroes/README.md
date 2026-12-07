@@ -249,10 +249,9 @@ godot --path games/company-of-unlikely-heroes -- --mission=bread_at_first_bell
 ```
 
 All five use the starting Knight, Healer and Caster for standalone launches.
-Read the objective and Forecast before committing. The individual scout
-sketches are not yet approved; these reports use text rather than inherited
-art. The roads reuse Underneath story grounds and surrounds; Bread at First Bell
-uses board markers for its shelf and rockfall strip, not a dedicated shelf painting.
+Read the objective and Forecast before committing. The roads reuse Underneath
+story grounds and surrounds; Bread at First Bell uses board markers for its
+shelf and rockfall strip, not a dedicated shelf painting.
 
 In **A Modest Retirement**, the grounded dragon occupies two cells: head B3
 and rear A3 at the start, head F3 and rear E3 at his roost. Both cells share

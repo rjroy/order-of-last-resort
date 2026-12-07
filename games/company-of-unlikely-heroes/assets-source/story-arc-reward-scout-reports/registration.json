@@ -7,7 +7,7 @@
     "source_area": "full canvas",
     "filter": "Lanczos",
     "format": "opaque 8-bit sRGB PNG24",
-    "verified_with": "ImageMagick 7.1.2-34"
+    "verified_with": "ImageMagick 7.1.2-36"
   },
   "reports": {
     "slayers_yard_sale": {
@@ -29,6 +29,26 @@
     "make_an_example": {
       "native": "native/make_an_example.png",
       "sha256": "d011133a65db6674e8befb615e5ffed5df638ab3a61a93e14393e40546b93fc2"
+    },
+    "one_sack_left": {
+      "native": "native/one_sack_left.png",
+      "sha256": "9ba123cd936073f8e92cca2a47de539b4c692b1e70766128ebc33f306d8bdcb1"
+    },
+    "a_toll_for_your_own_good": {
+      "native": "native/a_toll_for_your_own_good.png",
+      "sha256": "2e7103c310068c493f11ede710f738f3c64763b499ade78926496cdbda347d87"
+    },
+    "the_long_way_round": {
+      "native": "native/the_long_way_round.png",
+      "sha256": "0a77213198f57bd9f1c57cb8276ab880bca22352e0dbb8e8c6b4dfffa432c065"
+    },
+    "who_sent_the_collectors": {
+      "native": "native/who_sent_the_collectors.png",
+      "sha256": "22ebcac3483fb1878b7cf95f64e5c4ab95acff9e99c053343241fdf02370e56d"
+    },
+    "bread_at_first_bell": {
+      "native": "native/bread_at_first_bell.png",
+      "sha256": "352181149b1cf57166ef2f3ce06c6256e16133cae9aad3566c7cae79e3149ec8"
     }
   }
 }

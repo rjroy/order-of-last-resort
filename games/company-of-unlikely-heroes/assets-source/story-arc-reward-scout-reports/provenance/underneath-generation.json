@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-06",
+  "story_arc": "The Underneath Rising",
+  "route": {
+    "provider": "OpenAI",
+    "tool": "native Codex image_gen",
+    "client": "Codex CLI 0.174.0",
+    "authentication": "ChatGPT subscription",
+    "image_model": null
+  },
+  "style_reference": {
+    "file": "../native/slayers_yard_sale.png",
+    "sha256": "23785389821f7180b79b182e049b1a7b3176916c10676fe2e95e597254795f57",
+    "use": "Sole visual reference supplied to all five renders, for style only. Make an Example was inspected separately for figure density and not submitted."
+  },
+  "accepted_set": {
+    "approval_quote": "they look good ... integrate",
+    "review_sheet": "All five candidates together in normal 404 × 238 and compact 267 × 168 cover crops.",
+    "review_sheet_sha256": "6883c920036ba6020ec34f999356cb00825192e558178a93da025233844c3bcd",
+    "source_registration": "../registration.json",
+    "runtime_appearance": "Separate from source acceptance."
+  },
+  "reports": {
+    "one_sack_left": {
+      "prompt": "one_sack_left.prompt.txt",
+      "prompt_file_sha256": "83c230a17b5555ff9b94850d541d074c2e66ec49758697faa29d56c903c19790",
+      "native_staging_locator": "01a24dad-87ae-7ac3-b2ee-5e82fe4e64a7/exec-4d5c1d0d-fcfe-484d-a42c-ddbb1fcbc164.png"
+    },
+    "a_toll_for_your_own_good": {
+      "prompt": "a_toll_for_your_own_good.prompt.txt",
+      "prompt_file_sha256": "9b6251ce7ea4ec34310a49fa3ac3106757eb67b8d6a1c3cb73f69bbf8d6bf05c",
+      "native_staging_locator": "01a24dae-8ec1-7e80-a2b0-67dd7966db12/exec-9d24754f-5d3e-4f5f-896c-5860dca23bdb.png"
+    },
+    "the_long_way_round": {
+      "prompt": "the_long_way_round.prompt.txt",
+      "prompt_file_sha256": "869572427440493e3a0921da2b6b5f6d05c52d03ccc05a77c4fc92624a2fbd01",
+      "native_staging_locator": "01a24daf-21ab-74f0-a42e-2edfcefe0c8b/exec-474a57be-1721-4d4a-a632-8d05114b72fa.png"
+    },
+    "who_sent_the_collectors": {
+      "prompt": "who_sent_the_collectors.prompt.txt",
+      "prompt_file_sha256": "3eea6be3134281edd9210f9df49d6db63af0f88c611e2441f14eee397c6588c6",
+      "native_staging_locator": "01a24daf-b809-7332-85e9-c0371fc06916/exec-4173142d-79e9-41ec-9bfd-b02f59669dd9.png"
+    },
+    "bread_at_first_bell": {
+      "prompt": "bread_at_first_bell.prompt.txt",
+      "prompt_file_sha256": "ca9a923e6e13029b7ef6f6a9bae5bfe7decc3504d88a16c4dcb94299703749b5",
+      "native_staging_locator": "01a24db0-4d79-7a40-a2df-e9068a646a16/exec-7a0feb46-b747-4ec1-b919-ae0785b44396.png"
+    }
+  }
+}

@@ -77,8 +77,8 @@ jobs:
           export XDG_DATA_HOME="$RUNNER_TEMP/smoke-data"
           # Check startup; the game log closes before engine teardown.
           timeout 90s "$RUNNER_TEMP/check-linux/OrderOfLastResort.x86_64" --headless --verbose --log-file "$RUNNER_TEMP/linux-game.log" --quit-after 120
-          if ! grep -Fq 'Loaded guild-book illustration:' "$RUNNER_TEMP/linux-game.log"; then
-            echo "Linux startup did not reach the guild book" >&2
+          if ! grep -Fq 'Guild naming screen ready.' "$RUNNER_TEMP/linux-game.log"; then
+            echo "Linux startup did not reach the guild naming screen" >&2
             exit 1
           fi
           if grep -E '(^|[[:space:]])(ERROR|SCRIPT ERROR):' "$RUNNER_TEMP/linux-game.log"; then

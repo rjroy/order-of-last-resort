@@ -460,6 +460,7 @@ func _show_guild_creation(after_missing_profile := false) -> void:
 	var page := _book_page("guild_creation", 0.5, opening)
 	opening.populate(page, str(ProjectSettings.get_setting("application/config/name")),
 		GUILD_COVER if _uses_builtin_catalog else null, after_missing_profile, _create_guild)
+	print_verbose("Guild naming screen ready.")
 
 
 func _create_guild(guild_name: String) -> String:

@@ -2,7 +2,7 @@
   "missions": {
     "noble_villainy": {
       "title": "Noble Villainy",
-      "tier": 3,
+      "tier": 6,
       "encounter": "noble_stair",
       "default_party": ["knight", "healer", "wizard"],
       "objective": {

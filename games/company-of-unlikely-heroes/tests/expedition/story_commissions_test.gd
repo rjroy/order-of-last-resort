@@ -125,10 +125,11 @@ func _test_underneath_unlock(defs: Dictionary) -> void:
 	var chapters: Array = chain.get("chapters", [])
 	var destinations: Array = chapters.map(func(chapter): return chapter.get("destination_id"))
 	_check(destinations == UNDERNEATH, "Underneath chapter order matches the authored campaign")
-	for id in UNDERNEATH:
-		_check(defs.get("missions", {}).get(id, {}).get("tier") == 3
+	for index in UNDERNEATH.size():
+		var id: String = UNDERNEATH[index]
+		_check(defs.get("missions", {}).get(id, {}).get("tier") == (6 if index == 4 else 3)
 			and not defs.get("mission_reports", {}).get(id, {}).get("destination_descriptors", []).is_empty(),
-			id + " is a tier-three destination with an ordinary replay report")
+			id + " has its authored destination tier and an ordinary replay report")
 	var profile := {"lifetime_points": 0, "guild_record": {
 		"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}, "story_wins": {}}
 	for wins in [{}, {"explosive_situation": 2}, {"veteran_explosive_situation": 2},
@@ -148,9 +149,45 @@ func _test_underneath_unlock(defs: Dictionary) -> void:
 		profile.story_wins[story_id] = UNDERNEATH.slice(0, index)
 		_check(StoryChains.eligible_destination(defs, profile, story_id) == UNDERNEATH[index],
 			"Underneath advances to chapter %d only after preceding wins" % (index + 1))
+		var posted := profile.duplicate(true)
+		posted["guild_id"] = "underneath-length-fixture"
+		posted["board_seed"] = 4040
+		posted["board_generation"] = index
+		posted["story_board"] = {"fingerprint": Commissions.offer_fingerprint(defs),
+			"story_id": story_id, "destination_id": UNDERNEATH[index], "replay_story_ids": []}
+		var board := Commissions.guild_board(defs, posted)
+		_check(board.size() == 3 and board.map(func(offer): return offer.get("length")) == [5, 5, 10],
+			"Underneath chapter %d preserves the 5/5/10 board" % (index + 1))
+		if board.size() == 3:
+			var slot := 2 if index == 4 else 0
+			_check(board[slot].get("origin") == "story"
+				and board[slot].get("destination_id") == UNDERNEATH[index]
+				and board[slot].get("length") == (10 if index == 4 else 5),
+				"Underneath chapter %d features its destination in the correct length slot" % (index + 1))
 	profile.story_wins[story_id] = UNDERNEATH.duplicate()
 	_check(StoryChains.eligible_destination(defs, profile, story_id) == "",
 		"Completed Underneath no longer has a featured chapter")
+	var replay_profile := profile.duplicate(true)
+	replay_profile["guild_id"] = "underneath-replay-length-fixture"
+	replay_profile["board_generation"] = 0
+	replay_profile["story_board"] = {"fingerprint": Commissions.offer_fingerprint(defs),
+		"story_id": "", "destination_id": "", "replay_story_ids": [story_id]}
+	var found_finale := false
+	for seed_value in 64:
+		replay_profile["board_seed"] = seed_value
+		var board := Commissions.guild_board(defs, replay_profile)
+		_check(board.size() == 3, "Opted-in Underneath replay produces a valid board")
+		if board.size() != 3:
+			break
+		for index in board.size():
+			if board[index].get("destination_id") == UNDERNEATH.back():
+				found_finale = true
+				_check(index == 2 and board[index].get("length") == 10
+					and board[index].get("origin") == "ordinary",
+					"Opted-in Noble Villainy replay occupies the ten-mission slot")
+		if found_finale:
+			break
+	_check(found_finale, "Opted-in ordinary draws can offer the Underneath finale")
 	var gated := defs.duplicate(true)
 	gated.story_chains[story_id].unlock_points = 5
 	profile.story_wins = {}

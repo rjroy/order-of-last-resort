@@ -1,0 +1,10 @@
+{
+  "kind": "actions",
+  "source": "production/truth-bailiff/performances.blend",
+  "sha256": "22a1a92a5b4bb223f1ce5891a0b955e53a9c6c71bb94764d4460b91b8a1eda8c",
+  "takes": {
+    "ready": ["Check the aisle", [1, 8, 16, 24, 30, 38, 46], 49, true],
+    "close_strike": ["Palm check", [1, 4, 7, 9, 11, 14, 17, 21], 22, false],
+    "defeat": ["Give way", [1, 4, 8, 12, 16, 20, 24], 28, false]
+  }
+}

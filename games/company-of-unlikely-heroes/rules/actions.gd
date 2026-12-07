@@ -20,6 +20,9 @@ const BASE_SONGS := ["inspiring_melody", "healing_sonnet"]
 
 static func owned_ability(state: Dictionary, actor: Dictionary, id: String) -> Dictionary:
 	var abilities: Array = Board.profile(state, actor).get("abilities", [])
+	if id == "intervene" and state.objective.get("handler") == "intervention" \
+			and Board.alive(actor) and Board.deployed_hero(state, actor):
+		return Upgrades.ability(state, actor, id)
 	if id == Fittings.QUICK_RELEASE:
 		return Upgrades.ability(state, actor, id) if "move" in abilities and Fittings.can_release(state, actor) else {}
 	if id not in abilities:
@@ -116,6 +119,9 @@ static func _entity_allowed(state: Dictionary, actor: Dictionary, candidate: Dic
 	if not _target_position_allowed(state, actor, candidate.position, ability.targeting):
 		return false
 	match ability.handler:
+		"intervene":
+			return state.objective.get("handler") == "intervention" \
+				and candidate.id == state.objective.subject and not state.objective.intervened
 		"push":
 			return actor.position != candidate.position and Board.capable(state, candidate, "pushable")
 		"pull":
@@ -694,7 +700,7 @@ static func _base_primary(ability: Dictionary, use: Dictionary) -> String:
 	if ability.params.get("shared_reaction", false):
 		return "steady"
 	match ability.handler:
-		"move", "quick_release":
+		"move", "quick_release", "intervene":
 			return ""
 		"attack", "bonk", "blast", "sweep", "heal", "enemy_heal", "healing_potion", "acid", \
 				"plain_tonic", "repeat_batch", "summon":
@@ -769,6 +775,12 @@ static func _execute_choice(state: Dictionary, actor: Dictionary, action: Dictio
 	var name := Board.display_name(state, actor)
 	var target_name := Board.display_name(state, target) if not target.is_empty() else ""
 	match ability.handler:
+		"intervene":
+			state.objective.intervened = true
+			state.objective["intervened_target"] = target.id
+			state.objective["intervened_round"] = state.round
+			Board.event(events, "intervene", "%s intervenes with %s." % [name, target_name],
+				{"unit_id": actor.id, "target_id": target.id})
 		"move":
 			_move(state, actor, action, choice.get("route", [choice.position]), events)
 		"shield_wall":
@@ -1065,6 +1077,9 @@ static func _pull(state: Dictionary, actor: Dictionary, target: Dictionary, id: 
 			{"actor": name, "target": target_name, "position": target.position, "recoil": actor.position},
 			{"unit_id": actor.id, "target_id": target.id, "position": target.position, "recoil_position": actor.position})
 		Shield.retrieve(state, target, events)
+		if id == "wizard_pull" and Statuses.apply(state, target, ability.params.status, actor, events):
+			Board.event(events, "status", "%s is knocked down by the pull." % target_name,
+				{"unit_id": actor.id, "target_id": target.id, "status_id": ability.params.status})
 		var status_id: String = ability.params.status
 		if id == "wizard_pull" and Upgrades.amount(state, actor, "braced_casting") > 0 \
 				and not Board.passable(state, actor.position + direction):

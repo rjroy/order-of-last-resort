@@ -10,6 +10,7 @@ const FittingState = preload("res://rules/fitting_state.gd")
 const Fittings = preload("res://rules/fittings.gd")
 const FrontierCombat = preload("res://rules/frontier_combat.gd")
 const FrontierObjectives = preload("res://rules/frontier_objectives.gd")
+const Movement = preload("res://rules/movement.gd")
 const RoadWrinkles = preload("res://rules/road_wrinkles.gd")
 const Shield = preload("res://rules/shield.gd")
 const Statuses = preload("res://rules/statuses.gd")
@@ -204,6 +205,9 @@ func options(state: Dictionary, unit_id: String) -> Array:
 	if "commandable" not in profile.get("capabilities", []):
 		return result
 	var abilities: Array = profile.abilities
+	if state.outcome == "ongoing" and state.objective.get("handler") == "intervention" \
+			and Board.deployed_hero(state, Board.entity(state, unit_id)):
+		abilities = abilities + ["intervene"]
 	if state.outcome == "ongoing" and Fittings.QUICK_RELEASE not in abilities \
 			and not Actions.owned_ability(state, Board.entity(state, unit_id), Fittings.QUICK_RELEASE).is_empty():
 		abilities = abilities + [Fittings.QUICK_RELEASE]
@@ -332,6 +336,7 @@ func preview_round(state: Dictionary) -> Dictionary:
 	FrontierObjectives.report_gate_change(result, {}, gate_before_reactions, events)
 	FrontierObjectives.finish_round(result, events)
 	RoadWrinkles.finish_round(result, events)
+	FrontierObjectives.finish_round_late(result, events)
 	if _end_condition(result).is_empty():
 		FrontierCombat.ring_corpse_bell(result, events)
 	var ending := _end_condition(result)
@@ -404,14 +409,20 @@ func _resolve_turns(state: Dictionary, events: Array, stop_before := "") -> void
 		Statuses.begin_turn(state, actor, events)
 		if actor.id == stop_before:
 			return
+		Movement.sync_report(state, actor)
 		if Board.alive(actor):
 			_resolve_turn(state, actor, events)
 			Statuses.expire(state, actor, "actor_turn_end", events)
+		FrontierObjectives.after_turn(state, events)
 		RoadWrinkles.report_hunt_loss(state, events)
 
 
 func _resolve_turn(state: Dictionary, actor: Dictionary, events: Array) -> void:
-	if Statuses.has_skip(state, actor):
+	# Intervention affects only the target's still-pending turn in this round.
+	var intervened: bool = state.objective.get("handler") == "intervention" \
+		and state.objective.get("intervened_target") == actor.id \
+		and state.objective.get("intervened_round", -1) == state.round
+	if intervened or Statuses.has_skip(state, actor):
 		if not FrontierObjectives.controls_movement(state, actor.id) or _has_objective_turn_action(state, actor):
 			Statuses.consume_skips(state, actor, events)
 		if actor.has("windup_cell"):
@@ -426,7 +437,11 @@ func _resolve_turn(state: Dictionary, actor: Dictionary, events: Array) -> void:
 
 	var name := Board.display_name(state, actor)
 	var action := _intent(state, actor)
-	if action.get("wait") == "shield_away":
+	if action.get("wait") == "seller_cornered" and state.objective.get("handler") == "seller_chase" \
+			and actor.id == state.objective.subject:
+		state.objective["cornered_round"] = state.round
+		Board.event(events, "seller_cornered", "%s has no open step." % name, {"unit_id": actor.id})
+	elif action.get("wait") == "shield_away":
 		var fitting_note := "" if FittingState.source(actor).is_empty() else " Fitted stays."
 		Board.event(events, "wait", "%s cannot guard until their shield is retrieved.%s" % [name, fitting_note],
 			{"unit_id": actor.id})

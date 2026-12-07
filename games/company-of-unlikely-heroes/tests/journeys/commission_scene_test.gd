@@ -80,10 +80,13 @@ func _run() -> void:
 			var offer := _commission_snapshot(i)
 			var title := commission.accessibility_name.trim_prefix("Choose commission: ")
 			var length_label := "%d missions" % lengths[i]
+			var labels: Array = offer.get("labels", [])
 			_check(not title.is_empty() and title != commission.accessibility_name
-				and title in offer.get("labels", []), "Commission %d shows its destination title" % i)
-			_check(length_label in offer.get("labels", []) and commission.accessibility_description.begins_with(length_label),
-				"Commission %d states its mission count in print and on its action" % i)
+				and labels.any(func(label: String) -> bool:
+					return label.begins_with(title) and label.ends_with(length_label)),
+				"Commission %d shows its destination title followed by its mission count" % i)
+			_check(commission.accessibility_description.begins_with(length_label),
+				"Commission %d states its mission count on its action" % i)
 			_check(title not in board_titles, "Commission %d has a distinct destination" % i)
 			board_titles.append(title)
 			board_offers.append(offer)
@@ -188,7 +191,13 @@ func _run() -> void:
 	_check(_node("Route_0") == null and _node("Route_1") == null,
 		"Future route choices are absent from the debrief")
 	var continuation := _node("ContinueAdventure") as BaseButton
-	_check(continuation != null and continuation.disabled, "A reward is required before the next fork")
+	_check(continuation == null or not continuation.is_visible_in_tree(),
+		"Pending rewards do not reserve a disabled continuation footer")
+	var hint_slot := _node("HelpHintSlot") as Control
+	_check(hint_slot == null or not hint_slot.is_visible_in_tree(),
+		"Reward selection does not reserve a hint line")
+	_check("Choose a reward before continuing." not in _visible_text(),
+		"Reward selection has no redundant footer reminder")
 	var reward: BaseButton
 	for id in FOUNDER_PARTY:
 		reward = _node("Reward_" + id) as BaseButton
@@ -199,6 +208,8 @@ func _run() -> void:
 	if reward == null:
 		_cleanup()
 		return
+	_check(not reward.get_tooltip().is_empty() and not reward.accessibility_description.is_empty(),
+		"Reward action retains its optional tooltip and accessible explanation")
 	await _press(str(reward.name))
 	run = scene.get("_run")
 	var carry: Dictionary = run.get("carry_by_id", {}).duplicate(true)
@@ -269,8 +280,8 @@ func _check_petitions_entry(scenario: String) -> void:
 						context + ": commission %d button is not clipped" % index)
 				parent = parent.get_parent()
 	_check(button != null and button.is_visible_in_tree() and not button.disabled
-		and "guild petitions" in button.text.to_lower(),
-		context + ": board has a visible actionable Guild petitions button")
+		and button.text.to_lower() == "guild hall",
+		context + ": board has a visible actionable Guild Hall button")
 	if button == null:
 		return
 	_check(button.theme_type_variation != "QuietButton",
@@ -307,7 +318,11 @@ func _check_petitions_entry(scenario: String) -> void:
 			viewport.push_input(event, true)
 			await process_frame
 	_check(_node("Petition_recruit_bard") != null,
-		context + ": clicking the actual board entry opens petitions")
+		context + ": clicking Guild Hall opens petitions")
+	for name in ["GuildHonors", "ReplayPractice"]:
+		var action := _node(name) as BaseButton
+		_check(action != null and action.is_visible_in_tree() and not action.disabled,
+			context + ": Guild Hall exposes " + name)
 
 
 func _check_no_practice(context: String) -> void:
@@ -393,9 +408,11 @@ func _commission_snapshot(index: int) -> Dictionary:
 	if card == null or button == null:
 		return {}
 	var labels: Array[String] = []
-	for node in card.find_children("*", "Label", true, false):
-		if node.is_visible_in_tree():
-			labels.append(str(node.text))
+	for node in card.find_children("*", "", true, false):
+		if node is Label and node.is_visible_in_tree():
+			labels.append(node.text)
+		elif node is RichTextLabel and node.is_visible_in_tree():
+			labels.append(node.get_parsed_text().replace("\u00a0", " "))
 	return {"title": button.accessibility_name, "description": button.accessibility_description,
 		"labels": labels}
 

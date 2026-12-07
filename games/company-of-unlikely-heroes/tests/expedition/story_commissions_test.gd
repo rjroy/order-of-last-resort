@@ -7,7 +7,17 @@ const GuildProfile = preload("res://guild/guild_profile.gd")
 const Adventure = preload("res://expedition/adventure.gd")
 const Rules = preload("res://rules/rules.gd")
 const Controlled = preload("res://tests/fixtures/controlled_commission.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 const CHAPTERS := ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]
+const UNDERNEATH := ["source_of_the_powder", "preventing_a_tragedy",
+	"bringing_this_to_an_beginning", "learning_the_truth", "noble_villainy"]
+const UNDERNEATH_ROADS := [
+	["one_sack_left", "ambush"],
+	["a_toll_for_your_own_good", "formation"],
+	["the_long_way_round", "skirmish"],
+	["who_sent_the_collectors", "rival_band"],
+	["bread_at_first_bell", "ambush"],
+]
 const SIDE_ROADS := ["slayers_yard_sale", "ditch_right_of_way", "knock_before_opening",
 	"scree_run", "make_an_example"]
 const ROAD_SLOTS := [1, 2, 4, 5, 7]
@@ -33,6 +43,10 @@ func _initialize() -> void:
 			quit(0 if failures.is_empty() else 1)
 			return
 		_test_reports(defs)
+		_test_underneath_unlock(defs)
+		_test_underneath_reward_roads(defs)
+		_test_mission_gate_fingerprint(defs)
+		_test_underneath_saved_board(defs)
 		_test_saved_first_board(defs)
 		_test_story_returns(defs)
 		_test_multiround_return(defs)
@@ -52,6 +66,193 @@ func _initialize() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+
+func _test_underneath_reward_roads(defs: Dictionary) -> void:
+	var reports: Dictionary = defs.get("mission_reports", {})
+	var missions: Dictionary = defs.get("missions", {})
+	for index in UNDERNEATH_ROADS.size():
+		var id: String = UNDERNEATH_ROADS[index][0]
+		var kind: String = UNDERNEATH_ROADS[index][1]
+		var tier := index + 1
+		var report: Dictionary = reports.get(id, {})
+		var mission: Dictionary = missions.get(id, {})
+		_check(not report.is_empty() and report.get("kind") == kind
+			and report.get("requires_chapter_win") == UNDERNEATH[index]
+			and not report.has("destination_descriptors"),
+			id + " is an ordinary road report gated by its chapter")
+		_check(not mission.is_empty() and mission.get("tier") == tier
+			and mission.get("objective", {}).get("handler") == "defeat_all",
+			id + " is a defeat-all mission at its road tier")
+		var wiped := false
+		for failure in mission.get("failures", []):
+			if failure.get("handler") == "party_wiped":
+				wiped = true
+		_check(wiped, id + " loses on party wipe")
+
+		# A saved chapter win alone must unlock the road, with no replay setting.
+		for enabled in [false, true]:
+			var profile := {"story_wins": {"the_underneath_rising": [UNDERNEATH[index]]},
+				"story_replay_preferences": ["the_underneath_rising"] if enabled else []}
+			var unlocked := Commissions.unlocked_reward_roads(defs, profile)
+			_check(unlocked.has(id), id + " unlocks from a recorded win regardless of Play set")
+			for other in UNDERNEATH_ROADS:
+				if other[0] != id:
+					_check(not unlocked.has(other[0]), str(other[0]) + " needs its own chapter win")
+			if not report.is_empty() and not mission.is_empty():
+				var available := Commissions._transit_by_kind(reports, missions, tier, unlocked)
+				var locked := Commissions._transit_by_kind(reports, missions, tier, {})
+				_check(id in available.get(kind, []), id + " enters the matching fork pool")
+				_check(id not in locked.get(kind, []), id + " is absent without its chapter win")
+				for other_tier in range(1, 6):
+					if other_tier != tier:
+						var other_pool := Commissions._transit_by_kind(reports, missions, other_tier, unlocked)
+						_check(id not in other_pool.get(kind, []), id + " stays out of other tiers")
+
+
+func _test_underneath_unlock(defs: Dictionary) -> void:
+	var story_id := "the_underneath_rising"
+	var chain: Dictionary = defs.get("story_chains", {}).get(story_id, {})
+	_check(not chain.is_empty(), "Underneath has an authored story chain")
+	if chain.is_empty():
+		return
+	var gate: Variant = chain.get("unlock_mission_wins")
+	var count: Variant = gate.get("count") if gate is Dictionary else null
+	_check(chain.get("unlock_points") == 0 and gate is Dictionary
+		and gate.get("mission_ids") == ["explosive_situation", "veteran_explosive_situation"]
+		and (count is int or count is float) and count == 3,
+		"Underneath requires three wins across the two explosive missions")
+	var chapters: Array = chain.get("chapters", [])
+	var destinations: Array = chapters.map(func(chapter): return chapter.get("destination_id"))
+	_check(destinations == UNDERNEATH, "Underneath chapter order matches the authored campaign")
+	for index in UNDERNEATH.size():
+		var id: String = UNDERNEATH[index]
+		_check(defs.get("missions", {}).get(id, {}).get("tier") == (6 if index == 4 else 3)
+			and not defs.get("mission_reports", {}).get(id, {}).get("destination_descriptors", []).is_empty(),
+			id + " has its authored destination tier and an ordinary replay report")
+	var profile := {"lifetime_points": 0, "guild_record": {
+		"mission_wins": {}, "enemy_kills": {}, "completed_outings": []}, "story_wins": {}}
+	for wins in [{}, {"explosive_situation": 2}, {"veteran_explosive_situation": 2},
+			{"explosive_situation": 1, "veteran_explosive_situation": 1, "bridge_patrol": 99}]:
+		profile.guild_record.mission_wins = wins
+		_check(StoryChains.eligible_destination(defs, profile, story_id) == "",
+			"Fewer than three qualifying recorded wins stay locked: " + str(wins))
+	for wins in [{"explosive_situation": 2, "veteran_explosive_situation": 1},
+			{"explosive_situation": 1, "veteran_explosive_situation": 2},
+			{"explosive_situation": 3}, {"veteran_explosive_situation": 3}]:
+		profile.guild_record.mission_wins = wins
+		_check(StoryChains.eligible_destination(defs, profile, story_id) == UNDERNEATH[0],
+			"Existing qualifying wins unlock regardless of variant order: " + str(wins))
+	_check(StoryChains.eligible_destination(defs, profile, "the_dragon_who_retired") == CHAPTERS[0],
+		"The original zero-point story remains eligible")
+	for index in UNDERNEATH.size():
+		profile.story_wins[story_id] = UNDERNEATH.slice(0, index)
+		_check(StoryChains.eligible_destination(defs, profile, story_id) == UNDERNEATH[index],
+			"Underneath advances to chapter %d only after preceding wins" % (index + 1))
+		var posted := profile.duplicate(true)
+		posted["guild_id"] = "underneath-length-fixture"
+		posted["board_seed"] = 4040
+		posted["board_generation"] = index
+		posted["story_board"] = {"fingerprint": Commissions.offer_fingerprint(defs),
+			"story_id": story_id, "destination_id": UNDERNEATH[index], "replay_story_ids": []}
+		var board := Commissions.guild_board(defs, posted)
+		_check(board.size() == 3 and board.map(func(offer): return offer.get("length")) == [5, 5, 10],
+			"Underneath chapter %d preserves the 5/5/10 board" % (index + 1))
+		if board.size() == 3:
+			var slot := 2 if index == 4 else 0
+			_check(board[slot].get("origin") == "story"
+				and board[slot].get("destination_id") == UNDERNEATH[index]
+				and board[slot].get("length") == (10 if index == 4 else 5),
+				"Underneath chapter %d features its destination in the correct length slot" % (index + 1))
+	profile.story_wins[story_id] = UNDERNEATH.duplicate()
+	_check(StoryChains.eligible_destination(defs, profile, story_id) == "",
+		"Completed Underneath no longer has a featured chapter")
+	var replay_profile := profile.duplicate(true)
+	replay_profile["guild_id"] = "underneath-replay-length-fixture"
+	replay_profile["board_generation"] = 0
+	replay_profile["story_board"] = {"fingerprint": Commissions.offer_fingerprint(defs),
+		"story_id": "", "destination_id": "", "replay_story_ids": [story_id]}
+	var found_finale := false
+	for seed_value in 64:
+		replay_profile["board_seed"] = seed_value
+		var board := Commissions.guild_board(defs, replay_profile)
+		_check(board.size() == 3, "Opted-in Underneath replay produces a valid board")
+		if board.size() != 3:
+			break
+		for index in board.size():
+			if board[index].get("destination_id") == UNDERNEATH.back():
+				found_finale = true
+				_check(index == 2 and board[index].get("length") == 10
+					and board[index].get("origin") == "ordinary",
+					"Opted-in Noble Villainy replay occupies the ten-mission slot")
+		if found_finale:
+			break
+	_check(found_finale, "Opted-in ordinary draws can offer the Underneath finale")
+	var gated := defs.duplicate(true)
+	gated.story_chains[story_id].unlock_points = 5
+	profile.story_wins = {}
+	_check(StoryChains.eligible_destination(gated, profile, story_id) == "",
+		"Mission wins do not bypass a separate points requirement")
+	profile.lifetime_points = 5
+	_check(StoryChains.eligible_destination(gated, profile, story_id) == UNDERNEATH[0],
+		"Both points and mission wins satisfy a combined gate")
+
+
+func _test_mission_gate_fingerprint(defs: Dictionary) -> void:
+	var story_id := "the_underneath_rising"
+	if not defs.get("story_chains", {}).has(story_id):
+		_check(false, "Fingerprint fixture requires the Underneath story")
+		return
+	var original := Commissions.offer_fingerprint(defs)
+	var threshold := defs.duplicate(true)
+	threshold.story_chains[story_id].unlock_mission_wins.count = 5
+	_check(Commissions.offer_fingerprint(threshold) != original,
+		"Changing the mission-win threshold changes the board fingerprint")
+	var mission_set := defs.duplicate(true)
+	mission_set.story_chains[story_id].unlock_mission_wins.mission_ids = [
+		"explosive_situation", "bridge_patrol"]
+	_check(Commissions.offer_fingerprint(mission_set) != original,
+		"Changing qualifying missions changes the board fingerprint")
+	var reordered := defs.duplicate(true)
+	reordered.story_chains[story_id].unlock_mission_wins.mission_ids.reverse()
+	_check(Commissions.offer_fingerprint(reordered) == original,
+		"Reordering the same qualifying missions preserves the board fingerprint")
+
+
+func _test_underneath_saved_board(stock: Dictionary) -> void:
+	if not stock.get("story_chains", {}).has("the_underneath_rising"):
+		return
+	var defs := _controlled_stock(stock)
+	var path := "user://underneath_board_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+	var profile := GuildProfile.create(path, "Underneath Board", 4040)
+	if not profile.has("error"):
+		profile = GuildProfile.prepare_story_board(path, profile, defs)
+	if profile.has("error"):
+		_check(false, "Underneath board fixture prepares: " + str(profile))
+	else:
+		var snapshot := Commissions.guild_board(defs, profile)
+		var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		disk.guild_record.mission_wins = {"explosive_situation": "2", "veteran_explosive_situation": "1"}
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(JSON.stringify(disk))
+		file.close()
+		profile = GuildProfile.load_profile(path)
+		var reopened := GuildProfile.prepare_story_board(path, profile, defs)
+		_check(not reopened.has("error") and Commissions.guild_board(defs, reopened) == snapshot,
+			"Stored qualifying wins do not reroll the posted board on reopen or reload")
+		if not reopened.has("error") and not snapshot.is_empty():
+			var run := _play(defs, reopened, snapshot[0], 0)
+			if not run.is_empty():
+				var settled := GuildProfile.settle_return(path, reopened, run, 4041)
+				_check(not settled.has("error"), "Forfeited outing renews the qualifying board")
+				if not settled.has("error"):
+					var board := Commissions.guild_board(defs, GuildProfile.load_profile(path))
+					_check(_featured(board).get("destination_id") == UNDERNEATH[0],
+						"Next normal renewal rotates to Underneath using stored wins")
+	for owned_path in [path, path + ".backup"]:
+		if FileAccess.file_exists(owned_path):
+			_check(DirAccess.remove_absolute(ProjectSettings.globalize_path(owned_path)) == OK,
+				"Remove disposable Underneath profile: " + owned_path)
 
 
 func _test_reports(defs: Dictionary) -> void:
@@ -409,6 +610,8 @@ func _sample_fork(defs: Dictionary, profile: Dictionary, offer: Dictionary,
 	var rules := Rules.new()
 	var promised := ""
 	var visited: Array = []
+	var owners := StoryChains.destination_owners(defs)
+	var story_wins: Dictionary = profile.get("story_wins", {})
 	for index in range(target_slot + 1):
 		var reports: Array = run.get("reports", [])
 		_check(run.get("phase") == "route" and reports.size() == 2,
@@ -430,10 +633,12 @@ func _sample_fork(defs: Dictionary, profile: Dictionary, offer: Dictionary,
 					var other: Dictionary = defs.mission_reports[candidate]
 					if not other.has("destination_descriptors") and other.get("kind") == info.get("kind") \
 							and defs.missions[candidate].get("tier") == defs.missions[id].get("tier"):
-						# Locked roads are not alternatives to an eligible repeat.
-						if candidate not in SIDE_ROADS:
+						# Only roads unlocked in this departure can prevent a repeat.
+						var chapter: String = other.get("requires_chapter_win", "")
+						var owner: String = owners.get(chapter, "")
+						if chapter.is_empty() or chapter in story_wins.get(owner, []):
 							var candidate_base: String = defs.missions[candidate].get("base_mission_id", candidate)
-							_check(candidate_base in visited_bases, "%s: repeat avoids fresh ordinary roads of its kind" % label)
+							_check(candidate_base in visited_bases, "%s: repeat avoids fresh eligible roads of its kind" % label)
 		_check(kinds[0] != kinds[1] and (promised.is_empty() or kinds.count(promised) == 1),
 			"%s: fork has distinct kinds and keeps its previous clue" % label)
 		if index == target_slot:
@@ -794,6 +999,11 @@ func _test_story_rotation(stock: Dictionary) -> void:
 	defs.mission_reports["test_second_story_destination"] = defs.mission_reports[CHAPTERS[0]].duplicate(true)
 	original.unlock_points = 0
 	defs["story_chains"] = {"a_test_story": original, "z_test_story": second}
+	# This fixture retains only the original chain's chapter gates.
+	for id in defs.mission_reports.keys():
+		var chapter: String = defs.mission_reports[id].get("requires_chapter_win", "")
+		if not chapter.is_empty() and chapter not in CHAPTERS:
+			defs.mission_reports.erase(id)
 	defs.guild_progression.petitions.order_knight_advance.cost = 4
 	var path := "user://story_rotation_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	var profile := GuildProfile.create(path, "Story Rotation Test", 2100)

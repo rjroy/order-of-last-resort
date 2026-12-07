@@ -14,6 +14,7 @@ const BackgroundMusic = preload("res://presentation/audio/background_music.gd")
 const Catalog = preload("res://content/catalog.gd")
 const Adventure = preload("res://expedition/adventure.gd")
 const Commissions = preload("res://expedition/commissions.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
 const GuildProfile = preload("res://guild/guild_profile.gd")
 const GuildHonors = preload("res://guild/guild_honors.gd")
 const GuildRecord = preload("res://guild/guild_record.gd")
@@ -36,6 +37,7 @@ const PracticeEncounter = preload("res://content/practice/practice_encounter.gd"
 const PracticeLesson = preload("res://presentation/battle/practice_lesson.gd")
 const PracticeInstructions = preload("res://presentation/help/practice_instructions.gd")
 const TERMINAL_REPLAY_STALL_MS := 3200
+const CONFIRMED_AWARD_SECONDS := 10.0
 const PENDING_MILESTONE_SECONDS := 5.0
 const HONORS_UPDATE_WARNING := "Couldn't update guild honors. Commissions are still available."
 const TITLE_UNCONFIRMED := "Couldn't confirm the guild title."
@@ -71,16 +73,19 @@ var _petition_hero_filter := ""
 var _petition_scroll_position := 0
 var _petition_input_revision := 0
 var _guild_feedback := ""
+var _play_set_feedback := ""
 var _return_error := ""
 var _return_conflict := false
 var _return_unconfirmed := false
 var _board_warning := ""
 var _honors_update_error := ""
 var _honors_title_unconfirmed := false
+var _hall_lead_award_id := ""
 var _departure_record: Dictionary = {}
 var _departure_earned_ids: Array = []
 var _shown_milestone_ids: Dictionary = {}
 var _pending_milestone: Dictionary = {}
+var _achievement_toast: AchievementToast
 var _return_seed: Variant = null
 var _loadouts: Dictionary = {}
 var _selected_hero_id := ""
@@ -88,6 +93,7 @@ var _recruitment_folio := "recruits"
 var _fixed_mission := ""
 var _storybook_page: Control
 var _practice: PracticeLesson
+var _practice_from_hall := false
 var _practice_instructions: PracticeInstructions
 var _grid_visible := true
 var _grid_labels_visible := true
@@ -360,8 +366,20 @@ func _show_vignette(id: String, close_requested: Callable, allow_cancel := false
 	vignette.populate(page, close_requested, allow_cancel)
 
 
+func _show_story_vignette(id: String, title: String, close_requested: Callable, automatic: bool) -> bool:
+	var spec: Dictionary = GuildHonors.story_vignette(id)
+	if spec.is_empty():
+		print_verbose("Story vignette '%s' is unavailable; continuing." % id)
+		return false
+	var vignette = load("res://presentation/book/vignette_page.gd").new()
+	var page := _book_page("vignette", -1.0, vignette)
+	vignette.populate_story(page, close_requested, spec, title, automatic)
+	return true
+
+
 func _book_page(screen: String, gutter := -1.0, book: GuildBookPage = null) -> VBoxContainer:
 	_pending_milestone = {}
+	_clear_achievement_toast()
 	_clear_terminal_replay()
 	# Interstitial pages and results keep the last battle's music until the
 	# player actually returns to the guild. The initial reports remain main.
@@ -473,7 +491,7 @@ func _practice_available() -> bool:
 		and _commission.is_empty() and _run.is_empty() and _practice == null
 
 
-func _begin_practice() -> bool:
+func _begin_practice(from_hall := false) -> bool:
 	if not _practice_available():
 		return false
 	print_verbose("Opening the Founders’ Drill.")
@@ -482,6 +500,7 @@ func _begin_practice() -> bool:
 		print_verbose("The Founders’ Drill could not be opened.")
 		return false
 	_practice = PracticeLesson.new()
+	_practice_from_hall = from_hall
 	_show_battle(opening)
 	var orders := _storybook_page.find_child("StandingOrders", true, false) as Button
 	orders.grab_focus()
@@ -494,13 +513,18 @@ func _leave_practice(reason: String) -> void:
 	if reason == "completed" and _ongoing():
 		return
 	print_verbose("Leaving the Founders’ Drill (%s); guild profile unchanged." % reason)
+	var from_hall := _practice_from_hall
+	_practice_from_hall = false
 	_practice = null
 	_practice_instructions = null
-	_show_commissions()
 	_state = {}
 	_planned_state = {}
 	_plan = {}
 	_last_events.clear()
+	if from_hall:
+		_show_petitions("ReplayPractice")
+	else:
+		_show_commissions()
 
 
 func _prepare_commission_board() -> bool:
@@ -522,14 +546,15 @@ func _show_commissions() -> void:
 func _render_commissions(board_refresh_failed := false, award_ids: Array = [], catch_up := false) -> void:
 	var offers: Array = Commissions.guild_board(_definitions, _guild_profile) if _uses_builtin_catalog \
 		else Commissions.board(_definitions, int(_guild_profile.board_seed))
-	if _uses_builtin_catalog and offers.size() != Commissions.BOARD_LENGTHS.size():
-		_show_profile_error("The saved commission board doesn't match this version of the game's commissions.")
+	if _uses_builtin_catalog and not _validate_stock_board(offers):
 		return
 	var board := CommissionBoardPage.new()
 	var page := _book_page("commissions", -1.0, board)
 	var register := GuildHonors.read_stock() if _uses_builtin_catalog else {}
 	var awards := GuildHonors.notification_batch(register, award_ids) \
 		if _uses_builtin_catalog and not award_ids.is_empty() else {}
+	# The Hall hands this lead to Honors even if the notification has expired.
+	_hall_lead_award_id = str(awards.get("lead_id", ""))
 	var postings: Array[Dictionary] = []
 	for offer: Dictionary in offers:
 		postings.append({
@@ -547,20 +572,24 @@ func _render_commissions(board_refresh_failed := false, award_ids: Array = [], c
 		"refresh_failed": board_refresh_failed,
 		"balance": GuildProfile.balance(_guild_profile),
 		"receipt": _board_receipt() if _uses_builtin_catalog else "",
+		"receipt_summary": _board_receipt_headline() if _uses_builtin_catalog else "",
 		"warning": _board_warning,
 		"guild_title": GuildHonors.equipped_title_label(register, _guild_profile)
 			if _uses_builtin_catalog and not _honors_title_unconfirmed else "",
-		"honors_awards": awards,
-		"honors_catch_up": catch_up,
 		"honors_warning": HONORS_UPDATE_WARNING if not _honors_update_error.is_empty() else "",
 		"title_warning": TITLE_UNCONFIRMED if _honors_title_unconfirmed else "",
-		"honors": _open_board_honors.bind(board, str(awards.get("lead_id", "")))
-			if _uses_builtin_catalog else Callable(),
-		"play_set": _show_play_set if not _completed_stories().is_empty() and _uses_builtin_catalog else Callable(),
 		"petitions": _show_petitions if _uses_builtin_catalog else Callable(),
-		"replay_practice": replay_practice if can_replay_practice() else Callable(),
 		"postings": postings,
 	})
+	if not awards.is_empty():
+		_mount_achievement_toast(board).present_award(awards, catch_up, CONFIRMED_AWARD_SECONDS)
+
+
+func _validate_stock_board(offers: Array) -> bool:
+	if offers.size() == Commissions.BOARD_LENGTHS.size():
+		return true
+	_show_profile_error("The saved commission board doesn't match this version of the game's commissions.")
+	return false
 
 
 func _reconcile_guild_honors() -> Array:
@@ -572,11 +601,12 @@ func _reconcile_guild_honors() -> Array:
 	return result.newly_earned_ids
 
 
-func _open_board_honors(board: CommissionBoardPage, lead_award_id: String) -> void:
-	# The exact lead belongs to this board's button, not to the slip's timer.
-	# Turning the page consumes the handoff even if the slip already expired.
-	if _screen_root == board:
-		_show_guild_honors({}, lead_award_id)
+func _open_hall_honors() -> void:
+	if _screen != "petitions":
+		return
+	var lead_award_id := _hall_lead_award_id
+	_hall_lead_award_id = ""
+	_show_guild_honors({}, lead_award_id)
 
 
 func _show_guild_honors(return_state: Dictionary = {}, lead_award_id := "") -> void:
@@ -592,13 +622,16 @@ func _show_guild_honors(return_state: Dictionary = {}, lead_award_id := "") -> v
 func _open_honors_vignette(id: String) -> void:
 	if _screen != "honors" or not _uses_builtin_catalog:
 		return
-	for entry: Dictionary in GuildHonors.vignette_rows(GuildHonors.read_stock(), _guild_profile):
+	for entry: Dictionary in GuildHonors.vignette_rows(GuildHonors.read_stock(), _guild_profile, _definitions):
 		if entry.id != id or not entry.earned:
 			continue
 		var vignette_id: String = entry.get("vignette_id", "")
 		if not vignette_id.is_empty():
 			var return_state := (_book as GuildHonorsPage).register_view_state()
-			_show_vignette(vignette_id, _show_guild_honors.bind(return_state), true)
+			if GuildHonors.vignette_page_path(vignette_id).is_empty():
+				_show_story_vignette(vignette_id, entry.label, _show_guild_honors.bind(return_state), false)
+			else:
+				_show_vignette(vignette_id, _show_guild_honors.bind(return_state), true)
 		return
 
 
@@ -613,7 +646,7 @@ func _guild_honors_model(feedback := "", lead_award_id := "") -> Dictionary:
 		display_profile.guild_honors.equipped_title_id = null
 	return {
 		"rows": GuildHonors.rows(register, display_profile),
-		"vignettes": GuildHonors.vignette_rows(register, display_profile),
+		"vignettes": GuildHonors.vignette_rows(register, display_profile, _definitions if _uses_builtin_catalog else {}),
 		"guild_name": _guild_profile.name,
 		"lead_award_id": lead_award_id,
 		"equipped_label": GuildHonors.equipped_title_label(register, display_profile),
@@ -639,7 +672,7 @@ func _handle_guild_title_result(title_id: Variant, result: Dictionary) -> void:
 		_guild_profile = result.profile
 	elif not result.get("publication_unknown", false):
 		feedback = "Title wasn't saved. Try again."
-	elif _read_guild_honors_profile().is_empty():
+	elif _read_stock_guild_snapshot().is_empty():
 		if not is_same(_guild_profile.guild_honors.equipped_title_id, title_id):
 			feedback = "The current title is different. Review it and try again."
 	else:
@@ -651,12 +684,12 @@ func _handle_guild_title_result(title_id: Variant, result: Dictionary) -> void:
 func _reload_guild_title() -> void:
 	if _screen != "honors" or not _honors_title_unconfirmed:
 		return
-	var confirmed := _read_guild_honors_profile().is_empty()
+	var confirmed := _read_stock_guild_snapshot().is_empty()
 	(_book as GuildHonorsPage).update_profile(
 		_guild_honors_model("Current title confirmed." if confirmed else ""), "ReloadTitle")
 
 
-func _read_guild_honors_profile() -> String:
+func _read_stock_guild_snapshot() -> String:
 	print_verbose("Reading the current guild honors and board.")
 	var current := GuildProfile.load_honors_profile(_profile_path, _guild_profile)
 	if current.has("error"):
@@ -670,16 +703,12 @@ func _read_guild_honors_profile() -> String:
 
 func _back_from_guild_honors() -> void:
 	# Back is a read, never a board preparation or a title reconciliation.
-	var error := _read_guild_honors_profile()
+	var error := _read_stock_guild_snapshot()
 	if not error.is_empty():
 		_show_profile_error(error)
 		return
-	_render_commissions()
-	if _screen != "commissions":
-		return
-	var entry := _screen_root.find_child("GuildHonors", true, false) as Control
-	if entry != null:
-		entry.grab_focus()
+	if _validate_stock_board(Commissions.guild_board(_definitions, _guild_profile)):
+		_show_petitions("GuildHonors")
 
 
 func _select_commission(offer: Dictionary) -> void:
@@ -713,6 +742,14 @@ func _receipt_summary(receipt: Dictionary) -> String:
 	return ReceiptCopy.summary(receipt)
 
 
+func _board_receipt_headline() -> String:
+	var receipt: Dictionary = _guild_profile.get("last_receipt", {})
+	if receipt.is_empty():
+		return ""
+	var points := int(receipt.get("points", 0))
+	return "Last commission: %d %s" % [points, "point" if points == 1 else "points"]
+
+
 func _board_receipt() -> String:
 	var receipt: Dictionary = _guild_profile.get("last_receipt", {})
 	var summary := _receipt_summary(receipt)
@@ -724,7 +761,7 @@ func _board_receipt() -> String:
 		var chapter: Dictionary = chapters[index]
 		if chapter.get("destination_id") == receipt.get("destination_id"):
 			var progress := "%s: Chapter %d of %d complete." % [story.get("title", "Story"), index + 1, chapters.size()]
-			progress += " The next chapter is eligible." if index + 1 < chapters.size() else " Story complete. Open Play set to add its missions."
+			progress += " The next chapter is eligible." if index + 1 < chapters.size() else " Story complete. Open Play set in Guild Hall to add its missions."
 			var note := str(chapter.get("return_note", ""))
 			return summary + "\n" + progress + ((" " + note) if not note.is_empty() else "")
 	return summary
@@ -744,8 +781,9 @@ func _completed_stories() -> Array:
 func _show_play_set() -> void:
 	var page := _book_page("play_set")
 	var navigation := _book.row(page, 12)
-	var back := _book.button(navigation, "BackToCommissions", "Commission board")
-	back.pressed.connect(_show_commissions)
+	var back := _book.button(navigation, "BackToCommissions", "Guild Hall")
+	back.accessibility_name = "Back to Guild Hall"
+	back.pressed.connect(_leave_play_set)
 	_book.space(navigation, 0, true)
 	var utility := Control.new()
 	utility.name = "HelpUtilitySlot"
@@ -753,8 +791,8 @@ func _show_play_set() -> void:
 	utility.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	navigation.add_child(utility)
 	_book_heading(page, "Play set", "Changes apply to the next board generation, not current offers.")
-	if not _guild_feedback.is_empty():
-		_book.text(page, _guild_feedback, 18, GuildBookPage.RUST)
+	if not _play_set_feedback.is_empty():
+		_book.text(page, _play_set_feedback, 18, GuildBookPage.RUST)
 	for id in _completed_stories():
 		var toggle := CheckBox.new()
 		toggle.name = "StoryReplay_" + str(id)
@@ -767,16 +805,23 @@ func _show_play_set() -> void:
 
 
 func _set_story_replay(enabled: bool, id: String) -> void:
+	print_verbose("Updating Play set for story %s (enabled: %s)." % [id, enabled])
 	var updated := GuildProfile.set_story_replay_preference(_profile_path, _guild_profile, _definitions, id, enabled)
 	if updated.has("error"):
-		_guild_feedback = "Play set not saved: " + str(updated.error)
+		_play_set_feedback = "Play set not saved: " + str(updated.error)
 	else:
 		_guild_profile = updated
-		_guild_feedback = "Play set saved for the next board."
+		_play_set_feedback = "Play set saved for the next board."
+	print_verbose(_play_set_feedback)
 	_show_play_set()
 	var toggle := _screen_root.find_child("StoryReplay_" + id, true, false) as Control
 	if toggle != null:
 		toggle.grab_focus()
+
+
+func _leave_play_set() -> void:
+	_play_set_feedback = ""
+	_show_petitions("PlaySet")
 
 
 func _show_petitions(focus_name := "") -> void:
@@ -815,7 +860,7 @@ func _show_petitions(focus_name := "") -> void:
 		_petition_selected = str(visible_rows[0].id) if not visible_rows.is_empty() else ""
 	var script = load("res://presentation/book/guild_petitions_page.gd")
 	if script == null:
-		_show_launch_error("Guild petitions page is missing.")
+		_show_launch_error("Guild Hall page is missing.")
 		return
 	_petition_page = script.new()
 	_petition_page.back_requested.connect(_back_from_petitions)
@@ -824,9 +869,12 @@ func _show_petitions(focus_name := "") -> void:
 	_petition_page.filter_changed.connect(_filter_petitions)
 	_petition_page.build(_book, page, {
 		"balance": GuildProfile.balance(_guild_profile),
-		"return_summary": _receipt_summary(_guild_profile.get("last_receipt", {})),
+		"return_summary": _board_receipt_headline(),
 		"selected_id": _petition_selected, "feedback": _guild_feedback, "petitions": visible_rows,
 		"hero_filter": _petition_hero_filter, "hero_filter_options": filter_options,
+		"honors": _open_hall_honors if _uses_builtin_catalog else Callable(),
+		"play_set": _show_play_set if _uses_builtin_catalog and not _completed_stories().is_empty() else Callable(),
+		"replay_practice": _begin_practice.bind(true) if _practice_available() else Callable(),
 	})
 	_focus_presenter(_petition_page, focus_name if not focus_name.is_empty() else "Petition_" + _petition_selected)
 	var scroll := _petition_page.focus_control("PetitionScroll") as ScrollContainer
@@ -857,7 +905,14 @@ func _restore_petition_scroll(scroll: ScrollContainer, page: Control, position: 
 
 
 func _back_from_petitions() -> void:
-	_show_commissions()
+	# Returning through the Hall preserves Honors' read-only return to the board.
+	var error := _read_stock_guild_snapshot()
+	if not error.is_empty():
+		_show_profile_error(error)
+		return
+	_render_commissions()
+	if _screen != "commissions":
+		return
 	var petitions := _screen_root.find_child("Petitions", true, false) as Control
 	if petitions != null:
 		petitions.grab_focus()
@@ -1541,6 +1596,8 @@ func _show_result() -> void:
 		"return_error": _return_error if _uses_builtin_catalog else "",
 		"conflict": _return_conflict if _uses_builtin_catalog else false,
 		"unconfirmed": _return_unconfirmed if _uses_builtin_catalog else false,
+		"watch_vignette": _uses_builtin_catalog and not _chapter_resolution_candidate(
+			_guild_profile, Adventure.terminal_receipt(_run)).is_empty(),
 		"return": _return_to_guild,
 		"discard": _discard_conflicted_return,
 	})
@@ -1581,11 +1638,15 @@ func _return_to_guild() -> void:
 				added = settled.get("newly_earned_ids", [])
 				settled.erase("newly_earned_ids")
 			print_verbose("Guild return settled.")
+			var resolution := _chapter_resolution_for_return(_guild_profile, settled, _run)
 			_guild_profile = settled
 			_honors_update_error = ""
 			_return_error = ""
 			_return_conflict = false
 			_return_seed = null
+			if not resolution.is_empty() and _show_story_vignette(resolution.id, resolution.title,
+					_open_commission_hub.bind(false, GuildEntry.NAVIGATION, added), true):
+				return
 			_open_commission_hub(false, GuildEntry.NAVIGATION, added)
 			return
 		var next_seed := randi()
@@ -1599,6 +1660,36 @@ func _return_to_guild() -> void:
 			print_verbose("Commission board refreshed.")
 		_open_commission_hub(renewed.has("error"))
 		return
+
+
+func _chapter_resolution_for_return(before: Dictionary, settled: Dictionary, run: Dictionary) -> Dictionary:
+	var receipt: Dictionary = Adventure.terminal_receipt(run)
+	if receipt.is_empty() or settled.get("last_receipt", {}) != receipt:
+		return {}
+	var resolution := _chapter_resolution_candidate(before, receipt)
+	if resolution.is_empty() or receipt.get("destination_id", "") not in \
+			settled.get("story_wins", {}).get(receipt.get("story_id", ""), []):
+		return {}
+	return resolution
+
+
+func _chapter_resolution_candidate(before: Dictionary, receipt: Dictionary) -> Dictionary:
+	if receipt.get("origin") != "story" or receipt.get("destination_outcome") != "victory":
+		return {}
+	var story_id := str(receipt.get("story_id", ""))
+	var destination := str(receipt.get("destination_id", ""))
+	var story: Dictionary = _definitions.get("story_chains", {}).get(story_id, {})
+	if story.is_empty():
+		return {}
+	var prior_wins: Array = before.get("story_wins", {}).get(story_id, [])
+	var index := StoryChains.next_chapter(story, prior_wins)
+	if destination in prior_wins or index < 0 \
+			or story.chapters[index].destination_id != destination:
+		return {}
+	var id: String = story.chapters[index].get("resolution_vignette", "")
+	if id.is_empty() or GuildHonors.story_vignette(id).is_empty():
+		return {}
+	return {"id": id, "title": _definitions.get("missions", {}).get(destination, {}).get("title", destination)}
 
 
 func _discard_conflicted_return() -> void:
@@ -1624,6 +1715,7 @@ func _show_battle(opening: Dictionary) -> void:
 
 func _show_storybook_battle() -> void:
 	_pending_milestone = {}
+	_clear_achievement_toast()
 	_clear_terminal_replay()
 	_screen = "battle"
 	if is_instance_valid(_screen_root):
@@ -1643,12 +1735,21 @@ func _show_storybook_battle() -> void:
 	_board.name = "BridgeBoard"
 	_board.focus_mode = Control.FOCUS_ALL
 	var trusted_board_id: String = _state.board_id if _uses_builtin_catalog else ""
-	_board.set_painting(trusted_board_id)
+	var road_paintings := {
+		"one_sack_left": "powder_market",
+		"a_toll_for_your_own_good": "tragedy_estate",
+		"the_long_way_round": "powder_market",
+		"who_sent_the_collectors": "truth_storehouse",
+		"bread_at_first_bell": "noble_stair",
+	}
+	var painting_id: String = road_paintings.get(_state.mission_id, trusted_board_id) \
+		if _uses_builtin_catalog else ""
+	_board.set_painting(painting_id, trusted_board_id)
 	_board.set_grid_visible(_grid_visible)
 	_board.set_grid_labels_visible(_grid_labels_visible)
 	_board.set_nameplates_visible(_nameplates_visible)
 	_board.set_always_show_health_bar(_always_show_health_bar)
-	_storybook_page.mount_board(_board, trusted_board_id, Vector2i(_state.width, _state.height))
+	_storybook_page.mount_board(_board, trusted_board_id, Vector2i(_state.width, _state.height), painting_id)
 	_storybook_page.set_display_options(_grid_visible, _nameplates_visible, _grid_labels_visible,
 		_always_show_health_bar)
 	_board_cues = null
@@ -1681,7 +1782,7 @@ func _show_storybook_battle() -> void:
 	_storybook_page.master_volume_changed.connect(_set_master_volume)
 	_storybook_page.music_volume_changed.connect(_set_music_volume)
 	if _practice != null:
-		_practice_instructions = PracticeInstructions.new()
+		_practice_instructions = PracticeInstructions.new("Guild Hall" if _practice_from_hall else "Commission board")
 		_practice_instructions.skip_requested.connect(_leave_practice.bind("skipped"))
 		_practice_instructions.continue_requested.connect(_leave_practice.bind("completed"))
 		_storybook_page.mount_practice_controls(_practice_instructions)
@@ -2294,15 +2395,29 @@ func _flush_pending_milestone(page_id: int) -> void:
 		return
 	var pending := _pending_milestone
 	_pending_milestone = {}
-	var divider := page.find_child("MilestoneDivider", true, false) as Control
-	if divider == null:
-		return
-	var toast := AchievementToast.new()
-	if not toast.present_milestone(divider, pending.batch, PENDING_MILESTONE_SECONDS):
-		toast.free()
-		return
+	_mount_achievement_toast(page).present_milestone(pending.batch, PENDING_MILESTONE_SECONDS)
 	for id: String in pending.ids:
 		_shown_milestone_ids[id] = true
+
+
+func _mount_achievement_toast(page: GuildBookPage) -> AchievementToast:
+	_clear_achievement_toast()
+	# These pages mark their primary actions (choose, take, continue) with the cloth style.
+	var actions: Array[Button] = []
+	for child in page.find_children("*", "Button", true, false):
+		var action := child as Button
+		if action.theme_type_variation == &"ClothButton":
+			actions.append(action)
+	_achievement_toast = AchievementToast.new(actions)
+	add_child(_achievement_toast)
+	return _achievement_toast
+
+
+func _clear_achievement_toast() -> void:
+	if is_instance_valid(_achievement_toast):
+		remove_child(_achievement_toast)
+		_achievement_toast.queue_free()
+	_achievement_toast = null
 
 
 func _take_terminal_board(cues: Array, armor_presentation := false) -> BridgeArt:
@@ -2586,7 +2701,7 @@ func _refresh_board() -> void:
 	_painted_cells = _terrain()
 	var story_art := DragonTacticalArt.build(_state, _plan) if _uses_builtin_catalog else {}
 	var side_road_art := SideRoadArt.build(_state, _plan) if _uses_builtin_catalog else {}
-	var stock_mission_props := StockMissionProps.build(_state) if _uses_builtin_catalog else {}
+	var stock_mission_props := StockMissionProps.build(_state, _plan) if _uses_builtin_catalog else {}
 	var physical_door: Dictionary = story_art.get("door", {})
 	var units: Array = []
 	var playback_cues: Array = _board.action_playback_snapshot()
@@ -2714,6 +2829,7 @@ func _refresh_board() -> void:
 			overlay["chosen_target"] = _draft_target_cell
 		var hits: Array = []
 		var paths: Array = []
+		var path_owners: Array = []
 		var threat_cells := {}
 		var displaced: Dictionary = {}
 		var event_impacts := _event_impact_cells()
@@ -2745,14 +2861,16 @@ func _refresh_board() -> void:
 				and _planned_state.overrides[entity.id].ability_id == "move"
 			if predicted.position != entity.position and not displaced.has(entity.id) and not manual_move:
 				paths.append([entity.position, predicted.position])
+				path_owners.append(entity.id)
 				if Board.alive(predicted) and entity.id == _state.objective.get("subject") \
 						and entity.has("footprint_offsets"):
 					overlay["forecast_escort_cells"] = Board.occupied_cells(predicted)
-		paths.append_array(_ordered_displacement_paths(displaced))
+		paths.append_array(_ordered_displacement_paths(displaced, path_owners))
 		overlay["impact"] = hits
 		if not threat_cells.is_empty():
 			overlay["threat"] = threat_cells.keys()
 		overlay["paths"] = paths
+		overlay["path_owners"] = path_owners
 	_board.set_render_state(_painted_cells, units, overlay, story_art, side_road_art, stock_mission_props)
 	if _board_cues != null:
 		var suppressed: Array = story_art.get("suppressed_markers", []) \
@@ -2867,7 +2985,7 @@ func _shared_enemy_art() -> Dictionary:
 	return shared
 
 
-func _ordered_displacement_paths(displaced: Dictionary) -> Array:
+func _ordered_displacement_paths(displaced: Dictionary, owners: Array) -> Array:
 	# Replay position-bearing events in order, so a move before or after a displacement
 	# does not become a misleading straight line to the final position.
 	var positions: Dictionary = {}
@@ -2877,25 +2995,26 @@ func _ordered_displacement_paths(displaced: Dictionary) -> Array:
 	for event in _plan.events:
 		match event.type:
 			"move":
-				_trace_position(positions, paths, displaced, event.unit_id, event.position)
+				_trace_position(positions, paths, owners, displaced, event.unit_id, event.position)
 			"summon":
 				positions[event.summon_id] = event.position
 			"push", "pull", "repel":
 				# A shift can affect a piece that was not on the opening board.
 				if event.has("from_position"):
 					positions[event.target_id] = event.from_position
-				_trace_position(positions, paths, displaced, event.target_id, event.position)
+				_trace_position(positions, paths, owners, displaced, event.target_id, event.position)
 				if event.has("recoil_position"):
-					_trace_position(positions, paths, displaced, event.unit_id, event.recoil_position)
+					_trace_position(positions, paths, owners, displaced, event.unit_id, event.recoil_position)
 			"swap":
-				_trace_position(positions, paths, displaced, event.unit_id, event.position)
-				_trace_position(positions, paths, displaced, event.target_id, event.target_position)
+				_trace_position(positions, paths, owners, displaced, event.unit_id, event.position)
+				_trace_position(positions, paths, owners, displaced, event.target_id, event.target_position)
 	return paths
 
 
-func _trace_position(positions: Dictionary, paths: Array, displaced: Dictionary, id: String, destination: Vector2i) -> void:
+func _trace_position(positions: Dictionary, paths: Array, owners: Array, displaced: Dictionary, id: String, destination: Vector2i) -> void:
 	if displaced.has(id) and positions.has(id) and positions[id] != destination:
 		paths.append([positions[id], destination])
+		owners.append(id)
 	positions[id] = destination
 
 

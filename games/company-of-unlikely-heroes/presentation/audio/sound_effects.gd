@@ -104,6 +104,8 @@ func _family(ability: String, handler: String, recipe: String) -> String:
 	# resolved handler; playback derives close_thrust and harmless_attack from
 	# the actual action and its action-time context.
 	match handler:
+		"intervene":
+			return "nominate"
 		"close_thrust":
 			return "shaft"
 		"harmless_attack":

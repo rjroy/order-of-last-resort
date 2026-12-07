@@ -28,6 +28,14 @@ static func eligible_destination(defs: Dictionary, profile: Dictionary, story_id
 	var story: Dictionary = defs.get("story_chains", {}).get(story_id, {})
 	if story.is_empty() or profile.get("lifetime_points", 0) < int(story.unlock_points):
 		return ""
+	if story.has("unlock_mission_wins"):
+		var gate: Dictionary = story.unlock_mission_wins
+		var remaining: int = int(gate.count)
+		var mission_wins: Dictionary = profile.get("guild_record", {}).get("mission_wins", {})
+		for id in gate.mission_ids:
+			remaining -= mini(remaining, int(mission_wins.get(id, 0)))
+		if remaining > 0:
+			return ""
 	var index := next_chapter(story, _wins(profile, story_id))
 	return "" if index == -1 else story.chapters[index].destination_id
 

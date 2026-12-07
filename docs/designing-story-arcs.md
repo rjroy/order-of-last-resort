@@ -7,6 +7,7 @@ find the missing chapter. This guide builds on the
 [guild book flow](../games/company-of-unlikely-heroes/README.md#take-a-commission),
 [destination design](designing-destination-missions.md), and
 [road design](designing-road-missions.md).
+For the realm these jobs take place in, see [Barnaby's worldbuilding notes](barnaby-worldbuilding.md).
 
 ## Write the chain before the encounters
 
@@ -18,8 +19,9 @@ not just the enemy count. The last job should answer the opening question and
 leave the player knowing what changed for the people involved.
 
 Put the reason to take the job in the **story listing**, the rules for winning
-it in the **battle brief**, and any revelation or aftermath that needs a
-confirmed win in the **return note**. Give the destination a separate
+it in the **battle brief**, and the outcome in the **return note** or an optional
+**resolution vignette**. Don't make a skippable vignette the only place the
+player learns what to do next. Give the destination a separate
 ordinary replay listing that makes sense without the previous chapter or a
 promise of another one. Both branches of the last fork must reach the named
 destination. Ordinary roads can echo the setting or show local consequences,
@@ -109,6 +111,26 @@ surround, or model art. See the
 and [side-road props](../games/company-of-unlikely-heroes/assets-source/dragon-side-roads/README.md)
 for shipped examples.
 
+## Show the chapter resolution in a vignette
+
+Use a vignette for a beat the player should **see**, not a recap of the fight.
+In *The Underneath Rising*, *Noble Villainy* ends with a bread carrier putting a
+boot on the first public stair tread. That small gesture shows who can use the
+stair now. Keep the camera and painted cut-paper layers fixed, change only what
+the gesture needs, and cut between held poses. Hold the final pose without
+looping. Keep dialogue outside the illustration. See the
+[vignette authoring guide](authoring-vignettes.md) and the shipped
+[*Preventing a Tragedy* asset recipe](../games/company-of-unlikely-heroes/assets-source/vignettes/preventing_a_tragedy/README.md).
+
+Bind the scene to its chapter with an optional, unique `resolution_vignette`
+ID in the [story chain data](../games/company-of-unlikely-heroes/content/expedition/stories.json).
+It plays after the first confirmed win of that built-in story chapter, before
+the Commission Board. **Continue** or **Escape** returns to the board.
+Losses, standalone practice, custom campaigns, ordinary replays, and reloading
+a save do not trigger it. The settled win makes it replayable from
+**Guild Honors → Vignettes**, including wins recorded before the vignette was
+added. **Close** or **Escape** from a replay returns to Honors.
+
 ## Reward chapter wins with roads at every road tier
 
 Plan optional roads for **T1 through T5**. Let them show a local echo or
@@ -164,6 +186,10 @@ Commission paintings.
   finale from both last-fork options. Test a loss and a confirmed win, the
   next chapter's eligibility, the last return note, and ordinary replay
   before and after changing **Play set** and renewing the board.
+- **Resolution vignette:** Confirm the first settled win plays the scene before
+  the board, and that a loss, practice, ordinary replay, or reload does not.
+  Replay it from Honors using an older save with the win recorded. Check the
+  captions, cuts, final hold, and both return paths at normal and compact sizes.
 - **Battle:** Reach each finale through an outing of its intended length
   with a plausible wounded company, not just a fresh standalone launch.
   Inspect the terrain and surround join, cast poses and occupied cells, and

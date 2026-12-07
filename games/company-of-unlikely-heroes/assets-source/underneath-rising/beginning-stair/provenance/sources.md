@@ -1,0 +1,14 @@
+# Sources and approval
+
+The approved offline manifest is [approved-offline.sha256](approved-offline.sha256), SHA-256 `8352b9df63b26418ef0ee1da0b8ab7aa28350c1639cb6165eae09117d3afe450`, for `.lore/local/underneath-rising-art/hillside-entrance-candidate-02/`. Its paths are historical review artifacts, not preparation or runtime inputs. Ronald first approved the exact offline appearance (“looks great”), then answered yes to wiring that set into the standalone mission and inspecting it in native Godot. The terrain and surround are the exact referenced pair from hillside candidate 01. Acceptance of the running appearance is separate.
+
+The four retained native PNGs were generated on 2026-12-05 with native OpenAI `image_gen` via Codex CLI 0.174.0. The route used the confirmed ChatGPT login; the image model was not surfaced. Original requests are preserved once each. The three hillside renders used the corrected site brief. Recovered RGBA and tactical derivatives were prepared locally from the exact stair image after explicit approval to cut it out. No native image is modified in this package.
+
+| Native path | Actual dimensions and source stage |
+| --- | --- |
+| `../native/ground.png` | 1536 × 1024 RGB, [base ground prompt](ground.prompt.txt). Staging `~/.codex/generated_images/01a247f9-3207-7ed0-b7c2-3eb213a764a6/exec-5cfa6971-0d0d-4b88-83cb-bfbbd3744538.png`. |
+| `../native/site.png` | 1567 × 1004 RGB, [site prompt](site.prompt.txt). Staging `~/.codex/generated_images/01a247fb-3025-75c1-9875-9b98bc3f6e97/exec-63ae2f10-81a2-4738-a889-c9b48672dd36.png`. |
+| `../native/stair-sheet-opaque.png` | 1536 × 1024 RGB, [stair prompt](stair-sheet.prompt.txt). Staging `~/.codex/generated_images/01a247fd-8567-7170-bfeb-f2459e93c685/exec-a8fc1560-771f-4eef-8aba-c21b822ca3ea.png`. |
+| `../native/forecast-reference-sheet.png` | 1374 × 1145 RGBA, [previous tactical revision prompt](forecast-reference.prompt.txt). Staging `~/.codex/generated_images/01a247c3-dd13-79d1-b172-a304548b4de1/exec-630ffb46-87db-450a-8f22-2bc49930f22c.png`. Only the amber dashes from this sheet are in the approved hillside set. |
+
+The ground brushwork reference was the existing game `assets/boards/dragon_empty_mountain_board.png` (`3b1f296151a3f17212f974c0039512cdd4ea799ab359a5ed10970c9bfb176aa4`). Site generation used the hillside candidate 01 mapped ground and layout guide (`b07af6aeda8669de74b0dfb04398bef63d7973efc093ef1676ce9b80fa3ad2cb`, `13c6d263c30c4f7ef6cca4252425499d07dc49b2dfbeb1c541915a9fa447e0e7`). The stair generation used the first hillside cast proof (`fa40416c8776f04d50e271961255487fff9cc3ddd2160d8015dd03f6671f2789`) and the existing game `assets/dragon-tactical/vent_plate_vacant.png` (`7bcd02546f800b9a109f7f1445b81fa7bb4aae94234f015ab6444ef6a9e47126`). These are reference identities, not required build inputs. Exact native, runtime, and required shared helper hashes are in [the manifest](../art_manifest.json).

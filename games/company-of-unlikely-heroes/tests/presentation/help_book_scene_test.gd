@@ -181,13 +181,13 @@ func _test_founding_hints(name_edit: LineEdit, enabled: bool) -> void:
 
 
 func _test_commission_hints() -> void:
-	var honors := _named_button("GuildHonors")
-	_check(honors != null and honors.is_visible_in_tree(), "Board exposes the Guild honors button")
+	var honors := _named_button("Petitions")
+	_check(honors != null and honors.is_visible_in_tree(), "Board exposes the Guild Hall button")
 	if honors == null:
 		return
 	var description := honors.accessibility_description
-	_check(not description.is_empty(), "Guild honors has an accessibility description")
-	_check(honors.get_tooltip().is_empty(), "Guild honors has no tooltip when hints start off")
+	_check(not description.is_empty(), "Guild Hall has an accessibility description")
+	_check(honors.get_tooltip().is_empty(), "Guild Hall has no tooltip when hints start off")
 	_check(scene.find_child("HelpHintSlot", true, false) == null,
 		"Commission Board does not reserve a line for optional hints")
 	var posting := scene.find_child("CommissionCard_0", true, false) as Control
@@ -215,7 +215,7 @@ func _test_commission_hints() -> void:
 		await process_frame
 		var tooltip := honors.get_tooltip(honors.size / 2.0)
 		_check(tooltip == description if enabled else tooltip.is_empty(),
-			"Guild honors tooltip follows Show hints and explains what the button opens")
+			"Guild Hall tooltip follows Show hints and explains what the button opens")
 		_check(honors.accessibility_description == description, "Hints do not change the accessibility description")
 		if enabled:
 			choose.grab_focus()

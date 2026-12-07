@@ -16,6 +16,11 @@ const FittedCastBindings := preload("res://presentation/cast/fitted_cast_binding
 const BoardPainting := preload("res://presentation/battle/board_painting.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
+const StockMissionProps := preload("res://presentation/battle/stock_mission_props.gd")
+const BEGINNING_ART := "res://assets/underneath-tactical/beginning-stair/"
+const BEGINNING_TREADS := ["a", "b", "c"]
+const BEGINNING_FORECAST_OFFSET := Vector2(0, 80.0 * 11.0 / 240.0)
+const POWDER_MARKET_ART := "res://assets/underneath-tactical/powder-market/"
 
 const TILE := Vector2(96, 80)
 const GUTTER := Vector2(31, 34)
@@ -79,6 +84,7 @@ var _objective_zone: Dictionary[Vector2i, bool] = {}
 var _pen_zone: Dictionary[Vector2i, bool] = {}
 var _painting: BoardPainting.Plate
 var _painting_board_id := ""
+var _logical_board_id := ""
 var _grid_visible := true
 var _grid_labels_visible := true
 var _nameplates_visible := true
@@ -195,8 +201,9 @@ func foreground_above_scenery() -> bool:
 
 
 ## The caller supplies a board ID only when launched from the built-in catalog.
-func set_painting(board_id: String) -> void:
+func set_painting(board_id: String, logical_board_id := "") -> void:
 	_painting_board_id = board_id
+	_logical_board_id = logical_board_id if not logical_board_id.is_empty() else board_id
 	_painting = BoardPainting.open(board_id) if not board_id.is_empty() else null
 	queue_redraw()
 
@@ -613,6 +620,7 @@ func _process(delta: float) -> void:
 	if _playback.pending():
 		var obstacle_visuals := _obstacle_visuals()
 		var door_hp := _story_door_hp()
+		var hidden_paths := _pending_path_reveals()
 		var beats: Array = _playback.advance(delta_ms)
 		var presentation := _playback.presentation_beats()
 		for beat: Dictionary in presentation:
@@ -628,7 +636,8 @@ func _process(delta: float) -> void:
 			for id in _play_dead_corpses.keys():
 				if _units_by_id.get(id, {}).get("label") != "Corpse":
 					_play_dead_corpses.erase(id)
-		if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp():
+		if obstacle_visuals != _obstacle_visuals() or door_hp != _story_door_hp() \
+				or hidden_paths != _pending_path_reveals():
 			_queue_tactical_redraw()
 		_sync_playback_geometry()
 		for entry in _playback.active():
@@ -987,6 +996,10 @@ func _draw_tactical_layer() -> void:
 	_ink_canvas = self
 
 
+func _pending_path_reveals() -> Array:
+	return _overlay.get("path_owners", []).filter(func(id): return _playback.has_pending_reveal(str(id)))
+
+
 func _draw_tactical() -> void:
 	var painted: bool = _painting != null and _bounds.position == Vector2i.ZERO \
 		and _bounds.size == _painting.dimensions
@@ -1009,6 +1022,8 @@ func _draw_tactical() -> void:
 				_draw_painted_tile(cell, not ford.is_empty() and cell.x == SideRoadArt.FORD.x)
 		else:
 			_draw_tile(cell)
+		if _cells[cell] == "market_facade" and not (painted and _logical_board_id == "powder_market"):
+			_draw_market_facade(cell)
 		if cell in bridge_cracks:
 			_draw_bridge_crack(cell)
 		if shore.has(cell):
@@ -1029,8 +1044,12 @@ func _draw_tactical() -> void:
 			_at(_tile_origin(cell))
 			_draw_painted_grid(cell)
 	_at(Vector2.ZERO)
-	for path in _overlay.get("paths", []):
-		_draw_path(path)
+	var paths: Array = _overlay.get("paths", [])
+	var owners: Array = _overlay.get("path_owners", [])
+	for index in range(paths.size()):
+		if index < owners.size() and _playback.has_pending_reveal(str(owners[index])):
+			continue
+		_draw_path(paths[index])
 	var escort: Array = _overlay.get("forecast_escort_cells", [])
 	if escort.size() == 2:
 		_draw_dragon_span(_tile_origin(escort[0]), escort[1] - escort[0], true)
@@ -1039,6 +1058,23 @@ func _draw_tactical() -> void:
 		_at(_tile_origin(cell))
 		_draw_overlays(cell)
 	for obstacle: Dictionary in _presentation_obstacles():
+		var matching_props: Array = _stock_mission_props.get("props", []).filter(func(row: Dictionary) -> bool:
+			return row.get("obstacle_id", "") == obstacle.id)
+		var bookcase_texture: Texture2D
+		if not matching_props.is_empty() and matching_props[0].get("kind") == "bookcase":
+			bookcase_texture = matching_props[0].get("texture")
+		elif painted and _logical_board_id == "truth_storehouse" and obstacle.id in StockMissionProps.TRUTH_BOOKCASE_IDS:
+			# A destroyed object can remain projected until its committed impact.
+			bookcase_texture = CastSprites.load_texture(StockMissionProps.TRUTH_BOOKCASE)
+		if bookcase_texture != null:
+			var bookcase_position: Variant = _obstacle_position(obstacle)
+			if bookcase_position is Vector2:
+				_at(bookcase_position)
+				_ink_canvas.draw_texture_rect(bookcase_texture, Rect2(Vector2.ZERO, TILE), false)
+				_draw_health(obstacle, false, false)
+			continue
+		if not matching_props.is_empty() and matching_props[0].get("kind") != "bookcase":
+			continue
 		var position: Variant = _obstacle_position(obstacle)
 		if position is Vector2:
 			if obstacle.art_key == "shield_wall":
@@ -1069,12 +1105,26 @@ func _draw_stock_mission_props() -> void:
 		if row.kind == "pen_fence":
 			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2(-8, -19), Vector2(126, 439)), false)
 			continue
+		if row.kind == "blocking_wagon" and row.get("texture_path") == StockMissionProps.TRAGEDY_WAGON:
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
+			continue
+		if row.kind == "truth_report":
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
+			continue
+		if row.kind == "bookcase":
+			continue
 		var center := Vector2(0.72, 0.36) * TILE
 		var maximum := Vector2(0.40, 0.55) * TILE
 		match row.kind:
 			"ritual":
 				center = Vector2(0.50, 0.55) * TILE
 				maximum = Vector2(0.76, 0.65) * TILE
+			"blocking_wagon":
+				center = Vector2(0.50, 0.53) * TILE
+				maximum = Vector2(0.78, 0.72) * TILE
+			"decorative_wagon":
+				center = Vector2(0.77, 0.25) * TILE
+				maximum = Vector2(0.40, 0.35) * TILE
 		var texture: Texture2D = row.texture
 		var source := texture.get_size()
 		var scale_factor := minf(maximum.x / source.x, maximum.y / source.y)
@@ -1169,7 +1219,7 @@ func _draw_finale_entries() -> void:
 
 
 func _irrigation_ford() -> Dictionary:
-	if _painting_board_id != SideRoadArt.IRRIGATION_BOARD or not _overlay.get("irrigation_water", false) \
+	if _logical_board_id != SideRoadArt.IRRIGATION_BOARD or not _overlay.get("irrigation_water", false) \
 			or _bounds.size != Vector2i(7, 5):
 		return {}
 	for y: int in [0, 1, 3, 4]:
@@ -1192,6 +1242,19 @@ func _irrigation_ford() -> Dictionary:
 
 
 func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
+	if _logical_board_id == "powder_market":
+		_draw_powder_market_piece(cell)
+	if _logical_board_id == "beginning_stair":
+		if cell == Vector2i(5, 0):
+			_draw_beginning_piece("f1-sill")
+		elif cell.y == 2 and cell.x >= 0 and cell.x < BEGINNING_TREADS.size():
+			var surface: String = _cells[cell]
+			if surface in ["bridge", "broken"]:
+				var state := "intact" if surface == "bridge" else "collapsed"
+				_draw_beginning_piece("%s-%s" % [BEGINNING_TREADS[cell.x], state])
+				if surface == "bridge" and cell in _stock_mission_props.get("forecast_stair_breaks", []):
+					_draw_beginning_piece("forecast", BEGINNING_FORECAST_OFFSET)
+				return
 	match str(_cells[cell]):
 		"bridge":
 			_draw_deck(cell)
@@ -1204,6 +1267,29 @@ func _draw_painted_tile(cell: Vector2i, in_irrigation_ribbon: bool) -> void:
 			# Mark the drop even where the painted rock or shoreline wanders into the cell.
 			_line([Vector2(6, 19), Vector2(6, 6), Vector2(19, 6)], GAP_TICKS, 1.55)
 			_line([TILE - Vector2(6, 19), TILE - Vector2(6, 6), TILE - Vector2(19, 6)], GAP_TICKS, 1.55)
+
+
+func _draw_powder_market_piece(cell: Vector2i) -> void:
+	var piece := ""
+	var extent := TILE
+	if cell == Vector2i(5, 0):
+		piece = "north-shop"
+		extent.x *= 2
+	elif cell == Vector2i(5, 4):
+		piece = "south-shop"
+		extent.x *= 2
+	elif cell.x == 6 and cell.y >= 1 and cell.y <= 3:
+		piece = "exit-sill"
+	if not piece.is_empty():
+		var texture := CastSprites.load_texture(POWDER_MARKET_ART + piece + ".png")
+		if texture != null:
+			_ink_canvas.draw_texture_rect(texture, Rect2(Vector2.ZERO, extent), false)
+
+
+func _draw_beginning_piece(piece: String, offset := Vector2.ZERO) -> void:
+	var texture := CastSprites.load_texture(BEGINNING_ART + piece + ".png")
+	if texture != null:
+		_ink_canvas.draw_texture_rect(texture, Rect2(offset, TILE), false)
 
 
 func _draw_irrigation_water(cell: Vector2i) -> void:
@@ -1758,6 +1844,20 @@ func _draw_water_grid_marks() -> void:
 		return
 	_line([Vector2(4, 15), Vector2(4, 4), Vector2(17, 4)], Color(FOAM, 0.39), 1.0)
 	_line([Vector2(79, 76), Vector2(92, 76), Vector2(92, 65)], Color(FOAM, 0.39), 1.0)
+
+
+func _draw_market_facade(cell: Vector2i) -> void:
+	# Adjacent building cells share a roof, shuttered window and plaster frontage.
+	var street := CastSprites.load_texture("res://assets/storybook-surrounds/village_square.png")
+	if street == null:
+		return
+	var source := Rect2(0, 57, 160, 110)
+	if _cells.get(cell + Vector2i.LEFT) == "market_facade":
+		source.position.x += source.size.x * 0.5
+		source.size.x *= 0.5
+	elif _cells.get(cell + Vector2i.RIGHT) == "market_facade":
+		source.size.x *= 0.5
+	_ink_canvas.draw_texture_rect_region(street, Rect2(Vector2.ZERO, TILE), source)
 
 
 func _draw_masonry(bridge: bool) -> void:
@@ -2346,6 +2446,13 @@ func _draw_committed_feedback(entry: CastPlayback.Entry) -> void:
 				"position": position, "rotation": rotation, "target_cell": entry.cue.get("shield_drop_cell",
 					entry.cue.get("target_cell"))})
 	var progress := entry.progress()
+	var blast_cell: Variant = entry.cue.get("death_blast_cell")
+	if progress >= 0.0 and progress < 1.0 and blast_cell is Vector2i and _cells.has(blast_cell):
+		_at(_tile_origin(blast_cell) + FOOT)
+		_draw_death_blast_ink(progress)
+		if _capture_actual_draw:
+			_actual_draw.recipients.append({"cell": blast_cell, "kind": "death_blast",
+				"source_id": entry.cue.unit_id})
 	if progress < 0.0 or progress >= 1.0 or _uses_normalized_recipient_ink(entry.cue.get("performance", {})):
 		return
 	var recipients: Array = entry.cue.get("recipients", [{"id": entry.cue.target_id,
@@ -2360,6 +2467,20 @@ func _draw_committed_feedback(entry: CastPlayback.Entry) -> void:
 			if _capture_actual_draw:
 				_actual_draw.recipients.append({"cell": cell, "kind": recipient.get("kind", ""),
 					"target_id": recipient.get("id", ""), "source_id": entry.cue.unit_id})
+
+
+func _draw_death_blast_ink(progress: float) -> void:
+	var opacity := 1.0 - progress * progress
+	var radius := 12.0 + 22.0 * (1.0 - pow(1.0 - progress, 3.0))
+	var center := Vector2(0, -22)
+	_ink_canvas.draw_arc(center, radius, 0.0, TAU, 32, Color(INK, opacity * 0.8), 5.0, true)
+	_ink_canvas.draw_arc(center, radius, 0.0, TAU, 32, Color(AMBER, opacity), 2.8, true)
+	for index in range(8):
+		var direction := Vector2.RIGHT.rotated(float(index) * TAU / 8.0)
+		var inner := center + direction * (radius + 3.0)
+		var outer := center + direction * (radius + 13.0)
+		_line([inner, outer], Color(INK, opacity * 0.8), 5.0)
+		_line([inner, outer], Color(CORAL, opacity), 2.5)
 
 
 func _draw_recipient_ink(kind: String, progress: float) -> void:

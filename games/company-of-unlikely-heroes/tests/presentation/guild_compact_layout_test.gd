@@ -38,6 +38,7 @@ func _run() -> void:
 		_smith_offer(),
 		_offer("healer", "Unimpressed Healer", "healer_long_staff", "Long Staff", "Bonk gains 1 range."),
 	])
+	await _check_narrow_identities()
 	await _check_settled()
 	_book.free()
 	if _failures == 0:
@@ -101,10 +102,10 @@ func _check_offers(offers: Array) -> void:
 		var carry := _find("PendingCarryScroll")
 		var scout := _find("PendingScoutScroll")
 		_expect(selected.has_focus(), case + ": resize preserves the compared offer's focus")
-		_expect(_inside(next) and next.disabled, case + ": gated continuation stays on the leaf")
-		_expect(_inside(carry) and _inside(scout)
-			and maxf(_rect(carry).end.y, _rect(scout).end.y) < _rect(next).position.y,
-			case + ": carry and scout notes stay above the footer")
+		_expect(next == null or not next.is_visible_in_tree(),
+			case + ": pending offers have no disabled continuation footer")
+		_expect(_inside(carry) and _inside(scout),
+			case + ": carry and scout notes remain accessible")
 		for offer in offers:
 			var claim := _find("Reward_" + offer.hero_id) as Button
 			var details := _find("RewardDetails_" + offer.hero_id) as ScrollContainer
@@ -132,6 +133,67 @@ func _check_offers(offers: Array) -> void:
 			await _click(first)
 			_expect(_activated == first.get_meta("hero_id"), case + ": mouse reaches the first claim")
 			selected = first
+
+
+func _check_narrow_identities() -> void:
+	var offers := [
+		_offer("healer", "Marta", "healer_long_staff", "Long Staff", "Bonk gains 1 range."),
+		_offer("knight", "Edwin", "knight_shield_throw", "Shield Throw",
+			"Throw the shield at an opponent, then recover it before guarding or throwing again."),
+		_offer("wizard", "Pip", "wizard_conductive_personality", "Conductive Personality",
+			"After Blast hits, half the damage, rounded up, jumps to the nearest other damageable entity. " +
+			"Exclude the first target, not the Caster."),
+	]
+	offers[0].class_name = "Unimpressed Healer"
+	offers[1].class_name = "Anxious Knight"
+	offers[2].class_name = "Enthusiastic Caster"
+	_viewport.size = Vector2i(720, 615)
+	var book := Debrief.new()
+	var page := _new_book(book)
+	book.populate(page, _model(offers))
+	await _resize(Vector2i(720, 615))
+	for offer: Dictionary in offers:
+		var details := _find("RewardDetails_" + offer.hero_id) as ScrollContainer
+		var claim := _find("Reward_" + offer.hero_id) as Button
+		_expect(details != null and claim != null, offer.hero_id + ": narrow offer has details and action")
+		if details == null or claim == null:
+			continue
+		for words in [offer.hero_name, offer.class_name]:
+			var identity: Label
+			for label in details.find_children("*", "Label", true, false):
+				if label.text == words:
+					identity = label
+					break
+			_expect(identity != null and _inside(identity, details),
+				offer.hero_id + ": narrow identity is visible: " + words)
+			if identity == null:
+				continue
+			var font := identity.get_theme_font("font")
+			var points := identity.get_theme_font_size("font_size")
+			for word in words.split(" ", false):
+				var width := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+				_expect(identity.size.x + 1.0 >= width,
+					offer.hero_id + ": identity fits the whole word " + word)
+		var description := details.find_child("RewardDescription", true, false) as Label
+		var progress := details.find_child("RewardProgress", true, false) as Label
+		_expect(description != null and description.text == offer.description
+			and progress != null and progress.text == offer.progress,
+			offer.hero_id + ": narrow offer retains its full effect and availability")
+		_expect(_inside(claim) and not claim.disabled, offer.hero_id + ": narrow claim remains reachable")
+		var action_rect := _rect(claim)
+		var bar := details.get_v_scroll_bar()
+		if bar.max_value - bar.page > bar.min_value:
+			_expect(bar.focus_mode == Control.FOCUS_ALL and not bar.accessibility_name.is_empty(),
+				offer.hero_id + ": overflowing reward details have a named keyboard scroll control")
+			bar.grab_focus()
+			await _key(KEY_DOWN)
+			_expect(details.scroll_vertical > 0, offer.hero_id + ": keyboard scrolls reward details")
+			details.scroll_vertical = int(bar.max_value)
+			await process_frame
+		_expect(progress != null and _inside(progress, details),
+			offer.hero_id + ": scrolling reveals the availability at the end of the offer")
+		_expect(_rect(claim).is_equal_approx(action_rect),
+			offer.hero_id + ": reading does not move the claim action")
 
 
 func _check_settled() -> void:

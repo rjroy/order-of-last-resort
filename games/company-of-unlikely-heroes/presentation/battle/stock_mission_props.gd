@@ -6,6 +6,10 @@ const Board := preload("res://rules/board.gd")
 const Objectives := preload("res://rules/frontier_objectives.gd")
 
 const ART_DIR := "res://assets/stock-mission-props/"
+const TRAGEDY_WAGON := "res://assets/underneath-tactical/tragedy-estate/wagon.png"
+const TRUTH_BOOKCASE := "res://assets/underneath-tactical/truth-storehouse/bookcase.png"
+const TRUTH_REPORT := "res://assets/underneath-tactical/truth-storehouse/report-scrolls.png"
+const TRUTH_BOOKCASE_IDS := ["truth_crate_b", "truth_crate_c", "truth_crate_d", "truth_crate_e", "truth_crate_f"]
 const GOAL := Vector2i(6, 2)
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
 const PEN := [Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3),
@@ -19,7 +23,6 @@ const ENTRY_HANDLERS := {
 	"last_wagon": "wagon",
 	"bridge_is_out": "sabotaged_bridge",
 }
-
 
 ## The bell belongs to the committed corpse, not to its forecast or tile occupancy.
 static func pending_corpse_rise(state: Dictionary) -> Dictionary:
@@ -98,12 +101,34 @@ static func _add_entry(rows: Array, cell: Vector2i, kind: String, round_number: 
 	rows.append({"cell": cell, "kind": kind, "round": round_number, "blocked": blocked, "detail": detail})
 
 
-static func build(state: Dictionary) -> Dictionary:
+static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 	var view := {"props": [], "suppressed_markers": []}
 	var objective: Variant = state.get("objective")
 	if not objective is Dictionary:
 		return view
 	match state.get("mission_id"):
+		"bringing_this_to_an_beginning":
+			if state.get("board_id") == "beginning_stair" and objective.get("handler") == "stair_pursuit":
+				# Retain the inspection markers, but don't stamp every solid stair with "!".
+				view.suppressed_markers.append_array(objective.stairs)
+				var predicted: Array[Vector2i] = []
+				if state.get("outcome") == "ongoing" and forecast.get("valid", false):
+					for event: Dictionary in forecast.get("events", []):
+						if event.get("type") == "collapse" and event.get("position") in objective.stairs:
+							predicted.append(event.position)
+				view["forecast_stair_breaks"] = predicted
+		"preventing_a_tragedy":
+			if state.get("board_id") == "tragedy_estate" and objective.get("handler") == "intervention":
+				_add_tragedy_wagons(view, state)
+		"learning_the_truth":
+			if state.get("board_id") == "truth_storehouse" and objective.get("handler") == "report_race":
+				_add_truth_bookcases(view, state)
+				var cell: Variant = objective.get("report_position")
+				if objective.get("report_carrier") == "" and cell is Vector2i:
+					var texture := CastSprites.load_texture(TRUTH_REPORT)
+					if texture != null:
+						view.props.append({"kind": "truth_report", "cell": cell, "texture": texture,
+							"texture_path": TRUTH_REPORT})
 		"dont_wake_the_giant":
 			if state.get("board_id") == "frontier_treasure_board" \
 					and objective.get("handler") == "treasure_noise" and objective.get("treasure") == GOAL:
@@ -126,6 +151,28 @@ static func build(state: Dictionary) -> Dictionary:
 					and objective.get("handler") == "sabotaged_bridge" and objective.get("exit") == GOAL:
 				_add_goal(view, "far_shore", GOAL, "far-shore")
 	return view
+
+
+static func _add_tragedy_wagons(view: Dictionary, state: Dictionary) -> void:
+	var texture := CastSprites.load_texture(TRAGEDY_WAGON)
+	if texture == null:
+		return
+	for id in ["tragedy_wagon", "tragedy_wagon_west", "tragedy_wagon_east"]:
+		var wagon := Board.entity(state, id)
+		if Board.alive(wagon):
+			view.props.append({"kind": "blocking_wagon", "cell": wagon.position, "texture": texture,
+				"texture_path": TRAGEDY_WAGON, "obstacle_id": wagon.id})
+
+
+static func _add_truth_bookcases(view: Dictionary, state: Dictionary) -> void:
+	var texture := CastSprites.load_texture(TRUTH_BOOKCASE)
+	if texture == null:
+		return
+	for id in TRUTH_BOOKCASE_IDS:
+		var bookcase := Board.entity(state, id)
+		if Board.alive(bookcase) and bookcase.get("object_id") == "truth_bookcase":
+			view.props.append({"kind": "bookcase", "cell": bookcase.position, "texture": texture,
+				"texture_path": TRUTH_BOOKCASE, "obstacle_id": bookcase.id})
 
 
 static func _same_cells(value: Variant, expected: Array) -> bool:

@@ -558,8 +558,8 @@ func _test_honors_catalog() -> void:
 	var expected := {
 		"goblin_slayer": [["goblin"], [10, 35, 100]],
 		"bruiser_slayer": [["bruiser", "road_windup_bruiser"], [5, 20, 50]],
-		"grunt_slayer": [["grunt"], [10, 35, 100]],
-		"archer_slayer": [["archer", "road_crate_archer", "road_longbow_archer"], [5, 20, 50]],
+		"grunt_slayer": [["grunt", "underneath_road_grunt"], [10, 35, 100]],
+		"archer_slayer": [["archer", "road_crate_archer", "road_longbow_archer", "underneath_road_archer"], [5, 20, 50]],
 		"harpooner_slayer": [["harpooner"], [5, 15, 40]],
 		"hookhand_slayer": [["hookhand"], [3, 10, 25]],
 		"raider_slayer": [["frontier_wagon_raider", "road_valley_raider", "dragon_valley_raider"], [3, 10, 25]],
@@ -571,7 +571,7 @@ func _test_honors_catalog() -> void:
 		"duel_process": [["duelist"], [4]],
 		"the_other_company": [["rival_knight", "rival_wizard", "rival_healer"], [6]],
 		"collections_department": [["road_armor_lender"], [3]],
-		"out_of_office_permanently": [["captain"], [3]],
+		"out_of_office_permanently": [["captain", "underneath_road_captain"], [3]],
 	}
 	var entries: Array = register.get("entries", [])
 	_check(entries.size() == 16 and register.get("titles", {}).size() == 32,

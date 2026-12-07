@@ -69,6 +69,16 @@
     "missions/roads/ditch_right_of_way.json",
     "missions/roads/scree_run.json",
     "missions/roads/make_an_example.json",
+    "missions/roads/one_sack_left.json",
+    "missions/roads/a_toll_for_your_own_good.json",
+    "missions/roads/the_long_way_round.json",
+    "missions/roads/who_sent_the_collectors.json",
+    "missions/roads/bread_at_first_bell.json",
+    "missions/story/the_underneath_rising/preventing_a_tragedy.json",
+    "missions/story/the_underneath_rising/source_of_the_powder.json",
+    "missions/story/the_underneath_rising/learning_the_truth.json",
+    "missions/story/the_underneath_rising/noble_villainy.json",
+    "missions/story/the_underneath_rising/bringing_this_to_an_beginning.json",
     "expedition/commissions.json",
     "expedition/stories.json"
   ]

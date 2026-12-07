@@ -32,7 +32,7 @@
       "label": "Grunt Slayer",
       "deed_subject": "grunts",
       "requirement": "Defeat grunts in stock campaign commissions.",
-      "member_ids": ["grunt"],
+      "member_ids": ["grunt", "underneath_road_grunt"],
       "awards": [
         {"id": "grunt_slayer_1", "rank": 1, "threshold": 10},
         {"id": "grunt_slayer_2", "rank": 2, "threshold": 35},
@@ -45,7 +45,7 @@
       "label": "Archer Slayer",
       "deed_subject": "archers",
       "requirement": "Defeat archers in stock campaign commissions.",
-      "member_ids": ["archer", "road_crate_archer", "road_longbow_archer"],
+      "member_ids": ["archer", "road_crate_archer", "road_longbow_archer", "underneath_road_archer"],
       "awards": [
         {"id": "archer_slayer_1", "rank": 1, "threshold": 5},
         {"id": "archer_slayer_2", "rank": 2, "threshold": 20},
@@ -173,7 +173,7 @@
       "label": "Out of Office, Permanently",
       "deed_subject": "cowardly captains",
       "requirement": "Defeat cowardly captains in stock campaign commissions.",
-      "member_ids": ["captain"],
+      "member_ids": ["captain", "underneath_road_captain"],
       "awards": [{"id": "out_of_office_permanently", "rank": 0, "threshold": 3}]
     }
   ],

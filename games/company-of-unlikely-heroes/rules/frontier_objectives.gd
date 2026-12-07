@@ -2,6 +2,7 @@ extends RefCounted
 
 const Board = preload("res://rules/board.gd")
 const Actions = preload("res://rules/actions.gd")
+const Catalog = preload("res://content/catalog.gd")
 const FittingState = preload("res://rules/fitting_state.gd")
 const Movement = preload("res://rules/movement.gd")
 const RitualCapacity = preload("res://rules/ritual_capacity.gd")
@@ -19,9 +20,45 @@ static func controls_movement(state: Dictionary, id: String) -> bool:
 	return false
 
 
+static func after_turn(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	if objective.handler == "report_race" and not objective.report_carrier.is_empty():
+		Movement.sync_report(state, Board.entity(state, objective.report_carrier))
+
+
+static func _call_report_guards(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	if objective.guards_called or not events.any(func(event: Dictionary) -> bool:
+			return event.get("type") == "damage" and event.get("target_id") == objective.subject \
+				and int(event.get("hp_lost", 0)) > 0):
+		return
+	objective.guards_called = true
+	Board.event(events, "guard_call", "The Bailiff's injury calls the guards.", {"unit_id": objective.subject})
+	var profile := Catalog.profile(state.catalog.defs, objective.guard_character)
+	for index in range(objective.guard_entries.size()):
+		var cell: Vector2i = objective.guard_entries[index]
+		if not Board.is_vacant(state, cell):
+			Board.event(events, "reserve_blocked", "Guard entry at %s is blocked; that guard is skipped." % Board.coordinate(cell),
+				{"position": cell})
+			continue
+		var id := "report_guard_%d" % (index + 1)
+		while not Board.entity(state, id).is_empty():
+			id += "_reserve"
+		var hp := int(profile.max_hp)
+		state.units.append({"id": id, "character_id": objective.guard_character, "position": cell,
+			"statuses": {}, "hp": hp, "max_hp": hp})
+		if profile.has("default_order"):
+			state.orders[id] = profile.default_order
+		Board.event(events, "reserve_arrival", "A guard enters at %s and acts next round." % Board.coordinate(cell),
+			{"unit_id": id, "position": cell, "round": state.round + 1})
+
+
 ## Objective effects run once after the initiative pass and before outcomes.
 static func finish_round(state: Dictionary, events: Array) -> void:
 	match state.objective.handler:
+		"report_race":
+			after_turn(state, events)
+			_call_report_guards(state, events)
 		"herd_sheep":
 			_flee_sheep(state, events)
 		"collapsing_bridge":
@@ -46,6 +83,60 @@ static func finish_round(state: Dictionary, events: Array) -> void:
 					and state.objective.noise > state.objective.threshold:
 				Board.event(events, "wait", "The bell cannot sound yet: rumble remains above the limit.",
 					{"position": state.objective.treasure})
+
+
+## Stair control is checked after all other round-end effects.
+static func finish_round_late(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	if objective.handler == "stair_pursuit":
+		_finish_stair_pursuit(state, events)
+		return
+	if objective.handler != "stair_control":
+		return
+	var held := _hero_at(state, objective.control)
+	var clear := _stair_passage_clear(state)
+	objective.held_turns = objective.held_turns + 1 if held and clear else 0
+	Board.event(events, "stair_progress", "Control %s; passage %s. Consecutive clear ends: %d / %d." % [
+		"held" if held else "empty", "clear" if clear else "contested",
+		objective.held_turns, objective.required_turns],
+		{"held_turns": objective.held_turns, "control_held": held, "passage_clear": clear})
+
+
+static func _finish_stair_pursuit(state: Dictionary, events: Array) -> void:
+	var objective: Dictionary = state.objective
+	for id in objective.subjects:
+		var guard := Board.entity(state, id)
+		if Board.alive(guard) and guard.position == objective.exit:
+			objective.escaped.append(id)
+			state.units.erase(guard)
+			Board.event(events, "guard_escape", "%s escapes at %s." % [
+				Board.display_name(state, guard), Board.coordinate(objective.exit)],
+				{"unit_id": id, "position": objective.exit})
+	for cell: Vector2i in objective.stairs:
+		if not Board.passable(state, cell):
+			continue
+		if not Board.is_vacant(state, cell):
+			break
+		var trailing := false
+		for id in objective.subjects:
+			var guard := Board.entity(state, id)
+			if Board.alive(guard) and guard.position.x <= cell.x:
+				trailing = true
+				break
+		if trailing:
+			break
+		Board.set_tile(state, cell, "collapsed")
+		Board.event(events, "collapse", "The vacated stair at %s collapses." % Board.coordinate(cell),
+			{"position": cell})
+		break
+
+
+static func _stair_passage_clear(state: Dictionary) -> bool:
+	for enemy in Board.occupants(state, {"teams": ["enemies"]}):
+		for cell in state.objective.passage:
+			if Board.occupies_cell(enemy, cell):
+				return false
+	return true
 
 
 ## Only an ongoing battle prepares the upcoming round.
@@ -117,6 +208,26 @@ static func _entry_cell(placement: Dictionary, entries: Dictionary) -> Vector2i:
 static func met(state: Dictionary) -> bool:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_pursuit":
+			var stopped := false
+			for id in objective.subjects:
+				if id in objective.escaped:
+					continue
+				if Board.alive(Board.entity(state, id)):
+					return false
+				stopped = true
+			return stopped
+		"stair_control":
+			return objective.held_turns >= objective.required_turns
+		"report_race":
+			var carrier := Board.entity(state, objective.report_carrier)
+			return Board.alive(carrier) and Board.deployed_hero(state, carrier) \
+				and carrier.position == objective.exit
+		"seller_chase":
+			return objective.get("cornered_round", 0) == state.round \
+				and Board.alive(Board.entity(state, objective.subject))
+		"intervention":
+			return objective.intervened or Board.entity(state, objective.protected).get("position") == objective.exit
 		"pressure_gate", "collapsing_bridge", "sabotaged_bridge":
 			return _hero_at(state, objective.exit)
 		"survive":
@@ -143,6 +254,29 @@ static func met(state: Dictionary) -> bool:
 static func failure(state: Dictionary) -> String:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_pursuit":
+			if objective.escaped.size() == objective.subjects.size():
+				return "Every guard escaped."
+		"report_race":
+			var bailiff := Board.entity(state, objective.subject)
+			if objective.report_carrier == objective.subject and Board.alive(bailiff) and bailiff.position == objective.exit:
+				return "The Bailiff escapes with the report."
+		"seller_chase":
+			var seller := Board.entity(state, objective.subject)
+			if not Board.alive(seller):
+				return "The Seller has fallen."
+			if seller.position in objective.exits:
+				return "The Seller escapes."
+		"intervention":
+			var people: Array = [objective.subject, objective.protected, objective.guard] + state.get("party", [])
+			if not state.has("party"):
+				for unit in state.units:
+					if Board.deployed_hero(state, unit):
+						people.append(unit.id)
+			for id in people:
+				var person := Board.entity(state, id)
+				if not Board.alive(person):
+					return "%s has fallen." % (Board.display_name(state, person) if not person.is_empty() else id)
 		"herd_sheep":
 			for id in objective.subjects:
 				var sheep := Board.entity(state, id)
@@ -207,6 +341,36 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 static func progress(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
+		"stair_pursuit":
+			var active := 0
+			for id in objective.subjects:
+				if id not in objective.escaped and Board.alive(Board.entity(state, id)):
+					active += 1
+			var stopped: int = objective.subjects.size() - objective.escaped.size() - active
+			return {"text": "%d stopped · %d left · %s" % [stopped, active, Board.coordinate(objective.exit)]}
+		"stair_control":
+			return {"text": "%d/%d · Control %s · %s" % [
+				objective.held_turns, objective.required_turns,
+				"held" if _hero_at(state, objective.control) else "empty",
+				"clear" if _stair_passage_clear(state) else "blocked"]}
+		"report_race":
+			var report := "Loose at %s" % Board.coordinate(objective.report_position)
+			if not objective.report_carrier.is_empty():
+				var carrier := Board.entity(state, objective.report_carrier)
+				report = "%s has it" % Board.display_name(state, carrier)
+			return {"text": "%s · Exit %s" % [report, Board.coordinate(objective.exit)]}
+		"seller_chase":
+			var seller := Board.entity(state, objective.subject)
+			var exits: PackedStringArray = []
+			for cell in objective.exits:
+				exits.append(Board.coordinate(cell))
+			return {"text": "Seller %s · Exits %s" % [Board.coordinate(seller.position), "/".join(exits)]}
+		"intervention":
+			var bomber := Board.entity(state, objective.subject)
+			var noble := Board.entity(state, objective.protected)
+			var guard := Board.entity(state, objective.guard)
+			return {"text": "Exit %s: Bomber %d Noble %d Guard %d" % [
+				Board.coordinate(objective.exit), bomber.get("hp", 0), noble.get("hp", 0), guard.get("hp", 0)]}
 		"pressure_gate":
 			return {"text": "%s · Get a hero to %s" % [_gate_label(state), Board.coordinate(objective.exit)]}
 		"survive":
@@ -284,6 +448,32 @@ static func markers(state: Dictionary) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
+		"stair_pursuit":
+			for cell in objective.stairs:
+				result[cell] = _marker("collapse", "Stair" if Board.passable(state, cell) else "Collapsed stair")
+			result[objective.exit] = _marker("exit", "Guard escape")
+		"stair_control":
+			result[objective.control] = _marker("plate", "Stair control")
+			for cell in objective.passage:
+				result[cell] = _marker("destination", "Public passage")
+		"report_race":
+			result[objective.exit] = _marker("exit", "Report exit")
+			var report_cell: Vector2i = objective.report_position
+			var label := "Loose report"
+			if not objective.report_carrier.is_empty():
+				var carrier := Board.entity(state, objective.report_carrier)
+				if Board.alive(carrier):
+					report_cell = carrier.position
+					label = "Report carried by " + Board.display_name(state, carrier)
+			if report_cell == objective.exit:
+				result[report_cell] = _marker("exit", "Report exit · " + label)
+			else:
+				result[report_cell] = _marker("treasure", label)
+		"seller_chase":
+			for cell in objective.exits:
+				result[cell] = _marker("exit", "Seller's exit")
+		"intervention":
+			result[objective.exit] = _marker("exit", "Noble's exit")
 		"pressure_gate":
 			var open := Board.pressure_gate_open(state)
 			result[objective.plate] = _marker("plate", "Pressure plate — held" if open else "Pressure plate — empty")

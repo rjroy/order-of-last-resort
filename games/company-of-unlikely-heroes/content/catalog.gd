@@ -20,7 +20,7 @@ const ABILITY_TARGETING := {
 	"summon": ["cell", "entity"], "sweep": ["none"], "repel": ["automatic"], "stop_target": ["automatic"],
 	"perform": ["automatic"], "hook": ["entity", "automatic"], "nominate": ["entity"],
 	"healing_potion": ["entity"], "acid": ["entity"], "plain_tonic": ["entity"], "repeat_batch": ["entity"],
-	"fit": ["entity"], "quick_release": ["cell"],
+	"fit": ["entity"], "quick_release": ["cell"], "intervene": ["entity"],
 }
 # Source handler and effect family. Rules attach the runtime adapter to each family.
 const FITTED_FORMS := {
@@ -817,7 +817,7 @@ class Validator:
 				"finite_healer", "swap_ally", "follow_ally", "most_injured", "nearest_target",
 				"pass_blame", "make_friend", "fit_nearest", "personality_escape_swap",
 				"personality_summon_skeleton", "personality_raise_dead", "personality_targeted",
-				"advance_move"], path + ".handler"):
+				"advance_move", "objective_pursue", "report_runner", "stair_guard", "seller_flee"], path + ".handler"):
 			return
 		path += ".params."
 		if params.has("ability_slot"):
@@ -831,7 +831,7 @@ class Validator:
 				var wall := _check_behavior_action(params.wall_ability, "shield_wall", "cell", path + "wall_ability")
 				if not wall.is_empty() and wall.get("variant_of") != params.ability:
 					_error(path + "wall_ability", "must be a variant of the base ability")
-		if handler in ["use_ability", "pursue", "rescue", "threat", "hook_and_seek",
+		if handler in ["use_ability", "pursue", "objective_pursue", "rescue", "threat", "hook_and_seek",
 				"retreat_attack", "finite_healer", "swap_ally", "nearest_target", "most_injured"]:
 			_check_behavior_ability(handler, params, path + "ability")
 		if handler == "pass_blame":
@@ -849,7 +849,9 @@ class Validator:
 		if handler == "personality_targeted":
 			_check_behavior_ability(handler, params, path + "ability")
 			_choice(params.get("policy"), ["nearest_ally", "nearest_character", "nearest_enemy"], path + "policy")
-		if handler in ["pursue", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
+		if handler in ["report_runner", "stair_guard"]:
+			_check_behavior_action(params.get("ability"), "attack", "entity", path + "ability")
+		if handler in ["pursue", "objective_pursue", "report_runner", "stair_guard", "seller_flee", "threat", "escort", "covered_escort", "retreat", "greet", "hook_and_seek",
 				"follow_ally", "follow_party", "retreat_attack", "finite_healer", "swap_ally", "advance_move"]:
 			var move: Variant = params.get("move_ability")
 			if _ref(move, "abilities", path + "move_ability") and not is_same(_defs.abilities[move].get("handler"), "move"):
@@ -880,6 +882,12 @@ class Validator:
 		if handler == "threat":
 			_integer(params.get("pursue_range"), path + "pursue_range", 1)
 			_id_list(params.get("fallback_teams"), path + "fallback_teams")
+		if handler == "objective_pursue":
+			_choice(params.get("target"), ["subject", "protected"], path + "target")
+		if params.has("avoid_hero_adjacency"):
+			if handler != "objective_pursue":
+				_error(path + "avoid_hero_adjacency", "only objective_pursue can avoid hero adjacency")
+			_boolean(params.avoid_hero_adjacency, path + "avoid_hero_adjacency")
 		if handler in ["threat", "hook_and_seek"]:
 			var status: Variant = params.get("taunt_status")
 			if _ref(status, "statuses", path + "taunt_status") and not is_same(_defs.statuses[status].get("handler"), "retarget"):
@@ -1472,8 +1480,13 @@ class Validator:
 			var value: Variant = objective.get(field)
 			var field_path := path + "." + str(field)
 			match schema[field]:
+				"subject":
+					if field != "subject":
+						_check_objective_subject(value, encounter, field_path)
 				"location":
 					_check_board_name(value, board, "locations", "location", field_path)
+				"character":
+					_ref(value, "characters", field_path)
 				"zone":
 					_check_board_name(value, board, "zones", "zone", field_path)
 				"start_zone":
@@ -1496,6 +1509,53 @@ class Validator:
 					if objective.has(field):
 						_text(value, field_path)
 		match objective.handler:
+			"stair_control":
+				var passage_id: Variant = objective.get("passage")
+				var zones := _record(board, "zones")
+				if passage_id is String and zones.has(passage_id) \
+						and zones[passage_id] is Array and zones[passage_id].is_empty():
+					_error(path + ".passage", "passage must contain at least one cell")
+			"report_race":
+				var character: Variant = subject.get("character")
+				if character is String and _defs.characters.has(character):
+					var profile := _effective_profile(_defs.characters[character])
+					var behavior: Variant = profile.get("behavior")
+					behavior = _record(profile, "habits").get(profile.get("default_order"), behavior)
+					if behavior is not String or _record(_defs.behaviors, behavior).get("handler") != "report_runner":
+						_error(path + ".subject", "Bailiff must use the report runner behavior")
+				var guard: Variant = objective.get("guard_character")
+				if guard is String and _defs.characters.has(guard) \
+						and _effective_profile(_defs.characters[guard]).get("team") != "enemies":
+					_error(path + ".guard_character", "guard must be an enemy character")
+			"seller_chase":
+				var exits_id: Variant = objective.get("exits")
+				var zones := _record(board, "zones")
+				if exits_id is String and zones.has(exits_id) \
+						and zones[exits_id] is Array and zones[exits_id].is_empty():
+					_error(path + ".exits", "requires at least one exit")
+			"intervention":
+				var character: Variant = subject.get("character")
+				if character is String and _defs.characters.has(character) \
+						and _effective_profile(_defs.characters[character]).get("team") != "civilian":
+					_error(path + ".subject", "intervention requires a civilian character")
+				var ability_path := "abilities.intervene"
+				if _ref("intervene", "abilities", ability_path):
+					var ability := _record(_defs.abilities, "intervene")
+					if ability.get("handler") != "intervene":
+						_error(ability_path + ".handler", "intervention requires the intervene handler")
+					var targeting := _record(ability, "targeting")
+					if targeting.get("kind") != "entity":
+						_error(ability_path + ".targeting.kind", "intervention requires entity targeting")
+					if not _is_integer(targeting.get("range"), 1) or int(targeting.range) != 1:
+						_error(ability_path + ".targeting.range", "intervention requires cardinal range 1")
+					if targeting.has("teams"):
+						var teams: Variant = targeting.teams
+						if not teams is Array or "civilian" not in teams:
+							_error(ability_path + ".targeting.teams", "intervention must allow civilians")
+					if targeting.has("capabilities"):
+						var capabilities: Variant = targeting.capabilities
+						if not capabilities is Array or not capabilities.is_empty():
+							_error(ability_path + ".targeting.capabilities", "intervention cannot require target capabilities")
 			"defeat_all":
 				if objective.has("corpse_bell"):
 					var bell := _dictionary(objective.corpse_bell, path + ".corpse_bell")
@@ -1909,25 +1969,41 @@ class Validator:
 	func _check_story_chains(reports: Dictionary, tiered: bool) -> Dictionary:
 		var stories := _dictionary(_defs.get("story_chains", {}), "story_chains")
 		var destinations: Dictionary = {}
+		var vignette_ids: Dictionary = {}
 		if not stories.is_empty() and not tiered:
 			_error("story_chains", "requires tiered commissions")
 		for story_id in stories:
 			var path := "story_chains." + str(story_id)
 			_text(story_id, path)
 			var story := _dictionary(stories[story_id], path)
-			_check_commission_fields(story, ["title", "unlock_points", "chapters"], path)
+			_check_commission_fields(story, ["title", "unlock_points", "unlock_mission_wins", "chapters"], path)
 			_text(story.get("title"), path + ".title")
 			_integer(story.get("unlock_points"), path + ".unlock_points")
+			if story.has("unlock_mission_wins"):
+				var gate_path := path + ".unlock_mission_wins"
+				var gate := _dictionary(story.unlock_mission_wins, gate_path)
+				_check_commission_fields(gate, ["mission_ids", "count"], gate_path)
+				if _id_list(gate.get("mission_ids"), gate_path + ".mission_ids", "missions").is_empty():
+					_error(gate_path + ".mission_ids", "requires at least one mission")
+				_integer(gate.get("count"), gate_path + ".count", 1)
 			var chapters := _array(story.get("chapters"), path + ".chapters")
 			if chapters.is_empty():
 				_error(path + ".chapters", "requires at least one chapter")
 			for i in chapters.size():
 				var chapter_path := "%s.chapters[%d]" % [path, i]
 				var chapter := _dictionary(chapters[i], chapter_path)
-				_check_commission_fields(chapter, ["destination_id", "description", "return_note"], chapter_path)
+				_check_commission_fields(chapter, ["destination_id", "description", "return_note", "resolution_vignette"], chapter_path)
 				_text(chapter.get("description"), chapter_path + ".description")
 				if chapter.has("return_note"):
 					_text(chapter.return_note, chapter_path + ".return_note")
+				if chapter.has("resolution_vignette"):
+					var vignette: Variant = chapter.resolution_vignette
+					if not vignette is String or not vignette.is_valid_identifier():
+						_error(chapter_path + ".resolution_vignette", "requires a valid vignette ID")
+					elif vignette_ids.has(vignette):
+						_error(chapter_path + ".resolution_vignette", "duplicate vignette ID '%s'" % vignette)
+					else:
+						vignette_ids[vignette] = true
 				var id: Variant = chapter.get("destination_id")
 				if not _ref(id, "missions", chapter_path + ".destination_id"):
 					continue

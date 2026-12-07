@@ -191,6 +191,7 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 	var last_shift := {}
 	var pull_recoils := {}
 	var fall_cues := {}
+	var blast_falls := {}
 	var index := 0
 	var next_action := {}
 	var rockfall_strike_cue := -1
@@ -318,9 +319,17 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 					and int(event.get("amount", 0)) > 0:
 				prelude = _event_cue(after, actor, "health_damage_bonus", positions.get(cue.unit_id))
 			if event.get("type") == "death_blast":
-				var detonation := int(detonations.get(event.get("unit_id", ""), -1))
+				var owner: String = event.get("unit_id", "")
+				var detonation := int(detonations.get(owner, -1))
 				if detonation >= 0:
 					detonation_impacts.append(detonation)
+				var fall: Dictionary = blast_falls.get(owner, {})
+				if not fall.is_empty():
+					# The original Bomber's defeat clip already depicts the blast.
+					# Other falling actors need separate ink at the actual event cell.
+					if fall.get("clip") != "detonate_on_defeat" and event.get("position") is Vector2i:
+						fall["death_blast_cell"] = event.position
+					blast_falls.erase(owner)
 			if event.get("type") == "pull" and event.get("unit_id") == action.get("unit_id") \
 					and event.get("recoil_position") is Vector2i and action.get("ability_id") == "wizard_pull":
 				pull_recoil_pending = true
@@ -486,6 +495,7 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 								reaction["after_reaction"] = dependency
 							if health[victim] <= 0:
 								detonations[victim] = reactions.size()
+								blast_falls[victim] = reaction
 								if not _event_clip(after, target, "death_heal").is_empty():
 									fall_cues[victim] = {"cue": reaction, "boundary": lethal_boundary}
 							reactions.append(reaction)
@@ -904,7 +914,15 @@ static func _ordinary_events(state: Dictionary, event: Dictionary, action: Dicti
 			var arrival: Dictionary = actors.get(owner, {})
 			var vent: bool = arrival.get("character_id") == "mountain_vent_creature" \
 				and state.get("mission_id") in ["empty_mountain", "one_last_flight"]
-			if not positions.has(owner) and (vent or objective.get("handler") == "survive"):
+			if not positions.has(owner) and objective.get("handler") == "report_race" \
+					and not arrival.is_empty() and arrival.get("character_id") == objective.get("guard_character") \
+					and event.get("position") is Vector2i and event.position in objective.get("guard_entries", []):
+				result.append({"unit_id": owner, "cast_key": cast_key_for(state, arrival), "clip": "",
+					"ordinary_presentation": true, "ordinary_role": kind, "source_cell": event.position,
+					"actor_cell": event.position, "target_id": "", "recipients": [],
+					"presentation_kind": "projection", "reveal_at_start": true,
+					"after_round": true, "action_beat": false})
+			elif not positions.has(owner) and (vent or objective.get("handler") == "survive"):
 				var cue := _event_cue(state, arrival, kind, event.get("position"))
 				if not cue.is_empty():
 					if vent:

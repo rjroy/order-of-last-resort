@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_reports(defs)
 	_test_pool(defs)
 	_test_tiered_catalog()
+	_test_story_vignette_bindings()
 	_test_variants()
 	_test_malformed_encounter_does_not_hide_hp_error()
 	if "--controlled-only" not in OS.get_cmdline_user_args():
@@ -232,6 +233,27 @@ func _test_tiered_catalog() -> void:
 	_valid(_fixture(), "legacy commission catalog without opt-in")
 
 
+func _test_story_vignette_bindings() -> void:
+	var defs := _tiered_fixture()
+	defs.story_chains = {
+		"first": {"title": "First", "unlock_points": 0, "chapters": [
+			{"destination_id": "destination_0", "description": "First chapter",
+				"resolution_vignette": "first_resolution"},
+			{"destination_id": "destination_1", "description": "Second chapter",
+				"resolution_vignette": "second_resolution"}]},
+		"second": {"title": "Second", "unlock_points": 0, "chapters": [
+			{"destination_id": "destination_4", "description": "Another story",
+				"resolution_vignette": "third_resolution"}]},
+	}
+	_valid(defs, "distinct story vignette bindings across chapters and stories")
+	var same_story := defs.duplicate(true)
+	same_story.story_chains.first.chapters[1].resolution_vignette = "first_resolution"
+	_invalid_at(same_story, ["resolution_vignette"], "duplicate vignette binding within a story")
+	var across_stories := defs.duplicate(true)
+	across_stories.story_chains.second.chapters[0].resolution_vignette = "first_resolution"
+	_invalid_at(across_stories, ["resolution_vignette"], "duplicate vignette binding across stories")
+
+
 func _variant_fixture() -> Dictionary:
 	var defs := _fixture()
 	defs.missions["variant"] = defs.missions.transit_0_0.duplicate(true)
@@ -320,6 +342,7 @@ func _test_authored() -> void:
 		return
 	var defs: Dictionary = source.definitions
 	_valid(defs, "built-in commission catalog")
+	_test_story_mission_win_schema(defs)
 	var reports: Dictionary = defs.get("mission_reports", {})
 	for id in ["bridge_patrol", "goblin_mob", "harpoon_squad", "shield_wall",
 			"cowardly_captain", "explosive_situation", "unfortunate_healer",
@@ -331,3 +354,25 @@ func _test_authored() -> void:
 			"dont_wake_the_giant", "unfortunate_ritual", "last_wagon"]:
 		if not reports.has(id) or not reports[id].has("destination_descriptors"):
 			failures.append("built-in destination report must remain a destination: " + id)
+
+
+func _test_story_mission_win_schema(defs: Dictionary) -> void:
+	var story_id := "the_dragon_who_retired"
+	var valid := defs.duplicate(true)
+	valid.story_chains[story_id]["unlock_mission_wins"] = {
+		"mission_ids": ["explosive_situation", "veteran_explosive_situation"], "count": 3}
+	_valid(valid, "story with a valid mission-win gate")
+	var path := "story_chains." + story_id + ".unlock_mission_wins"
+	for value in [null, [], {}, {"mission_ids": [], "count": 3},
+			{"mission_ids": ["explosive_situation", "explosive_situation"], "count": 3},
+			{"mission_ids": ["missing_mission"], "count": 3},
+			{"mission_ids": [""], "count": 3},
+			{"mission_ids": [42], "count": 3},
+			{"mission_ids": ["explosive_situation"], "count": 0},
+			{"mission_ids": ["explosive_situation"], "count": -1},
+			{"mission_ids": ["explosive_situation"], "count": 1.5},
+			{"mission_ids": ["explosive_situation"], "count": true},
+			{"mission_ids": ["explosive_situation"], "count": "3"}]:
+		var bad := defs.duplicate(true)
+		bad.story_chains[story_id]["unlock_mission_wins"] = value
+		_invalid_at(bad, [path], "invalid story mission-win gate " + str(value))

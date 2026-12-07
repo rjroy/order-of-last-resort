@@ -1,0 +1,13 @@
+{
+  "role": "underneath_bailiff",
+  "master": {
+    "source": "models/truth-bailiff/truth-bailiff.blend",
+    "sha256": "728e2dfced56b79ac35f41e84b475d96bdd1b127af0542e197fce2d035470acf",
+    "rig_name": "Bailiff_Rig",
+    "action_prefix": "Bailiff"
+  },
+  "takes": {
+    "advance": ["Escape", [1, 4, 7, 10, 13, 16, 19, 22, 25], 26, false],
+    "hit": ["Hit", [1, 3, 5, 7, 10, 13], 14, false]
+  }
+}

@@ -51,6 +51,7 @@ func _run() -> void:
 	profile = saved.duplicate(true)
 	await _launch_normal()
 	_check(scene.current_screen() == "commissions", "Existing guild is not auto-enrolled")
+	await _press("Petitions")
 	await _press("ReplayPractice")
 	if scene.current_screen() != "battle":
 		_check(false, "Board can replay practice")
@@ -58,10 +59,12 @@ func _run() -> void:
 		return
 	_check(scene.battle_snapshot() == opening, "Replay uses the same fixed founders and starter kit")
 	await _press("SkipPractice")
-	_check(scene.current_screen() == "commissions", "Skip returns directly to the board")
+	var replay := _node("ReplayPractice") as BaseButton
+	_check(replay != null and replay.is_visible_in_tree() and not replay.disabled
+		and viewport.gui_get_focus_owner() == replay, "Skip returns to Guild Hall and focuses Replay practice")
 	_check(store.load_profile(profile_path) == profile,
 		"Skip pays nothing and preserves wounds, unlocks, loadouts and board seed")
-	if scene.current_screen() != "commissions":
+	if replay == null or not replay.is_visible_in_tree() or replay.disabled:
 		_cleanup()
 		return
 	await _press("ReplayPractice")
@@ -69,13 +72,19 @@ func _run() -> void:
 		await _walkthrough()
 	else:
 		_check(false, "Practice can be replayed after Skip")
-	_check(scene.current_screen() == "commissions", "Completing practice returns to the board")
+	replay = _node("ReplayPractice") as BaseButton
+	_check(replay != null and replay.is_visible_in_tree() and not replay.disabled
+		and viewport.gui_get_focus_owner() == replay,
+		"Completing practice returns to Guild Hall and focuses Replay practice")
 	_check(store.load_profile(profile_path) == profile,
 		"Completing practice does not change any persisted guild progress")
+	if replay != null and replay.is_visible_in_tree() and not replay.disabled:
+		await _press("BackToCommissions")
+	_check(scene.current_screen() == "commissions", "Guild Hall returns to the commission board")
 	if scene.current_screen() == "commissions":
 		await _press("Commission_0")
 		_check(scene.current_screen() == "guild", "A real commission remains selectable after practice")
-		var replay := _node("ReplayPractice") as BaseButton
+		replay = _node("ReplayPractice") as BaseButton
 		_check(replay == null or not replay.is_visible_in_tree() or replay.disabled,
 			"Replay cannot replace a live commission from recruitment")
 	_cleanup()

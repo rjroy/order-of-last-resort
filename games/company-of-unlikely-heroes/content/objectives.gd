@@ -18,6 +18,12 @@ const FIELDS := {
 	"ritual": {"circles": "zone", "required_turns": "positive_integer"},
 	"wagon": {"subject": "subject", "destination": "location"},
 	"protect_shelter": {"subject": "subject", "turns": "positive_integer"},
+	"intervention": {"subject": "subject", "protected": "subject", "guard": "subject", "exit": "location"},
+	"seller_chase": {"subject": "subject", "exits": "zone"},
+	"report_race": {"subject": "subject", "report": "location", "exit": "location",
+		"guard_character": "character", "guard_entries": "zone"},
+	"stair_control": {"control": "location", "passage": "zone", "required_turns": "positive_integer"},
+	"stair_pursuit": {"subjects": "subjects", "stairs": "zone", "exit": "location"},
 	"dragon_escort": {"subject": "subject", "destination": "location", "route": "zone", "channels": "zone", "trigger": "positive_integer"},
 }
 
@@ -42,7 +48,7 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 				result[field] = objective[field].duplicate()
 			"optional_team":
 				result[field] = objective.get(field, "enemies")
-			"subject", "start_zone":
+			"subject", "start_zone", "character":
 				# leave_zone retains its zone ID.
 				result[field] = objective[field]
 	match objective.handler:
@@ -62,6 +68,16 @@ static func build(objective: Dictionary, board: Dictionary) -> Dictionary:
 			result["noise"] = 0
 		"ritual":
 			result["held_turns"] = 0
+		"stair_control":
+			result["held_turns"] = 0
+		"stair_pursuit":
+			result["escaped"] = []
+		"intervention":
+			result["intervened"] = false
+		"report_race":
+			result["report_carrier"] = ""
+			result["report_position"] = result.report
+			result["guards_called"] = false
 		"dragon_escort":
 			if objective.get("two_tile", false):
 				result["two_tile"] = true

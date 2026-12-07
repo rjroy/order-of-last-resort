@@ -657,6 +657,9 @@ func _update_next_step() -> void:
 			var slot := root.find_child("HelpHintSlot", true, false)
 			if slot != null:
 				_tip.text = slot.get_meta("help_next_step", _tip.text)
+			else:
+				_tip.hide()
+				return
 	_tip.visible = _hints
 
 
@@ -848,6 +851,10 @@ func _hint_for(button: BaseButton) -> String:
 		return "Choose the target for the selected direct action."
 	if node_name == "actions":
 		return "Choose a direct action for the selected hero this round."
+	if node_name == "petitions" and get_parent().current_screen() == "commissions":
+		if button.accessibility_description.is_empty():
+			button.accessibility_description = "Open the Guild Hall to view petitions and honors."
+		return button.accessibility_description
 	if node_name == "guildhonors":
 		return button.accessibility_description
 	if "create guild" in text:

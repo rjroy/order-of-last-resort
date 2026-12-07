@@ -1,0 +1,36 @@
+{
+  "missions": {
+    "the_long_way_round": {
+      "title": "The Long Way Round",
+      "tier": 3,
+      "encounter": "road_the_long_way_round",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "defeat_all",
+        "text": "Defeat every robber. Two reserves attempt to enter at B1 and D5 in round 4. Each occupied entry skips that arrival. Clearing the road before they arrive wins the fight.",
+        "victory_text": "The porters' detour is clear.",
+        "defeat_text": "The company falls on the detour.",
+        "victory_event": "The last opponent falls."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "road_the_long_way_round": {
+      "board": "frontier_field",
+      "party_slots": [[1, 1], [1, 2], [1, 3]],
+      "placements": [
+        {"id": "detour_grunt", "character": "underneath_road_grunt", "at": [4, 1]},
+        {"id": "detour_archer", "character": "underneath_road_archer", "at": [5, 3]}
+      ],
+      "reinforcements": {
+        "interval": 2,
+        "start_round": 4,
+        "end_round": 4,
+        "show_schedule": true,
+        "placements": ["detour_grunt", "detour_archer"],
+        "entry_cycle": [{"detour_grunt": [1, 0], "detour_archer": [3, 4]}]
+      }
+    }
+  }
+}

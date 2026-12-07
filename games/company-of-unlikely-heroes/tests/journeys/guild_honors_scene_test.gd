@@ -22,13 +22,14 @@ func _run() -> void:
 	await _empty_register()
 	viewport.size = Vector2i(720, 615)
 	await _launch_normal()
+	await _open_hall()
 	var fresh_entry := _node("GuildHonors") as BaseButton
 	if fresh_entry != null and fresh_entry.is_visible_in_tree() and not fresh_entry.disabled:
 		await _press("GuildHonors")
 		await _check_identity_end_visible()
 		await _press("BackToCommissions")
 	else:
-		_check(false, "Fresh narrow board exposes Guild honors")
+		_check(false, "Fresh narrow Guild Hall exposes Guild honors")
 	viewport.size = VIEWPORT_SIZE
 	if not _write_v5_history():
 		_cleanup()
@@ -50,7 +51,7 @@ func _run() -> void:
 			_check_compact_board_illustrations()
 		await _browse_and_equip(store, size)
 		caught_up = store.load_profile(profile_path)
-		if _node("GuildHonors") == null:
+		if scene.current_screen() != "commissions":
 			break
 	viewport.size = Vector2i(720, 615)
 	await _launch_normal()
@@ -64,6 +65,7 @@ func _run() -> void:
 	await _ambiguous_title_readback()
 	await _incompatible_board_back(store)
 	await _vignette_from_honors(store)
+	await _underneath_vignettes_from_history(store)
 	_cleanup()
 
 
@@ -86,12 +88,33 @@ func _check_no_achievement_toast(message: String) -> void:
 	_check(toast == null or not toast.is_visible_in_tree(), message)
 
 
+func _open_hall() -> bool:
+	var hall := _node("Petitions") as BaseButton
+	_check(scene.current_screen() == "commissions" and hall != null
+		and hall.is_visible_in_tree() and not hall.disabled,
+		"Board exposes an actionable Guild Hall entry")
+	if hall == null or not hall.is_visible_in_tree() or hall.disabled:
+		return false
+	await _press("Petitions")
+	return true
+
+
+func _hall_to_board() -> void:
+	var back := _node("BackToCommissions") as BaseButton
+	_check(back != null and back.is_visible_in_tree() and not back.disabled,
+		"Guild Hall provides an actionable return to the board")
+	if back != null and back.is_visible_in_tree() and not back.disabled:
+		await _press("BackToCommissions")
+
+
 func _empty_register() -> void:
-	var entry := _node("GuildHonors") as BaseButton
-	_check(entry != null and entry.is_visible_in_tree() and not entry.disabled,
-		"Board exposes Guild honors")
 	_check(viewport.gui_get_focus_owner() == _node("Commission_0"),
 		"First commission retains initial focus")
+	if not await _open_hall():
+		return
+	var entry := _node("GuildHonors") as BaseButton
+	_check(entry != null and entry.is_visible_in_tree() and not entry.disabled,
+		"Guild Hall exposes Guild honors")
 	if entry == null or entry.disabled:
 		return
 	var before := FileAccess.get_file_as_bytes(profile_path)
@@ -159,8 +182,9 @@ func _empty_register() -> void:
 	_check(back != null and back.is_visible_in_tree(), "Fresh catalog provides page Back")
 	if back != null and not back.disabled:
 		await _press("BackToCommissions")
-		_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Back focuses Guild honors")
+		_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Back to Guild Hall focuses Guild honors")
 	_check(FileAccess.get_file_as_bytes(profile_path) == before, "Browsing empty honors does not write")
+	await _hall_to_board()
 
 
 func _check_identity_end_visible() -> void:
@@ -214,6 +238,8 @@ func _vignette_from_honors(store) -> void:
 	var saved: Dictionary = store.load_profile(profile_path)
 	_check("not_so_bad" in saved.get("guild_honors", {}).get("earned_ids", []),
 		"Normal launch catches up the earned vignette")
+	if not await _open_hall():
+		return
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or entry.disabled or not entry.is_visible_in_tree():
 		_check(false, "Board exposes Honors for vignette")
@@ -277,6 +303,97 @@ func _vignette_from_honors(store) -> void:
 		"Opening, replaying and closing the vignette are read-only")
 
 
+func _underneath_vignettes_from_history(store) -> void:
+	var ids := ["source_of_the_powder", "preventing_a_tragedy",
+		"bringing_this_to_an_beginning", "learning_the_truth", "noble_villainy"]
+	var titles := ["The Source of the Powder", "Preventing a Tragedy",
+		"Bringing This to an… Beginning", "Learning the Truth", "Noble Villainy"]
+	var defs: Dictionary = scene.get("_definitions")
+	var chapters: Array = defs.get("story_chains", {}).get("the_underneath_rising", {}).get("chapters", [])
+	_check(chapters.size() == ids.size(), "Underneath has five chapters")
+	for chapter: Dictionary in chapters:
+		var destination := str(chapter.get("destination_id", ""))
+		_check(destination in ids and chapter.get("resolution_vignette", "") == destination,
+			"Underneath chapter binds its stable vignette ID: " + destination)
+	var disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(profile_path))
+	if not disk is Dictionary:
+		_check(false, "Underneath history fixture reads the test profile")
+		return
+	# A save made before resolution vignettes existed has only story_wins.
+	disk.story_wins["the_underneath_rising"] = ids.slice(0, 2)
+	if not _write_bytes(JSON.stringify(disk).to_utf8_buffer()):
+		return
+	await _launch_normal()
+	_check(scene.current_screen() == "commissions",
+		"Reloading existing story wins does not autoplay a vignette")
+	var saved := FileAccess.get_file_as_bytes(profile_path)
+	var profile: Dictionary = store.load_profile(profile_path)
+	_check(profile.get("story_wins", {}).get("the_underneath_rising", []) == ids.slice(0, 2),
+		"Existing story wins survive reload")
+	if not await _open_hall():
+		return
+	await _press("GuildHonors")
+	var words := _visible_text()
+	for index in ids.size():
+		_check((titles[index] in words) == (index < 2),
+			"Honors lists only unlocked Underneath chapter " + titles[index])
+	for index in 2:
+		var earned_row: BaseButton
+		for button in scene.find_children("*", "BaseButton", true, false):
+			if button.is_visible_in_tree() and not button.disabled \
+					and (str(button.text) == titles[index] or str(button.accessibility_name) == titles[index]):
+				earned_row = button
+				break
+		if earned_row == null:
+			_check(false, "Saved chapter vignette has a selectable entry: " + titles[index])
+			continue
+		earned_row.pressed.emit()
+		await process_frame
+		var detail := _node("HonorDetailScroll") as Control
+		var context := ""
+		if detail != null and detail.is_visible_in_tree():
+			for label in detail.find_children("*", "Label", true, false):
+				if label.is_visible_in_tree():
+					context += " " + str(label.text)
+		var lower := context.to_lower()
+		_check(str(defs.story_chains.the_underneath_rising.title).to_lower() in lower
+			and str(defs.missions[ids[index]].title).to_lower() in lower
+			and ["win", "won", "victory", "complet", "defeat"].any(func(term): return term in lower),
+			"Earned vignette explains the story arc and chapter win: " + titles[index])
+	var row: BaseButton
+	for button in scene.find_children("*", "BaseButton", true, false):
+		if button.is_visible_in_tree() and not button.disabled \
+				and (str(button.text) == titles[0] or str(button.accessibility_name) == titles[0]):
+			row = button
+			break
+	if row == null:
+		_check(false, "An unlocked chapter has a selectable Honors entry")
+		return
+	row.pressed.emit()
+	await process_frame
+	var action: BaseButton
+	for button in scene.find_children("*", "BaseButton", true, false):
+		if button.is_visible_in_tree() and not button.disabled and button.text == "Open vignette":
+			action = button
+			break
+	if action == null:
+		_check(false, "Unlocked chapter offers Open vignette")
+		return
+	action.pressed.emit()
+	await process_frame
+	_check(scene.current_screen() == "vignette", "Chapter replay opens the vignette")
+	var close := _node("VignetteClose") as BaseButton
+	if close == null or not close.is_visible_in_tree() or close.disabled:
+		_check(false, "Replayed vignette offers Close")
+		return
+	_check(close.text == "Close", "Honors replay uses Close rather than Continue")
+	await _press("VignetteClose")
+	_check(scene.current_screen() == "honors" and titles[0] in _visible_text(),
+		"Closing chapter replay returns to Honors")
+	_check(FileAccess.get_file_as_bytes(profile_path) == saved,
+		"Viewing an unlocked chapter does not write the profile")
+
+
 func _write_v5_history() -> bool:
 	var text := FileAccess.get_file_as_string(profile_path)
 	var data: Variant = JSON.parse_string(text)
@@ -296,6 +413,8 @@ func _write_v5_history() -> bool:
 
 
 func _browse_and_equip(store, size: Vector2i) -> void:
+	if not await _open_hall():
+		return
 	var entry := _node("GuildHonors") as BaseButton
 	_check(entry != null and entry.is_visible_in_tree() and not entry.disabled,
 		"Guild honors reachable at %s" % size)
@@ -333,10 +452,13 @@ func _browse_and_equip(store, size: Vector2i) -> void:
 		_check(false, "Register provides page Back")
 		return
 	await _press("BackToCommissions")
-	_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Board return focuses honors")
+	_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Hall return focuses honors")
+	await _hall_to_board()
 	_check("Goblin Slayer I" in _visible_text() and GUILD_NAME in _visible_text(),
 		"Board shows the equipped title under the unchanged guild name")
 	_check(store.load_profile(profile_path) == equipped, "Back does not mutate the saved board")
+	if not await _open_hall():
+		return
 	await _press("GuildHonors")
 	var remove := _node("RemoveTitle") as BaseButton
 	_check(remove != null and remove.is_visible_in_tree() and not remove.disabled, "Remove title is available")
@@ -351,10 +473,18 @@ func _browse_and_equip(store, size: Vector2i) -> void:
 		and cleared.get("name") == GUILD_NAME,
 		"Title actions do not change guild name, points or board seed")
 	await _press("BackToCommissions")
+	_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Removing a title returns focus to Honors")
+	await _hall_to_board()
 	_check("Goblin Slayer I" not in _visible_text(), "Cleared title disappears from the board")
 
 
 func _narrow_keyboard_navigation() -> void:
+	if not await _open_hall():
+		return
+	var replay := _node("ReplayPractice") as BaseButton
+	_check(replay != null and replay.is_visible_in_tree() and not replay.disabled
+		and Rect2(Vector2.ZERO, Vector2(viewport.size)).encloses(replay.get_global_rect()),
+		"At 720×615 Guild Hall practice replay is fully visible and actionable")
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or entry.disabled or not entry.is_visible_in_tree():
 		_check(false, "Narrow board exposes Guild honors")
@@ -393,11 +523,13 @@ func _honors_action(action_name: String) -> void:
 
 
 func _back_to_latest_board(store) -> void:
+	var original := _board_postings(scene)
+	if not await _open_hall():
+		return
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or entry.disabled or not entry.is_visible_in_tree():
 		_check(false, "Board exposes Guild honors for concurrent board test")
 		return
-	var original := _board_postings(scene)
 	await _press("GuildHonors")
 	var back := _node("BackToCommissions") as BaseButton
 	if back == null or back.disabled or not back.is_visible_in_tree():
@@ -428,8 +560,9 @@ func _back_to_latest_board(store) -> void:
 	await process_frame
 	var canonical: Dictionary = store.load_profile(profile_path)
 	await _press("BackToCommissions")
+	_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Back to Hall focuses Guild honors")
+	await _hall_to_board()
 	_check(_board_postings(scene) == expected, "Back displays the newer canonical postings")
-	_check(viewport.gui_get_focus_owner() == _node("GuildHonors"), "Back to updated board focuses Guild honors")
 	_check(store.load_profile(profile_path) == canonical,
 		"Back neither renews the newer generation nor reconciles honors")
 
@@ -466,7 +599,7 @@ func _check_compact_board_illustrations() -> void:
 
 func _check_narrow_board_actions() -> void:
 	var bounds := Rect2(Vector2.ZERO, Vector2(viewport.size))
-	for name_text in ["Commission_2", "ReplayPractice"]:
+	for name_text in ["Commission_2", "Petitions"]:
 		var action := _node(name_text) as BaseButton
 		_check(action != null and action.is_visible_in_tree() and not action.disabled
 			and bounds.encloses(action.get_global_rect()),
@@ -484,6 +617,8 @@ func _unreadable_profile_back(store) -> void:
 		return
 	await _launch_normal()
 	_check("Goblin Slayer I" in _visible_text(), "Fixture starts with a visible saved title")
+	if not await _open_hall():
+		return
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or entry.disabled or not entry.is_visible_in_tree():
 		_check(false, "Honors opens before canonical profile becomes unreadable")
@@ -497,6 +632,8 @@ func _unreadable_profile_back(store) -> void:
 	if not _write_bytes("{ invalid json".to_utf8_buffer()):
 		return
 	await _press("BackToCommissions")
+	if scene.current_screen() != "profile_error":
+		await _hall_to_board()
 	_check(scene.current_screen() == "profile_error",
 		"Unreadable canonical profile on Honors Back opens profile recovery")
 	var reload := _node("ReloadGuild") as BaseButton
@@ -537,6 +674,7 @@ func _blocked_catchup_and_reload(store) -> void:
 		"Blocked catch-up displays the nonblocking board warning")
 	_check_no_achievement_toast("Blocked catch-up does not announce unconfirmed awards")
 	_check(FileAccess.get_file_as_bytes(profile_path) == v5_bytes, "Blocked catch-up does not write")
+	await _open_hall()
 	var entry := _node("GuildHonors") as BaseButton
 	if entry != null and entry.is_visible_in_tree() and not entry.disabled:
 		await _press("GuildHonors")
@@ -571,13 +709,16 @@ func _blocked_catchup_and_reload(store) -> void:
 		var skip := _node("SkipPractice") as BaseButton
 		if skip != null and skip.is_visible_in_tree() and not skip.disabled:
 			await _press("SkipPractice")
-			_check(scene.current_screen() == "commissions"
-				and FileAccess.get_file_as_bytes(profile_path) == v5_bytes,
+			replay = _node("ReplayPractice") as BaseButton
+			_check(replay != null and replay.is_visible_in_tree() and not replay.disabled
+				and viewport.gui_get_focus_owner() == replay,
+				"Hall-origin practice returns to Guild Hall and focuses replay")
+			_check(FileAccess.get_file_as_bytes(profile_path) == v5_bytes,
 				"Practice exit does not reconcile eligible history")
 		else:
 			_check(false, "Practice offers Skip")
 	else:
-		_check(false, "Blocked catch-up board offers practice replay")
+		_check(false, "Blocked catch-up Guild Hall offers practice replay")
 	if _write_bytes("{ invalid json".to_utf8_buffer()):
 		await _launch_normal()
 		_check(scene.current_screen() == "profile_error", "Corrupt fixture opens profile recovery")
@@ -615,6 +756,8 @@ func _remove_blocked_fixture() -> void:
 
 func _ambiguous_title_readback() -> void:
 	await _launch_normal()
+	if not await _open_hall():
+		return
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or entry.disabled or not entry.is_visible_in_tree():
 		_check(false, "Ambiguous title fixture can open Honors")
@@ -674,6 +817,8 @@ func _ambiguous_title_readback() -> void:
 	var back := _node("BackToCommissions") as BaseButton
 	if back != null and back.is_visible_in_tree() and not back.disabled:
 		await _press("BackToCommissions")
+		if scene.current_screen() != "profile_error":
+			await _hall_to_board()
 		_check("Goblin Slayer I" not in _visible_text(),
 			"Leaving with an unconfirmed title never shows a stale board title")
 	else:
@@ -683,6 +828,8 @@ func _ambiguous_title_readback() -> void:
 
 func _incompatible_board_back(store) -> void:
 	await _launch_normal()
+	if not await _open_hall():
+		return
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or entry.disabled or not entry.is_visible_in_tree():
 		_check(false, "Fingerprint fixture can open Honors")
@@ -707,6 +854,8 @@ func _incompatible_board_back(store) -> void:
 		and readable.get("story_board", {}).get("fingerprint") == disk.story_board.fingerprint,
 		"Different-fingerprint canonical profile is valid and belongs to the same guild")
 	await _press("BackToCommissions")
+	if scene.current_screen() != "profile_error":
+		await _hall_to_board()
 	_check(scene.current_screen() == "profile_error",
 		"Honors Back opens recovery for an incompatible saved board fingerprint")
 	var reload := _node("ReloadGuild") as BaseButton

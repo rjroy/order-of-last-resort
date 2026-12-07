@@ -7,6 +7,7 @@ const Objectives = preload("res://rules/frontier_objectives.gd")
 const CastSprites = preload("res://presentation/cast/cast_sprites.gd")
 
 const G3 := Vector2i(6, 2)
+const REPORT_ART := "res://assets/underneath-tactical/truth-storehouse/report-scrolls.png"
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
 const PEN := [Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3),
 	Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2), Vector2i(6, 3), Vector2i(6, 4)]
@@ -51,6 +52,9 @@ func _run() -> void:
 		var view := _view()
 		_check(view.get("props", []).is_empty() and view.get("suppressed_markers", []).is_empty(),
 			mission + " has no stock mission props or suppression")
+	await _launch("learning_the_truth")
+	if board != null:
+		_check_truth_report()
 	for failure in failures:
 		printerr("FAIL: ", failure)
 	if failures.is_empty():
@@ -175,6 +179,54 @@ func _check_bridge_hazard() -> void:
 		_check(crack not in cues.get("_suppressed"), "Lantern does not suppress the bridge hazard glyph")
 	_check(_same_cells(_view().get("suppressed_markers", []), [G3]),
 		"Bridge art suppresses only the far-bank glyph after a crack")
+
+
+func _check_truth_report() -> void:
+	var state: Dictionary = scene.get("_state")
+	var objective: Dictionary = state.objective
+	var opening := Vector2i(6, 0)
+	var dropped := Vector2i(5, 2)
+	_check(objective.get("report_position") == opening and objective.get("report_carrier") == "",
+		"Truth opens with the loose report at G1")
+	_check_truth_report_view(state, opening, true, "Opening")
+	objective.report_position = dropped
+	_check_truth_report_view(state, dropped, true, "Moved loose report")
+	for carrier_id in ["knight", str(objective.subject)]:
+		objective.report_carrier = carrier_id
+		_check_truth_report_view(state, dropped, false, "Carried by " + carrier_id)
+	objective.report_carrier = ""
+	_check_truth_report_view(state, dropped, true, "Dropped report")
+
+
+func _check_truth_report_view(state: Dictionary, cell: Vector2i, loose: bool, label: String) -> void:
+	var objective_before: Dictionary = state.objective.duplicate(true)
+	var units_before: Array = state.units.duplicate(true)
+	var obstacles_before: Array = state.obstacles.duplicate(true)
+	var passable := Board.passable(state, cell)
+	scene.call("_refresh")
+	var view := _view()
+	var props: Array = view.get("props", []).filter(
+		func(row): return row.get("texture_path") == REPORT_ART)
+	_check(props.size() == (1 if loose else 0), label + ": only a loose report has one floor prop")
+	if loose and props.size() == 1:
+		var texture: Variant = props[0].get("texture")
+		_check(props[0].get("cell") == cell and texture is Texture2D
+			and texture == CastSprites.load_texture(REPORT_ART),
+			label + ": floor prop uses the shared report texture at the committed position")
+	var markers: Dictionary = scene.get("_objective_markers")
+	_check(markers == Objectives.markers(state), label + ": rule markers remain independent of the art")
+	var marker_cell := cell
+	if not loose:
+		marker_cell = Board.entity(state, state.objective.report_carrier).position
+	var marker: Dictionary = markers.get(marker_cell, {})
+	_check(marker.get("kind") == "treasure"
+		and ("Loose report" if loose else "Report carried by") in str(marker.get("label", "")),
+		label + ": existing report or carrier marker remains")
+	_check(marker_cell not in view.get("suppressed_markers", []),
+		label + ": report marker is not suppressed")
+	_check(state.objective == objective_before and state.units == units_before
+		and state.obstacles == obstacles_before and Board.passable(state, cell) == passable,
+		label + ": presentation creates no entities or rules and collision changes")
 
 
 func _check(condition: bool, message: String) -> void:

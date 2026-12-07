@@ -260,6 +260,9 @@ static func _apply_hit(state: Dictionary, source: Dictionary, target: Dictionary
 		amount = Statuses.alchemy_lethal_save(state, target, amount, events, unimproved)
 	var previous_hp: int = target.hp
 	target.hp = maxi(0, target.hp - amount)
+	if state.objective.get("handler") == "report_race" \
+			and state.objective.get("report_carrier") == target.id:
+		Movement.sync_report(state, target)
 	if amount > 0 and source.get("id", "") != target.id and source.has("character_id") \
 			and not Frontier.traits(state, target, "last_damager_pursuit").is_empty():
 		target["last_damager_id"] = source.id

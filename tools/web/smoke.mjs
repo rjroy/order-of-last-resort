@@ -244,12 +244,9 @@ try {
   await waitFor("See the standing order return");
   console.log("PASS: staged a Caster move and committed practice round 1");
   await click({ x: 115, y: 127 });
-  // Limit OCR to the footer: whole-page segmentation can omit the bordered
-  // button depending on the randomly drawn commission text above it.
-  const boardFooter = { x: 1020, y: 720, width: 250, height: 90, scale: 1 };
-  const waitForReplay = () => waitFor("Replay practice", 90000, false, "6", boardFooter);
-  await waitForReplay();
+  await waitFor("Commission board");
   await waitFor(guild);
+  await waitFor("Guild Hall");
   console.log("PASS: created a guild, entered practice and skipped to the commission board");
 
   cold = false;
@@ -269,14 +266,20 @@ try {
   });
   await call("Page.reload", { ignoreCache: true });
   await loaded;
-  await waitForReplay();
+  await waitFor("Commission board");
   await waitFor(guild);
+  await waitFor("Guild Hall");
   console.log("PASS: reload retained the guild and returned to the board");
+  await click(await waitFor("Guild Hall"));
+  // The focused replay button's border can make whole-page OCR omit its text.
+  const hallReplay = { x: 380, y: 33, width: 125, height: 22, scale: 3 };
+  const waitForReplay = () => waitFor("Replay practice", 90000, false, "6", hallReplay);
   await click(await waitForReplay());
   await waitForOrdersToggle();
   await click({ x: 115, y: 127 });
   await waitForReplay();
-  console.log("PASS: replayed and skipped practice");
+  await waitFor("Petition register");
+  console.log("PASS: replayed and skipped practice back to Guild Hall");
 
   for (const ext of ["js", "wasm", "pck"]) {
     const path = `${url.pathname}index.${ext}`;

@@ -1,0 +1,94 @@
+{
+  "missions": {
+    "preventing_a_tragedy": {
+      "title": "Preventing a Tragedy",
+      "tier": 3,
+      "encounter": "tragedy_confrontation",
+      "default_party": ["knight", "healer", "wizard"],
+      "objective": {
+        "handler": "intervention", "subject": "bomber", "protected": "noble", "guard": "guard", "exit": "tragedy_exit",
+        "text": "Save all. Win by Intervening with the Bomber or getting Lord Voss to A3. A deployed hero must be cardinally adjacent to the Bomber and spend the round's Direct Order to Intervene. The Bomber pursues Lord Voss, the Guard pursues the Bomber, and Lord Voss moves toward A3. If any deployed hero, the Bomber, Lord Voss, or the Guard falls, the mission is lost, even after a winning action in the same round.",
+        "victory_text": "The confrontation ends with everyone alive.",
+        "defeat_text": "The confrontation ends in tragedy.",
+        "victory_event": "The confrontation ends with everyone alive."
+      },
+      "failures": [{"handler": "party_wiped", "event": "The company has fallen."}]
+    }
+  },
+  "encounters": {
+    "tragedy_confrontation": {
+      "board": "tragedy_estate",
+      "party_slots": [[3, 4], [4, 4], [5, 4]],
+      "placements": [
+        {"id": "tragedy_wagon", "object": "tragedy_wagon", "at": [4, 0]},
+        {"id": "tragedy_wagon_west", "object": "tragedy_wagon", "at": [2, 2]},
+        {"id": "tragedy_wagon_east", "object": "tragedy_wagon", "at": [6, 3]},
+        {"id": "bomber", "character": "tragedy_bomber", "at": [0, 0]},
+        {"id": "noble", "character": "tragedy_noble", "at": [6, 1]},
+        {"id": "guard", "character": "tragedy_guard", "at": [6, 0]}
+      ]
+    }
+  },
+  "boards": {
+    "tragedy_estate": {
+      "width": 7, "height": 5, "default_tile": "stone", "tiles": [],
+      "locations": {"tragedy_exit": [0, 2]},
+      "zones": {"square": [[2, 1], [3, 1], [4, 1], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3], [4, 3]]}
+    }
+  },
+  "objects": {
+    "tragedy_wagon": {
+      "label": "Wagon", "max_hp": 1, "art_key": "obstacle",
+      "capabilities": ["blocks_movement"]
+    }
+  },
+  "characters": {
+    "tragedy_bomber": {
+      "class": "civilian", "label": "The Bomber", "max_hp": 3,
+      "abilities": ["move", "tragedy_bomber_strike"], "behavior": "tragedy_bomber_pursuit",
+      "art_key": "enemy", "art_variant": "spear",
+      "cast_key": "underneath_bomber", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
+      "cast_presentation": {
+        "actions": {"move": {"handler": "move", "clip": "move"}, "tragedy_bomber_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 9}},
+        "hit": "hit", "defeat": "defeat"
+      }
+    },
+    "tragedy_noble": {
+      "class": "civilian", "label": "Lord Voss", "max_hp": 4,
+      "art_key": "enemy", "art_variant": "spear",
+      "cast_key": "underneath_noble", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
+      "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}}, "hit": "hit", "defeat": "defeat"}
+    },
+    "tragedy_guard": {
+      "class": "enemy", "label": "Guard", "max_hp": 4,
+      "art_key": "enemy", "art_variant": "spear",
+      "abilities": ["move", "tragedy_guard_strike"], "behavior": "tragedy_guard_pursuit",
+      "cast_key": "noble_spear_guard", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "enemies",
+      "cast_presentation": {
+        "actions": {"move": {"handler": "move", "clip": "advance"}, "tragedy_guard_strike": {"handler": "attack", "clip": "close_strike", "impact_frame": 10}},
+        "hit": "hit", "defeat": "defeat"
+      }
+    }
+  },
+  "abilities": {
+    "intervene": {
+      "label": "Intervene", "help": "Intervene with the adjacent Bomber. Everyone must survive the round.",
+      "handler": "intervene", "params": {},
+      "targeting": {"kind": "entity", "range": 1}
+    },
+    "tragedy_bomber_strike": {
+      "label": "Bomber Strike", "help": "Deals 2 damage to Lord Voss when adjacent.",
+      "handler": "attack", "params": {"damage": 2},
+      "targeting": {"kind": "entity", "range": 1, "teams": ["civilian"]}
+    },
+    "tragedy_guard_strike": {
+      "label": "Guard Strike", "help": "Deals 2 damage to the adjacent Bomber.",
+      "handler": "attack", "params": {"damage": 2},
+      "targeting": {"kind": "entity", "range": 1, "teams": ["civilian"]}
+    }
+  },
+  "behaviors": {
+    "tragedy_bomber_pursuit": {"handler": "objective_pursue", "params": {"ability": "tragedy_bomber_strike", "move_ability": "move", "target": "protected", "avoid_hero_adjacency": true}},
+    "tragedy_guard_pursuit": {"handler": "objective_pursue", "params": {"ability": "tragedy_guard_strike", "move_ability": "move", "target": "subject"}}
+  }
+}

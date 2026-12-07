@@ -37,6 +37,7 @@ const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const BridgeArt := preload("res://presentation/battle/bridge_art.gd")
 const GATE_BOARD := "frontier_gate_board"
 const FIELD_BOARD := "frontier_field"
+const TITLE_FONT_SIZE := 36
 const GATE_ART := "res://assets/storybook-gate/"
 const FIELD_ART := "res://assets/storybook-field/frontier-field-surround-rgba.png"
 const BOARD_SURROUNDS := {
@@ -47,6 +48,11 @@ const BOARD_SURROUNDS := {
 	"road_scree_board": "res://assets/storybook-surrounds/dragon_empty_mountain_board.png",
 	"dragon_last_flight_board": "res://assets/storybook-surrounds/dragon_last_flight_board.png",
 	"village_square": "res://assets/storybook-surrounds/village_square.png",
+	"tragedy_estate": "res://assets/storybook-surrounds/tragedy_estate.png",
+	"powder_market": "res://assets/storybook-surrounds/powder_market.png",
+	"truth_storehouse": "res://assets/storybook-surrounds/truth_storehouse.png",
+	"noble_stair": "res://assets/storybook-surrounds/noble_stair.png",
+	"beginning_stair": "res://assets/storybook-surrounds/beginning_stair.png",
 	"village_lane": "res://assets/storybook-surrounds/village_lane.png",
 	"village_approach": "res://assets/storybook-surrounds/village_approach.png",
 	"road": "res://assets/storybook-surrounds/road.png",
@@ -224,20 +230,22 @@ func _ready() -> void:
 	_layout_page()
 
 
-func mount_board(board: Control, trusted_board_id: String, board_dimensions := Vector2i(7, 5)) -> void:
+func mount_board(board: Control, trusted_board_id: String, board_dimensions := Vector2i(7, 5),
+		painting_id := "") -> void:
 	_build()
 	assert(_board == null and board.get_parent() == null, "Supply one unmounted BridgeArt board.")
 	_board = board
 	_board_id = trusted_board_id
 	_dimensions = board_dimensions
-	_bleed.set_painting(trusted_board_id)
-	_bleed.set_quiet_edges(trusted_board_id != GATE_BOARD and trusted_board_id != FIELD_BOARD)
+	var art_id: String = painting_id if not painting_id.is_empty() else trusted_board_id
+	_bleed.set_painting(art_id)
+	_bleed.set_quiet_edges(art_id != GATE_BOARD and art_id != FIELD_BOARD)
 	if trusted_board_id == GATE_BOARD:
 		_load_gate_art()
 		board.set_finale_entries_above_scenery(true)
-	elif BOARD_SURROUNDS.has(trusted_board_id):
-		set_scene_art(CastSprites.load_texture(BOARD_SURROUNDS[trusted_board_id]), {})
-		_surround_behind_foreground = trusted_board_id != FIELD_BOARD and _scenery.texture != null
+	elif BOARD_SURROUNDS.has(art_id):
+		set_scene_art(CastSprites.load_texture(BOARD_SURROUNDS[art_id]), {})
+		_surround_behind_foreground = art_id != FIELD_BOARD and _scenery.texture != null
 		if _surround_behind_foreground:
 			# Terrain, scenery, tactical ink/figures, then the book and controls.
 			# Gate and the accepted Field retain their original composition.
@@ -468,7 +476,7 @@ func _build_header() -> void:
 	_header = Control.new()
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_surface_root.add_child(_header)
-	_title = _label("", 36, PARCHMENT, true)
+	_title = _label("", TITLE_FONT_SIZE, PARCHMENT, true)
 	_header.add_child(_title)
 	_round = _label("", 19, GOLD, true)
 	_header.add_child(_round)
@@ -1853,6 +1861,13 @@ func _layout_header() -> void:
 		button.size = Vector2(button_width, 41.0)
 		text_edge -= 12.0
 	_title.size = Vector2(maxf(0.0, text_edge), 44.0)
+	var title_font := _title.get_theme_font("font")
+	var title_size := TITLE_FONT_SIZE
+	while title_size > 1 and title_font.get_string_size(
+			_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > _title.size.x:
+		title_size -= 1
+	if _title.get_theme_font_size("font_size") != title_size:
+		_title.add_theme_font_size_override("font_size", title_size)
 	_round.position = Vector2(0, 39.0)
 	_round.size = Vector2(round_width, 22.0)
 	_objective.position = Vector2(round_width + 4.0, 41.0)

@@ -1,0 +1,14 @@
+{
+  "role": "underneath_noble",
+  "master": {
+    "source": "models/noble-retainers/noble-composed.blend",
+    "sha256": "efdeefa2583001216bcbad9a008f3940c370a1e8b65bc41bc257c05f307b23b9",
+    "rig_name": "Noble_Rig", "action_prefix": "Noble"
+  },
+  "takes": {
+    "advance": ["Walk", [1, 4, 7, 10, 13, 16, 19, 22, 25], 26, false],
+    "retreat": ["Retreat", [1, 4, 7, 10, 13, 16, 19, 22, 25], 26, false],
+    "hit": ["Hit", [1, 3, 5, 8, 10, 14, 17], 18, false],
+    "defeat": ["Fall", [1, 5, 8, 12, 17, 21, 26], 28, false]
+  }
+}

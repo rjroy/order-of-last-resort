@@ -120,6 +120,36 @@
       "provenance": "story-provenance/one_last_flight.json",
       "pixels": "1738x905",
       "sha256": "0e7b6397aa3e72daadd627e5f49c154efd65971c50b7dadcd8d843d44c1bc9cd"
+    },
+    "source_of_the_powder": {
+      "file": "native/source_of_the_powder.png",
+      "provenance": "story-provenance/underneath-rising.md",
+      "pixels": "1738x905",
+      "sha256": "ab607b26c1d1fd2f556b33cccdb401b9a5022dbae98c09e40224fa8e29e70493"
+    },
+    "preventing_a_tragedy": {
+      "file": "native/preventing_a_tragedy.png",
+      "provenance": "story-provenance/underneath-rising.md",
+      "pixels": "1738x905",
+      "sha256": "c3841be9d791852d0ade16b1643312256fd68f07229ae210ea042217c4d854ff"
+    },
+    "bringing_this_to_an_beginning": {
+      "file": "native/bringing_this_to_an_beginning.png",
+      "provenance": "story-provenance/underneath-rising.md",
+      "pixels": "1738x905",
+      "sha256": "dba17a9a344966202a6c7607efcd6a9605370cf2a04dd963733183262bb1e78a"
+    },
+    "learning_the_truth": {
+      "file": "native/learning_the_truth.png",
+      "provenance": "story-provenance/underneath-rising.md",
+      "pixels": "1727x911",
+      "sha256": "8519989760d7353acc8984d402b1e6da6239f33e522284da7a6ba9c764c7a1b3"
+    },
+    "noble_villainy": {
+      "file": "native/noble_villainy.png",
+      "provenance": "story-provenance/underneath-rising.md",
+      "pixels": "1738x905",
+      "sha256": "91087dd2e534abc4a1bd15e8332079f04eaa0db1d466fb8652f8d06b967963e1"
     }
   },
   "destinations": {
@@ -202,6 +232,31 @@
       "master": "gate-and-line",
       "rectangle": "1200x625+27+1",
       "sha256": "5f0d3f9272a5da65c5915e0a5c201dac11514e518e10164507cd50f826d69c4d"
+    },
+    "source_of_the_powder": {
+      "master": "source_of_the_powder",
+      "rectangle": "1728x900+5+2",
+      "sha256": "0988afa7f88156317829f6e91b6d805e5730acab21826c2162ff8a47fac8cd67"
+    },
+    "preventing_a_tragedy": {
+      "master": "preventing_a_tragedy",
+      "rectangle": "1728x900+5+2",
+      "sha256": "ebbe33c68475ac6e9e3625f08f3929abb358d06d7582127b8e5a6a0d9c4ec967"
+    },
+    "bringing_this_to_an_beginning": {
+      "master": "bringing_this_to_an_beginning",
+      "rectangle": "1728x900+5+2",
+      "sha256": "630b5909a7dbaa1baf4d87e726797f537354978c01c722ced1a549db35d89813"
+    },
+    "learning_the_truth": {
+      "master": "learning_the_truth",
+      "rectangle": "1727x899+0+6",
+      "sha256": "6b010da2e3e13d82386dbc49ff035b0314b01c792571c5d01c973dd95495dcc9"
+    },
+    "noble_villainy": {
+      "master": "noble_villainy",
+      "fit": "center-cover",
+      "sha256": "ea1e60b4a89709c9365ec8b747741a97f1c116381cd84cd8afc5da490f205f7e"
     }
   }
 }

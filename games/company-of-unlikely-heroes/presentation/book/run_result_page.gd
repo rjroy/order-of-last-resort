@@ -99,6 +99,8 @@ func _build_return_leaf(parent: VBoxContainer, model: Dictionary) -> void:
 		action.pressed.connect(model.discard)
 	else:
 		var caption := "Return to guild" if model.return_error.is_empty() else "Retry return"
+		if model.return_error.is_empty() and model.get("watch_vignette", false):
+			caption = "Watch vignette"
 		action = button(leaf, "ReturnToGuild", caption, "ClothButton")
 		action.pressed.connect(model.return)
 		if not model.return_error.is_empty():

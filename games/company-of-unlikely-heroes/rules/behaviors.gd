@@ -7,6 +7,7 @@ const EncounterRandom = preload("res://rules/encounter_random.gd")
 const FittingState = preload("res://rules/fitting_state.gd")
 const Fittings = preload("res://rules/fittings.gd")
 const Frontier = preload("res://rules/frontier_combat.gd")
+const Movement = preload("res://rules/movement.gd")
 const RoadWrinkles = preload("res://rules/road_wrinkles.gd")
 const Shield = preload("res://rules/shield.gd")
 const ShieldWall = preload("res://rules/shield_wall.gd")
@@ -69,6 +70,79 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 				var ability := Actions.owned_ability(state, actor, ability_id)
 				var reach := int(ability.get("targeting", {}).get("range", 1))
 				return _move(state, actor, params.move_ability, enemy.position, reach)
+		"objective_pursue":
+			if state.objective.get("handler") != "intervention":
+				return {"wait": "hold"}
+			var target := Board.entity(state, state.objective.get(params.target, ""))
+			if not Board.alive(target):
+				return {"wait": "hold"}
+			if _legal_target(state, actor, params.ability, target.id):
+				return _action(params.ability, target.id)
+			var extra_cost := Callable()
+			if params.get("avoid_hero_adjacency", false):
+				var heroes := Board.occupants(state, {}).filter(func(unit: Dictionary) -> bool:
+					return Board.deployed_hero(state, unit))
+				extra_cost = func(cell: Vector2i) -> int:
+					for hero in heroes:
+						for hero_cell in Board.occupied_cells(hero):
+							if Board.distance(cell, hero_cell) == 1:
+								return 1
+					return 0
+			return _move(state, actor, params.move_ability, target.position, 1, extra_cost)
+		"report_runner":
+			if state.objective.get("handler") == "report_race" and actor.id == state.objective.subject:
+				var carrier_id: String = state.objective.report_carrier
+				if carrier_id.is_empty():
+					return _move(state, actor, params.move_ability, state.objective.report_position, 0)
+				if carrier_id == actor.id:
+					return _move(state, actor, params.move_ability, state.objective.exit, 0)
+				var carrier := Board.entity(state, carrier_id)
+				if Board.alive(carrier):
+					if _legal_target(state, actor, params.ability, carrier.id):
+						return _action(params.ability, carrier.id)
+					return _move(state, actor, params.move_ability, carrier.position, 1)
+			return {"wait": "hold"}
+		"stair_guard":
+			if state.objective.get("handler") != "stair_pursuit" or actor.id not in state.objective.subjects:
+				return {"wait": "hold"}
+			var exit: Vector2i = state.objective.exit
+			var blocked_by := Board.occupants(state, {}).filter(func(unit: Dictionary) -> bool:
+				return Board.opponents(state, actor, unit) and Board.capable(state, unit, "blocks_movement") \
+					and Board.occupies_cell(unit, exit))
+			for blocker in blocked_by:
+				if _legal_target(state, actor, params.ability, blocker.id):
+					return _action(params.ability, blocker.id)
+			if actor.position in state.objective.stairs:
+				var next: Vector2i = actor.position + Vector2i.RIGHT
+				if Board.can_enter(state, next) and _legal_target(state, actor, params.move_ability, Board.cell_id(next)):
+					return _action(params.move_ability, Board.cell_id(next))
+				var blockers := Board.occupants(state, {}).filter(func(unit: Dictionary) -> bool:
+					return Board.deployed_hero(state, unit) and Board.occupies_cell(unit, next))
+				if not blockers.is_empty() and _legal_target(state, actor, params.ability, blockers[0].id):
+					return _action(params.ability, blockers[0].id)
+				return {"wait": "hold"}
+			if not blocked_by.is_empty():
+				return _move_to_firing_position(state, actor, params.move_ability, params.ability, blocked_by)
+			return _move(state, actor, params.move_ability, exit, 0)
+		"seller_flee":
+			if state.objective.get("handler") != "seller_chase" or actor.id != state.objective.subject:
+				return {"wait": "hold"}
+			if actor.position in state.objective.exits or not Actions.can_move(state, actor):
+				return {"wait": "hold"}
+			var steps: Array[Vector2i] = []
+			for direction in Board.DIRECTIONS:
+				var cell: Vector2i = actor.position + direction
+				if Board.can_enter(state, cell):
+					steps.append(cell)
+			if steps.is_empty():
+				return {"wait": "hold"} if Movement.voluntary_blocked(state, actor) else {"wait": "seller_cornered"}
+			var step := Board.step_to(state, actor.position, func(cell: Vector2i) -> bool:
+				return cell in state.objective.exits)
+			if step == actor.position:
+				step = steps[0]
+			if _legal_target(state, actor, params.move_ability, Board.cell_id(step)):
+				return _action(params.move_ability, Board.cell_id(step))
+			return {"wait": "hold"}
 		"advance_move":
 			if actor.has("shield_position"):
 				if Shield.can_retrieve(actor):
@@ -144,6 +218,8 @@ static func decide(state: Dictionary, actor: Dictionary, behavior_id: String) ->
 		"escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _move(state, actor, params.move_ability, state.objective.destination, 0)
+			if state.objective.handler == "intervention" and actor.id == state.objective.protected:
+				return _move(state, actor, params.move_ability, state.objective.exit, 0)
 		"covered_escort":
 			if state.objective.handler == "escort" and actor.id == state.objective.subject:
 				return _covered_escort(state, actor, params.move_ability)
@@ -614,14 +690,15 @@ static func _legal_target(state: Dictionary, actor: Dictionary, ability_id: Stri
 	return not Actions.selection(state, actor, ability_id, target_id).is_empty()
 
 
-static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal: Vector2i, reach: int) -> Dictionary:
+static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal: Vector2i, reach: int,
+		extra_cost: Callable = Callable()) -> Dictionary:
 	if Actions.can_move(state, actor) and not Actions.owned_ability(state, actor, ability_id).is_empty():
-		var position := Board.step_toward(state, actor, goal, reach)
+		var position := Board.step_toward(state, actor, goal, reach, extra_cost)
 		if position == actor.position:
 			return {"wait": "cannot_advance"}
 		var extra := Actions.move_steps(state, actor, Actions.owned_ability(state, actor, ability_id)) - 1
 		if extra > 0:
-			position = _continue_move(state, actor, position, goal, reach, extra)
+			position = _continue_move(state, actor, position, goal, reach, extra, extra_cost)
 		var target_id := Board.cell_id(position)
 		if _legal_target(state, actor, ability_id, target_id):
 			return _action(ability_id, target_id)
@@ -629,7 +706,7 @@ static func _move(state: Dictionary, actor: Dictionary, ability_id: String, goal
 
 
 static func _continue_move(state: Dictionary, actor: Dictionary, first: Vector2i,
-		goal: Vector2i, reach: int, extra: int) -> Vector2i:
+		goal: Vector2i, reach: int, extra: int, extra_cost: Callable = Callable()) -> Vector2i:
 	# Project the actor only. The route uses the same deterministic search
 	# each step, and must stay legal under Actions' move selection.
 	var projected := state.duplicate()
@@ -638,7 +715,7 @@ static func _continue_move(state: Dictionary, actor: Dictionary, first: Vector2i
 	projected.units[state.units.find(actor)] = walker
 	walker.position = first
 	for index in range(extra):
-		var step := Board.step_toward(projected, walker, goal, reach)
+		var step := Board.step_toward(projected, walker, goal, reach, extra_cost)
 		if step == walker.position:
 			break
 		walker.position = step

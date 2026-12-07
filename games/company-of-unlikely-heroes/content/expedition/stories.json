@@ -23,6 +23,42 @@
           "return_note": "The vents are clear. The village has agreed to keep them that way, and the old dragon has gone back to his retirement in the valley."
         }
       ]
+    },
+    "the_underneath_rising": {
+      "title": "The Underneath Rising",
+      "unlock_points": 0,
+      "unlock_mission_wins": {
+        "mission_ids": ["explosive_situation", "veteran_explosive_situation"],
+        "count": 3
+      },
+      "chapters": [
+        {
+          "destination_id": "source_of_the_powder",
+          "resolution_vignette": "source_of_the_powder",
+          "description": "The powder keeps turning up on the road. We have a chance to catch a seller and ask where it goes."
+        },
+        {
+          "destination_id": "preventing_a_tragedy",
+          "resolution_vignette": "preventing_a_tragedy",
+          "description": "The seller sent us to Lord Voss's estate. Someone has arrived with powder, and the guard is closing in."
+        },
+        {
+          "destination_id": "bringing_this_to_an_beginning",
+          "resolution_vignette": "bringing_this_to_an_beginning",
+          "description": "The confrontation is over, but three guards are leaving by the stair. Stop one before they all get away."
+        },
+        {
+          "destination_id": "learning_the_truth",
+          "resolution_vignette": "learning_the_truth",
+          "description": "The guards named Lord Voss's steward. A report in the storehouse may explain what they were doing.",
+          "return_note": "The report contains Lord Voss's orders to cut the people of the Underneath off from their farmland so he can take it, killing anyone in his way."
+        },
+        {
+          "destination_id": "noble_villainy",
+          "resolution_vignette": "noble_villainy",
+          "description": "Lord Voss ordered the seizure of the Underneath's farmland. The public stair is under guard; the Order must secure the passage."
+        }
+      ]
     }
   },
   "mission_kinds": {
@@ -41,9 +77,79 @@
     "vent_plates": {
       "label": "Vent plates",
       "descriptors": ["Keep all three plates occupied to open a landing window."]
+    },
+    "seller_chase": {
+      "label": "Seller chase",
+      "descriptors": ["Catch the seller alive before they reach an exit."]
+    },
+    "intervention": {
+      "label": "Intervention",
+      "descriptors": ["Stop a confrontation without losing anyone."]
+    },
+    "stair_pursuit": {
+      "label": "Stair pursuit",
+      "descriptors": ["Stop at least one guard before all three escape."]
+    },
+    "report_race": {
+      "label": "Report race",
+      "descriptors": ["Recover the report before the bailiff carries it away."]
+    },
+    "stair_control": {
+      "label": "Stair control",
+      "descriptors": ["Hold the control and keep the public passage clear."]
     }
   },
   "mission_reports": {
+    "one_sack_left": {
+      "kind": "ambush",
+      "requires_chapter_win": "source_of_the_powder",
+      "descriptors": ["A Bomber and a lookout are waiting in a stallholder's service lane. Defeat both: the Bomber's death blast deals 3 damage to every adjacent living character, friend or foe."]
+    },
+    "a_toll_for_your_own_good": {
+      "kind": "formation",
+      "requires_chapter_win": "preventing_a_tragedy",
+      "descriptors": ["A Captain and two Grunts are demanding a toll in the estate carters' lane. Defeat them all. The Captain retreats from nearby heroes; a Grunt adjacent to the Captain deals 1 extra attack damage."]
+    },
+    "the_long_way_round": {
+      "kind": "skirmish",
+      "requires_chapter_win": "bringing_this_to_an_beginning",
+      "descriptors": ["Robbers wait on the porters' hillside detour around the damaged side stair. Defeat them all. Two reserves attempt B1 and D5 in round 4; each occupied entry skips that arrival. Clearing the road early wins before they arrive."]
+    },
+    "who_sent_the_collectors": {
+      "kind": "rival_band",
+      "requires_chapter_win": "learning_the_truth",
+      "descriptors": ["A bogus seizure crew blocks the road. Defeat the Lender, Spearman and Archer. Each round the Lender protects the nearest other ally's first damaging hit while alive; the Spearman's adjacent strike also hits the next tile, including allies."]
+    },
+    "bread_at_first_bell": {
+      "kind": "ambush",
+      "requires_chapter_win": "noble_villainy",
+      "descriptors": ["Two Hookhands and a Harpooner threaten the bakers' delivery lane. Defeat them all. Entering the loose shelf at C2, even by a pull, triggers one fall at round end: anyone on C3 through E3 takes 2 damage. Use the outer shoulder to avoid the strip."]
+    },
+    "source_of_the_powder": {
+      "kind": "seller_chase",
+      "descriptors": ["Corner the seller alive before they escape through the market exits."],
+      "destination_descriptors": ["A seller is fleeing through the market. Catch them alive before they reach an exit."]
+    },
+    "preventing_a_tragedy": {
+      "kind": "intervention",
+      "descriptors": ["Intervene with the bomber or escort Lord Voss out, keeping everyone alive."],
+      "destination_descriptors": ["A bomber, Lord Voss and a guard are converging. End the confrontation without losing anyone."]
+    },
+    "bringing_this_to_an_beginning": {
+      "kind": "stair_pursuit",
+      "descriptors": ["Three guards are climbing the stair. Stop at least one before all three escape."],
+      "destination_descriptors": ["Three guards are escaping up a collapsing stair. Stop at least one and keep a hero alive."]
+    },
+    "learning_the_truth": {
+      "kind": "report_race",
+      "descriptors": ["Get the report out before the bailiff carries it away. His guards may arrive if he is hurt."],
+      "destination_descriptors": ["A report lies inside the storehouse. Retrieve it before the bailiff escapes with it."]
+    },
+    "noble_villainy": {
+      "kind": "stair_control",
+      "descriptors": ["Hold the stair control and keep the public passage free of enemies for two consecutive rounds."],
+      "destination_descriptors": ["Secure the public stair by holding its control and clearing the passage."]
+    },
     "unreasonable_eviction": {
       "kind": "cave_defense",
       "descriptors": ["Slayers are coming for the cave door from two approaches. Keep it standing through the siege."],

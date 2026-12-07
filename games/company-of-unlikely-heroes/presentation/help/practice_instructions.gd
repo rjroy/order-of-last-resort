@@ -16,7 +16,7 @@ func set_help_covered(covered: bool) -> void:
 	_help_covered = covered
 
 
-func _init() -> void:
+func _init(destination := "Commission board") -> void:
 	name = "PracticeInstructions"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var paper := StyleBoxFlat.new()
@@ -35,7 +35,8 @@ func _init() -> void:
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 	var skip := _button(row, "SkipPractice", "Skip practice")
-	skip.tooltip_text = "Go to the commission board. Practice does not change your guild."
+	var destination_name := "commission board" if destination == "Commission board" else destination
+	skip.tooltip_text = "Go to the %s. Practice does not change your guild." % destination_name
 	skip.pressed.connect(func() -> void:
 		if not _help_covered:
 			skip_requested.emit())
@@ -50,7 +51,7 @@ func _init() -> void:
 	_instruction.name = "PracticeInstruction"
 	_instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_instruction.accessibility_live = AccessibilityServer.LIVE_POLITE
-	_continue = _button(row, "ContinuePractice", "Commission board")
+	_continue = _button(row, "ContinuePractice", destination)
 	_continue.pressed.connect(func() -> void:
 		if not _help_covered:
 			continue_requested.emit())

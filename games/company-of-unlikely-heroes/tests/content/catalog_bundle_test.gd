@@ -2,6 +2,10 @@ extends SceneTree
 
 # Run: godot --headless --path games/company-of-unlikely-heroes --script res://tests/content/catalog_bundle_test.gd
 const Catalog = preload("res://content/catalog.gd")
+const Commissions = preload("res://expedition/commissions.gd")
+const StoryChains = preload("res://expedition/story_chains.gd")
+const RulesFixture = preload("res://tests/fixtures/rules_catalog.gd")
+const Rules = preload("res://rules/rules.gd")
 var failures: Array[String] = []
 
 
@@ -45,6 +49,7 @@ func _initialize() -> void:
 		_check(not Catalog.build(fixed_defs, "test_escort").is_empty(), "custom fixed mission builds without party")
 		_check(Catalog.build(fixed_defs, "test_escort", ["knight"]).is_empty(), "custom fixed mission rejects supplied party")
 		_test_reachable_content(defs)
+		_test_report_race_roles(defs)
 		var brewer: Dictionary = Catalog.profile(defs, "alchemist")
 		_check("alchemist_splash" not in brewer.get("abilities", [])
 			and "knight_aura" not in brewer.get("abilities", [])
@@ -58,6 +63,7 @@ func _initialize() -> void:
 		_test_custom_bundle(fixed_defs)
 		_test_invalid_full_catalogs(defs)
 	_test_duplicate_parts()
+	_test_intervention_provider()
 	var practice := Catalog.read_source("res://content/practice/catalog.json")
 	_check(not practice.has("error") and practice.get("definitions", {}).get("missions", {}).has("founders_practice"),
 		"separate practice manifest loads its encounter")
@@ -102,8 +108,47 @@ func _test_reachable_content(defs: Dictionary) -> void:
 		_check(defs.missions.has(mission), "story destination is assembled: " + mission)
 		_check(not defs.mission_reports.get(mission, {}).get("destination_descriptors", []).is_empty(),
 			"story destination has a replay report: " + mission)
+	var standalone_missions := ["preventing_a_tragedy", "source_of_the_powder", "learning_the_truth",
+		"noble_villainy", "bringing_this_to_an_beginning"]
 	for mission in defs.missions:
-		_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
+		if mission not in standalone_missions:
+			_check(defs.mission_reports.has(mission), "shipped mission has a commission report: " + mission)
+	_check(defs.missions.has("preventing_a_tragedy"), "standalone confrontation is assembled")
+	_check(not defs.mission_reports.has("preventing_a_tragedy"), "standalone confrontation has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("preventing_a_tragedy"),
+		"standalone confrontation has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "preventing_a_tragedy",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone confrontation cannot be an ordinary offer")
+	_check(defs.missions.has("source_of_the_powder"), "standalone market mission is assembled")
+	_check(not defs.mission_reports.has("source_of_the_powder"), "standalone market mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("source_of_the_powder"),
+		"standalone market mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "source_of_the_powder",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone market mission cannot be an ordinary offer")
+	_check(defs.missions.has("learning_the_truth"), "standalone report mission is assembled")
+	_check(not defs.mission_reports.has("learning_the_truth"), "standalone report mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("learning_the_truth"),
+		"standalone report mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "learning_the_truth",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone report mission cannot be an ordinary offer")
+	_check(defs.missions.has("noble_villainy"), "standalone stair mission is assembled")
+	_check(not defs.mission_reports.has("noble_villainy"), "standalone stair mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("noble_villainy"),
+		"standalone stair mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "noble_villainy",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone stair mission cannot be an ordinary offer")
+	_check(defs.missions.has("bringing_this_to_an_beginning"), "standalone pursuit mission is assembled")
+	_check(not defs.mission_reports.has("bringing_this_to_an_beginning"),
+		"standalone pursuit mission has no commission report")
+	_check(not StoryChains.destination_owners(defs).has("bringing_this_to_an_beginning"),
+		"standalone pursuit mission has no story owner")
+	_check(not Commissions.valid_offer(defs, {"destination_id": "bringing_this_to_an_beginning",
+		"length": 5, "seed": 1, "description": "Fixture offer"}),
+		"standalone pursuit mission cannot be an ordinary offer")
 	var encounters := {}
 	for mission in defs.missions.values():
 		encounters[mission.encounter] = true
@@ -116,6 +161,93 @@ func _test_reachable_content(defs: Dictionary) -> void:
 	var placements: Array = defs.encounters[defs.missions.company_rescue.encounter].placements
 	_check(placements.any(func(placement): return placement.get("character") == "ferryman"),
 		"company rescue still places the ferryman")
+
+
+func _test_report_race_roles(defs: Dictionary) -> void:
+	var control := defs.duplicate(true)
+	var baseline := Catalog.validate(control)
+	_check(baseline.is_empty(), "Report race catalog control is valid: " + str(baseline))
+	var inert := control.duplicate(true)
+	var objective: Dictionary = inert.missions.learning_the_truth.objective
+	var encounter: Dictionary = inert.encounters[inert.missions.learning_the_truth.encounter]
+	var bailiff_character := ""
+	for placement in encounter.placements:
+		if placement.get("id") == objective.subject:
+			bailiff_character = placement.get("character", "")
+			break
+	_check(not bailiff_character.is_empty(), "Report race control identifies the Bailiff profile")
+	if not bailiff_character.is_empty():
+		inert.characters[bailiff_character]["behavior"] = "hold"
+		var errors := Catalog.validate(inert)
+		var diagnostic := "\n".join(errors).to_lower()
+		_check(errors.size() == 1 and ("missions.learning_the_truth.objective.subject" in diagnostic
+			or bailiff_character.to_lower() in diagnostic),
+			"Report race rejects a Bailiff whose effective behavior is hold")
+	var friendly := control.duplicate(true)
+	friendly.missions.learning_the_truth.objective.guard_character = "knight"
+	var guard_errors := Catalog.validate(friendly)
+	var guard_diagnostic := "\n".join(guard_errors).to_lower()
+	_check(guard_errors.size() == 1 and "missions.learning_the_truth.objective.guard_character" in guard_diagnostic,
+		"Report race rejects a friendly hero as the guard character")
+
+
+func _test_intervention_provider() -> void:
+	# Test-owned catalog and participants, independent of the shipped mission.
+	var defs: Dictionary = RulesFixture.definitions()
+	for profile in defs.classes.values():
+		profile.erase("behavior")
+	defs.missions.fixture.failures = [{"handler": "party_wiped", "event": "Party lost"}]
+	defs.encounters.fixture.placements.append({"id": "guard", "character": "harpooner", "at": [7, 1]})
+	defs.boards.fixture.locations.exit = [0, 2]
+	defs.missions.fixture.objective = {"handler": "intervention", "subject": "civilian",
+		"protected": "harpooner", "guard": "guard", "exit": "exit", "text": "Intervene or escort.",
+		"victory_text": "Won.", "defeat_text": "Lost.", "victory_event": "Won."}
+	defs.abilities["intervene"] = {"label": "Intervene", "help": "Intervene nearby.",
+		"handler": "intervene", "params": {}, "targeting": {"kind": "entity", "range": 1}}
+	var baseline := Catalog.validate(defs)
+	_check(baseline.is_empty(), "controlled intervention provider is valid: " + str(baseline))
+	var state := Rules.new().new_game(defs, "fixture")
+	_check(not state.is_empty(), "controlled intervention fixture opens")
+	if not state.is_empty():
+		var targets := Rules.new().targets(state, "knight", "intervene")
+		_check(targets.any(func(target: Dictionary) -> bool: return target.get("id") == "civilian"),
+			"valid Intervene provider targets the adjacent civilian")
+	var civilian_only := defs.duplicate(true)
+	civilian_only.abilities.intervene.targeting["teams"] = ["civilian"]
+	var control_errors := Catalog.validate(civilian_only)
+	_check(control_errors.is_empty(), "civilian-only provider with civilian subject validates: " + str(control_errors))
+	var excluded_subject := civilian_only.duplicate(true)
+	for placement in excluded_subject.encounters.fixture.placements:
+		if placement.id == "civilian":
+			placement.character = "harpooner"
+	var subject_errors := Catalog.validate(excluded_subject)
+	var subject_diagnostic := "\n".join(subject_errors).to_lower()
+	_check(subject_errors.size() == 1 and "missions.fixture.objective.subject" in subject_diagnostic
+		and "civilian" in subject_diagnostic,
+		"non-civilian intervention subject is rejected with a subject diagnostic")
+	var absent := defs.duplicate(true)
+	absent.abilities.erase("intervene")
+	var absent_errors := "\n".join(Catalog.validate(absent)).to_lower()
+	_check("intervene" in absent_errors, "missing reserved Intervene provider is rejected with a relevant diagnostic")
+	for variant in ["absent", "too_far"]:
+		var invalid := defs.duplicate(true)
+		if variant == "absent":
+			invalid.abilities.intervene.targeting.erase("range")
+		else:
+			invalid.abilities.intervene.targeting.range = 2
+		var errors := "\n".join(Catalog.validate(invalid)).to_lower()
+		_check("intervene" in errors and "range" in errors,
+			"Intervene " + variant + " range is rejected with a relevant diagnostic")
+	var excluded_team := defs.duplicate(true)
+	excluded_team.abilities.intervene.targeting["teams"] = ["heroes"]
+	var team_errors := "\n".join(Catalog.validate(excluded_team)).to_lower()
+	_check("intervene" in team_errors and ("teams" in team_errors or "targeting" in team_errors),
+		"Intervene provider excluding the civilian team is rejected with a relevant diagnostic")
+	var excluded_capability := defs.duplicate(true)
+	excluded_capability.abilities.intervene.targeting["capabilities"] = ["commandable"]
+	var capability_errors := "\n".join(Catalog.validate(excluded_capability)).to_lower()
+	_check("intervene" in capability_errors and ("capabilities" in capability_errors or "targeting" in capability_errors),
+		"Intervene provider requiring a capability the civilian lacks is rejected with a relevant diagnostic")
 
 
 func _test_full_catalog(defs: Dictionary) -> void:

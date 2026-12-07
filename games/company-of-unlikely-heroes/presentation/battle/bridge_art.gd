@@ -77,6 +77,8 @@ var _story_art: Dictionary = {}
 var _side_road_art: Dictionary = {}
 var _stock_mission_props: Dictionary = {}
 var _finale_entry_cues: Array = []
+var _tactical_badges: Array = []
+var _tactical_badges_on_ink := false
 var _pending_corpse_rise: Dictionary = {}
 var _finale_entries_above_scenery := false
 var _side_road_fall: Dictionary = {}
@@ -326,6 +328,19 @@ func set_render_state(cells: Dictionary, units: Array, overlay: Dictionary = {},
 
 
 ## These are the installed rows consumed by the tactical draw pass.
+func set_tactical_badges(rows: Array, on_ink: bool) -> void:
+	_tactical_badges = rows.duplicate(true)
+	_tactical_badges_on_ink = on_ink
+
+
+func tactical_badge_snapshot() -> Array:
+	return _tactical_badges.duplicate(true)
+
+
+func tactical_badges_on_ink() -> bool:
+	return _tactical_badges_on_ink
+
+
 func story_tactical_snapshot() -> Dictionary:
 	return {"props": _story_props().duplicate(true), "entries": _story_art.get("entries", []).duplicate(true),
 		"badges": _story_art.get("badges", []).duplicate(true),
@@ -1102,6 +1117,21 @@ func _draw_tactical() -> void:
 func _draw_stock_mission_props() -> void:
 	for row: Dictionary in _stock_mission_props.get("props", []):
 		_at(_tile_origin(row.cell))
+		if row.kind == "holding_place":
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false)
+			continue
+		if row.kind == "passage":
+			var first := _tile_origin(row.cells.front())
+			var last := _tile_origin(row.cells.back())
+			_at(first)
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, (last - first).abs() + TILE), false)
+			continue
+		if row.kind == "approach":
+			if row.edge == "bottom":
+				_at(_tile_origin(row.cell) + Vector2(0, TILE.y), 0.0, Vector2(1, -1))
+			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2.ZERO, TILE), false, Color(0.76, 0.76, 0.76, 1.0))
+			_at(_tile_origin(row.cell))
+			continue
 		if row.kind == "pen_fence":
 			_ink_canvas.draw_texture_rect(row.texture, Rect2(Vector2(-8, -19), Vector2(126, 439)), false)
 			continue

@@ -2,6 +2,7 @@ extends Control
 ## Noninteractive marks drawn in the same space as the live tactical board.
 
 const BridgeArt := preload("res://presentation/battle/bridge_art.gd")
+const BattleCues := preload("res://presentation/battle/battle_cues.gd")
 const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const ReactionMarks := preload("res://presentation/battle/reaction_marks.gd")
 const GRAPHITE := Color("#44392e")
@@ -149,6 +150,8 @@ func _draw() -> void:
 		var target := _board.cell_center(context_cell)
 		_tag(context_text, target + Vector2(0.0, -step.y * 0.67), true)
 	_board.draw_finale_entries_on(self)
+	if _board.tactical_badges_on_ink():
+		BattleCues.draw_badges(self, _board, _board.tactical_badge_snapshot())
 
 
 func _forecast_alchemy_mark(reaction: Dictionary, step: Vector2) -> void:

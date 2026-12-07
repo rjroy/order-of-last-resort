@@ -193,6 +193,7 @@ func _schedule(mission: String) -> void:
 		_check(_refresh().get("badges", []).is_empty(), mission + " shows no wave beyond the deadline")
 	elif mission == "modest_retirement":
 		_check(next.get("badges", []).is_empty(), mission + " has no past schedule tabs")
+		_expect_entry_glyphs(SPECS[mission].cells, [], mission + " consumed wave")
 
 
 func _blocked_projection() -> void:
@@ -247,6 +248,7 @@ func _incompatible_eviction_inspection() -> void:
 
 func _badges(view: Dictionary, cells: Array, round_number: int) -> void:
 	var rows: Array = view.get("badges", [])
+	_expect_entry_glyphs(SPECS[scene.get("_state").mission_id].cells, cells, "Dragon wave")
 	_check(rows.size() == cells.size(), "Only the next schedule has tabs for round %d" % round_number)
 	for cell: Vector2i in cells:
 		var matches := rows.filter(func(row): return row.get("cell") == cell and row.get("round") == round_number)
@@ -257,6 +259,21 @@ func _badges(view: Dictionary, cells: Array, round_number: int) -> void:
 		_check(row.get("direction") == (Vector2i.RIGHT if cell.x == 0 else Vector2i.LEFT),
 			"Scheduled tab points inward at %s" % cell)
 		_check(row.get("blocked") == false, "Future schedule is not asserted blocked from current occupancy")
+
+
+func _expect_entry_glyphs(all_cells: Array, active_cells: Array, context: String) -> void:
+	if not board.has_method("tactical_badge_snapshot"):
+		_check(false, context + " exposes installed tactical badges")
+		return
+	var rows: Variant = board.call("tactical_badge_snapshot")
+	_check(rows is Array, context + " badge snapshot is an Array")
+	if not rows is Array:
+		return
+	for cell: Vector2i in all_cells:
+		var matching: Array = rows.filter(func(row): return row is Dictionary \
+			and row.get("cell") == cell and row.get("glyph") == "E")
+		_check(matching.size() == (1 if cell in active_cells else 0),
+			"%s has exactly one E at each active entry and none at inactive %s" % [context, cell])
 
 
 func _check(condition: bool, message: String) -> void:

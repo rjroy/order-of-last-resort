@@ -7,7 +7,7 @@
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
         "handler": "stair_control", "control": "control", "passage": "passage", "required_turns": 2,
-        "text": "Hold the stair. At the end of two consecutive rounds, a living deployed hero must occupy the control at D3 and no living enemy may occupy any part of the public passage at E3–G3. Different heroes may hold the control. If either condition fails, the count resets. If the company falls, the mission is lost.",
+        "text": "Hold the stair. Hold D3 with a living deployed hero and keep the public passage at E3–G3 clear of living enemies at two consecutive round ends. Different heroes may hold D3. If either condition fails, the count resets. If the company falls, the mission is lost.",
         "victory_text": "The stair passes to the ward stewards.",
         "defeat_text": "The company cannot secure the stair.",
         "victory_event": "The company secures the stair."

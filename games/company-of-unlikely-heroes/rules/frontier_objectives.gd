@@ -338,7 +338,7 @@ static func add_noise(state: Dictionary, actor: Dictionary, handler: String, eve
 		{"unit_id": actor.id, "amount": amount, "noise": objective.noise, "threshold": objective.threshold})
 
 
-static func progress(state: Dictionary) -> Dictionary:
+static func progress(state: Dictionary, include_dragon_wave := true) -> Dictionary:
 	var objective: Dictionary = state.objective
 	match objective.handler:
 		"stair_pursuit":
@@ -411,11 +411,12 @@ static func progress(state: Dictionary) -> Dictionary:
 				objective.noise, objective.threshold, Board.coordinate(objective.treasure)]}
 		"warning_bell":
 			return {"text": "Rumble %d / %d · Bell %s · Aura silent; most hero abilities +2, performance +3 · Quiet hero round: -1%s" % [
-				objective.noise, objective.threshold, Board.coordinate(objective.treasure), _dragon_wave_label(state)]}
+				objective.noise, objective.threshold, Board.coordinate(objective.treasure),
+				_dragon_wave_label(state) if include_dragon_wave else ""]}
 		"ritual":
 			return {"text": "%d / %d circles occupied · %d / %d consecutive rounds%s" % [
 				_occupied_circles(state), objective.circles.size(), objective.held_turns, objective.required_turns,
-				_dragon_wave_label(state) if state.get("mission_id") == "one_last_flight" else ""]}
+				_dragon_wave_label(state) if include_dragon_wave and state.get("mission_id") == "one_last_flight" else ""]}
 		"wagon":
 			var wagon := Board.entity(state, objective.subject)
 			if wagon.is_empty():
@@ -429,7 +430,8 @@ static func progress(state: Dictionary) -> Dictionary:
 			var door := Board.entity(state, objective.subject)
 			return {"text": "Cave door %d / %d HP · Siege %d / %d rounds%s" % [
 				door.get("hp", 0), door.get("max_hp", 0),
-				state.round if state.outcome == "victory" else state.round - 1, objective.turns, _dragon_wave_label(state)]}
+				state.round if state.outcome == "victory" else state.round - 1, objective.turns,
+				_dragon_wave_label(state) if include_dragon_wave else ""]}
 		"dragon_escort":
 			var dragon := Board.entity(state, objective.subject)
 			var route := "%s → %s" % [Board.coordinate(dragon.position), Board.coordinate(objective.destination)]
@@ -439,12 +441,12 @@ static func progress(state: Dictionary) -> Dictionary:
 					Board.coordinate(objective.destination), Board.coordinate(objective.destination + cells[1] - cells[0])]
 			return {"text": "Dragon %d / %d HP · %s · Pending channels: %d%s" % [
 				dragon.get("hp", 0), dragon.get("max_hp", 0), route, objective.pending_channels.size(),
-				_dragon_wave_label(state) if state.get("mission_id") == "modest_retirement" else ""]}
+				_dragon_wave_label(state) if include_dragon_wave and state.get("mission_id") == "modest_retirement" else ""]}
 	return {}
 
 
 ## Map board cells to objective marker labels and presentation kinds.
-static func markers(state: Dictionary) -> Dictionary:
+static func markers(state: Dictionary, include_dragon_wave := true) -> Dictionary:
 	var objective: Dictionary = state.objective
 	var result: Dictionary = {}
 	match objective.handler:
@@ -508,7 +510,7 @@ static func markers(state: Dictionary) -> Dictionary:
 			for cell in objective.channels:
 				result[cell] = _marker("collapse", "Open channel" if not Board.passable(state, cell) else (
 					"Pending channel" if cell in objective.pending_channels else "Irrigation channel"))
-	if state.get("mission_id") in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+	if include_dragon_wave and state.get("mission_id") in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
 		var wave := next_dragon_wave(state)
 		for cell in wave.get("cells", []):
 			if not result.has(cell):

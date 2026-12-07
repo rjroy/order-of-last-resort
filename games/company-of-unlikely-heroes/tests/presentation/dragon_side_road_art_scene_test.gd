@@ -10,6 +10,7 @@ const SideRoadArt = preload("res://presentation/battle/side_road_art.gd")
 const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const CastPlayback = preload("res://presentation/cast/cast_playback.gd")
 const CastSprites = preload("res://presentation/cast/cast_sprites.gd")
+const Catalog = preload("res://content/catalog.gd")
 
 const NORTH := Vector2i(6, 0)
 const SOUTH := Vector2i(6, 4)
@@ -41,6 +42,7 @@ func _run() -> void:
 	_rockfall()
 	await _launch("make_an_example")
 	_hunt()
+	await _custom_catalog_boundaries()
 	for mission in ["wrong_side_of_the_door", "empty_mountain"]:
 		await _launch(mission)
 		var view := _snapshot()
@@ -125,6 +127,20 @@ func _ford() -> void:
 	var bridge := Vector2i(3, 4)
 	var original_bridge := Board.passable(state, bridge)
 	var dry := _art(_snapshot(), "props", "ford", cell, "dry")
+	var markers: Dictionary = scene.get("_objective_markers")
+	_check(markers.get(cell, {}).get("kind") == "ford", "Dry Ford has a live inspection marker")
+	board.cell_hovered.emit(cell)
+	_check("ford" in str(scene.get("_storybook_inspection")).to_lower()
+		and "ford" in board.tooltip_text.to_lower(), "Dry Ford remains named in inspection and tooltip")
+	if not board.has_method("tactical_badge_snapshot"):
+		_check(false, "Ford exposes installed tactical badges")
+	else:
+		var badges: Variant = board.call("tactical_badge_snapshot")
+		_check(badges is Array, "Ford badge snapshot is an Array")
+		if badges is Array:
+			_check(not badges.any(func(row): return row is Dictionary \
+				and row.get("cell") == cell and row.get("glyph") == "F"),
+				"Live Ford marker does not draw a generic F badge")
 	state.round = 3
 	Board.entity(state, "knight").position = cell
 	Road.finish_round(state, [])
@@ -279,6 +295,105 @@ func _hunt() -> void:
 	target.hp = 1
 	Board.entity(state, state.hunt_call.caller).hp = 0
 	_check(_rows(_refresh(), "effects", "hunt_mark").is_empty(), "Caller death clears the mark")
+
+
+func _custom_catalog_boundaries() -> void:
+	# The custom catalog deliberately reuses stock IDs. Its ford is relocated,
+	# and its Dragon wave is not announced unless show_schedule says so.
+	var data: Dictionary = Catalog.read_default()
+	data.erase("story_chains")
+	preload("res://tests/fixtures/controlled_commission.gd").remove_story_reward_reports(data)
+	for id in ["unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]:
+		data.mission_reports.erase(id)
+	data.boards.road_irrigation_board.zones.ford = [[2, 2]]
+	data.missions.ditch_right_of_way.objective.text = "Defeat every opponent. The ford at C3 closes at the end of round 3."
+	data.missions.unreasonable_eviction.objective = data.missions.ditch_right_of_way.objective.duplicate(true)
+	data.missions.unreasonable_eviction.objective.text = "Defeat every opponent."
+	for placement: Dictionary in data.encounters.dragon_eviction.placements:
+		if placement.id in ["slayer_north", "slayer_south"]:
+			placement.character = "goblin"
+	var waves: Dictionary = data.encounters.dragon_eviction.reinforcements
+	waves.erase("entries")
+	waves.entry_cycle = [{"slayer_north": [6, 0], "slayer_south": [6, 4]}]
+	waves.end_round = 9
+	waves.show_schedule = false
+	var path := ProjectSettings.globalize_path("user://ef_custom_%d_%d.json" % [
+		OS.get_process_id(), Time.get_ticks_usec()])
+	if not _write_catalog(path, data):
+		return
+	await _launch_custom("ditch_right_of_way", path)
+	if board != null:
+		var cell := Vector2i(2, 2)
+		var state: Dictionary = scene.get("_state")
+		var markers: Dictionary = scene.get("_objective_markers")
+		_check(not scene.get("_uses_builtin_catalog"), "Ford fixture uses custom catalog")
+		_check(markers.get(cell, {}).get("kind") == "ford" and Board.passable(state, cell),
+			"Custom C3 has a live walkable ford marker")
+		_check(_rows(_snapshot(), "props", "ford").is_empty(), "Custom ford has no stock ford artwork")
+		board.cell_hovered.emit(cell)
+		_check("ford" in str(scene.get("_storybook_inspection")).to_lower()
+			and "ford" in board.tooltip_text.to_lower(), "Custom ford remains inspectable")
+		if board.has_method("tactical_badge_snapshot"):
+			var badges: Array = board.call("tactical_badge_snapshot")
+			_check(badges.any(func(row): return row.get("cell") == cell and row.get("glyph") == "F"),
+				"Custom ford without artwork retains its F badge")
+		else:
+			_check(false, "Custom ford exposes installed tactical badges")
+	await _launch_custom("unreasonable_eviction", path)
+	_check_custom_wave(false)
+	waves.show_schedule = true
+	if _write_catalog(path, data):
+		await _launch_custom("unreasonable_eviction", path)
+		_check_custom_wave(true)
+	_check(DirAccess.remove_absolute(path) == OK, "Remove custom E/F catalog fixture")
+
+
+func _write_catalog(path: String, data: Dictionary) -> bool:
+	var errors := Catalog.validate(data)
+	_check(errors.is_empty(), "Custom E/F fixture validates: " + "\n".join(errors))
+	if not errors.is_empty():
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	_check(file != null, "Write custom E/F catalog fixture")
+	if file == null:
+		return false
+	file.store_string(JSON.stringify(data))
+	file.close()
+	return true
+
+
+func _launch_custom(mission: String, path: String) -> void:
+	if is_instance_valid(scene):
+		scene.queue_free()
+		await process_frame
+	scene = load("res://main.tscn").instantiate()
+	scene.configure_launch(PackedStringArray(["--mission=" + mission, "--content=" + path]))
+	viewport.add_child(scene)
+	await process_frame
+	await process_frame
+	board = scene.find_child("BridgeBoard", true, false) as Control
+	_check(scene.current_screen() == "battle" and board != null, mission + " custom catalog opens")
+
+
+func _check_custom_wave(announced: bool) -> void:
+	if board == null:
+		return
+	var state: Dictionary = scene.get("_state")
+	_check(not scene.get("_uses_builtin_catalog"), "Dragon same-ID fixture uses custom catalog")
+	var wave := Objectives.next_reinforcement_wave(state)
+	_check(wave.get("cells") == [NORTH, SOUTH] and wave.get("round") == 3,
+		"Custom fixture owns a real upcoming wave at G1 and G5")
+	_check(Objectives.shows_reinforcement_schedule(state) == announced,
+		"Custom wave schedule visibility matches the fixture")
+	var badges: Array = board.call("tactical_badge_snapshot") if board.has_method("tactical_badge_snapshot") else []
+	for cell: Vector2i in [NORTH, SOUTH]:
+		var found := badges.any(func(row): return row.get("cell") == cell and row.get("glyph") == "E")
+		_check(found == announced, "Custom %s wave E visibility at %s" % ["announced" if announced else "unannounced", cell])
+		board.cell_hovered.emit(cell)
+		var inspection := str(scene.get("_storybook_inspection")).to_lower()
+		var tooltip := board.tooltip_text.to_lower()
+		_check(("enemy entry" in inspection) == announced and ("enemy entry" in tooltip) == announced,
+			"Custom %s wave inspection and tooltip at %s" % ["announced" if announced else "unannounced", cell])
 
 
 func _check(condition: bool, message: String) -> void:

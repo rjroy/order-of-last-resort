@@ -7,7 +7,7 @@
       "default_party": ["knight", "healer", "wizard"],
       "objective": {
         "handler": "intervention", "subject": "bomber", "protected": "noble", "guard": "guard", "exit": "tragedy_exit",
-        "text": "Save all. Win by Intervening with the Bomber or getting the Noble to A3. A deployed hero must be cardinally adjacent to the Bomber and spend the round's Direct Order to Intervene. The Bomber pursues the Noble, the Guard pursues the Bomber, and the Noble moves toward A3. If any deployed hero, the Bomber, the Noble, or the Guard falls, the mission is lost, even after a winning action in the same round.",
+        "text": "Save all. Win by Intervening with the Bomber or getting Lord Voss to A3. A deployed hero must be cardinally adjacent to the Bomber and spend the round's Direct Order to Intervene. The Bomber pursues Lord Voss, the Guard pursues the Bomber, and Lord Voss moves toward A3. If any deployed hero, the Bomber, Lord Voss, or the Guard falls, the mission is lost, even after a winning action in the same round.",
         "victory_text": "The confrontation ends with everyone alive.",
         "defeat_text": "The confrontation ends in tragedy.",
         "victory_event": "The confrontation ends with everyone alive."
@@ -54,7 +54,7 @@
       }
     },
     "tragedy_noble": {
-      "class": "civilian", "label": "The Noble", "max_hp": 4,
+      "class": "civilian", "label": "Lord Voss", "max_hp": 4,
       "art_key": "enemy", "art_variant": "spear",
       "cast_key": "underneath_noble", "cast_art_key": "enemy", "cast_variant": "spear", "cast_team": "civilian",
       "cast_presentation": {"actions": {"move": {"handler": "move", "clip": "advance"}}, "hit": "hit", "defeat": "defeat"}
@@ -77,7 +77,7 @@
       "targeting": {"kind": "entity", "range": 1}
     },
     "tragedy_bomber_strike": {
-      "label": "Bomber Strike", "help": "Deals 2 damage to the adjacent Noble.",
+      "label": "Bomber Strike", "help": "Deals 2 damage to Lord Voss when adjacent.",
       "handler": "attack", "params": {"damage": 2},
       "targeting": {"kind": "entity", "range": 1, "teams": ["civilian"]}
     },

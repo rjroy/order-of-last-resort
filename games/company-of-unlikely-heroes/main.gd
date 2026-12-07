@@ -1596,6 +1596,8 @@ func _show_result() -> void:
 		"return_error": _return_error if _uses_builtin_catalog else "",
 		"conflict": _return_conflict if _uses_builtin_catalog else false,
 		"unconfirmed": _return_unconfirmed if _uses_builtin_catalog else false,
+		"watch_vignette": _uses_builtin_catalog and not _chapter_resolution_candidate(
+			_guild_profile, Adventure.terminal_receipt(_run)).is_empty(),
 		"return": _return_to_guild,
 		"discard": _discard_conflicted_return,
 	})
@@ -1662,8 +1664,17 @@ func _return_to_guild() -> void:
 
 func _chapter_resolution_for_return(before: Dictionary, settled: Dictionary, run: Dictionary) -> Dictionary:
 	var receipt: Dictionary = Adventure.terminal_receipt(run)
-	if receipt.is_empty() or settled.get("last_receipt", {}) != receipt \
-			or receipt.get("origin") != "story" or receipt.get("destination_outcome") != "victory":
+	if receipt.is_empty() or settled.get("last_receipt", {}) != receipt:
+		return {}
+	var resolution := _chapter_resolution_candidate(before, receipt)
+	if resolution.is_empty() or receipt.get("destination_id", "") not in \
+			settled.get("story_wins", {}).get(receipt.get("story_id", ""), []):
+		return {}
+	return resolution
+
+
+func _chapter_resolution_candidate(before: Dictionary, receipt: Dictionary) -> Dictionary:
+	if receipt.get("origin") != "story" or receipt.get("destination_outcome") != "victory":
 		return {}
 	var story_id := str(receipt.get("story_id", ""))
 	var destination := str(receipt.get("destination_id", ""))
@@ -1671,13 +1682,12 @@ func _chapter_resolution_for_return(before: Dictionary, settled: Dictionary, run
 	if story.is_empty():
 		return {}
 	var prior_wins: Array = before.get("story_wins", {}).get(story_id, [])
-	var saved_wins: Array = settled.get("story_wins", {}).get(story_id, [])
 	var index := StoryChains.next_chapter(story, prior_wins)
-	if destination in prior_wins or destination not in saved_wins or index < 0 \
+	if destination in prior_wins or index < 0 \
 			or story.chapters[index].destination_id != destination:
 		return {}
 	var id: String = story.chapters[index].get("resolution_vignette", "")
-	if id.is_empty():
+	if id.is_empty() or GuildHonors.story_vignette(id).is_empty():
 		return {}
 	return {"id": id, "title": _definitions.get("missions", {}).get(destination, {}).get("title", destination)}
 

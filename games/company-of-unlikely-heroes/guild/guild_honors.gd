@@ -11,16 +11,16 @@ const MAX_EXACT_JSON_INTEGER := 9007199254740991.0
 const STORY_VIGNETTES := {
 	"source_of_the_powder": {
 		"patches": [["patch-release.png", 100, 435, 1.8], ["patch-look.png", 100, 196, 3.0]],
-		"dialogue": [[0.0, "The buyer went to the noble’s estate.", "Seller"]]},
+		"dialogue": [[0.0, "The buyer went to Lord Aldren Voss’s estate.", "Seller"]]},
 	"preventing_a_tragedy": {
 		"patches": [["patch-pivot.png", 0, 110, 3.6], ["patch-exit.png", 0, 110, 4.16]],
 		"dialogue": [[0.0, "Why go after him?", "Edwin"], [1.5, "You don’t understand.", "Bomber"], [3.6, "", ""]]},
 	"bringing_this_to_an_beginning": {
 		"patches": [["patch-final.png", 579, 462, 1.8]],
-		"dialogue": [[0.0, "They work for the Noble’s steward. Why go this far?", ""]]},
+		"dialogue": [[0.0, "They work for Lord Voss’s steward. Why go this far?", ""]]},
 	"learning_the_truth": {
 		"patches": [["patch-final.png", 333, 492, 1.8]],
-		"dialogue": [[0.0, "The report exposed the bribed Bailiff and a signed order to supply the noble's attack.", ""]]},
+		"dialogue": [[0.0, "These are Lord Voss’s orders: cut the people of the Underneath off from their own farmland so he can take it. Kill anyone in his way.", ""]]},
 	"noble_villainy": {
 		"patches": [["patch-contact.png", 452, 510, 1.6]],
 		"dialogue": [[0.0, "The stair passes to the ward stewards.", ""]]},
@@ -310,13 +310,17 @@ static func vignette_rows(register: Dictionary, profile: Dictionary, defs: Dicti
 		result.append(row)
 	for story_id in defs.get("story_chains", {}):
 		var wins: Array = profile.get("story_wins", {}).get(story_id, [])
-		for chapter: Dictionary in defs.story_chains[story_id].chapters:
+		var story: Dictionary = defs.story_chains[story_id]
+		for index in story.chapters.size():
+			var chapter: Dictionary = story.chapters[index]
 			var id: String = chapter.get("resolution_vignette", "")
 			var destination: String = chapter.destination_id
 			if id.is_empty() or destination not in wins or story_vignette(id).is_empty():
 				continue
-			result.append({"id": id, "label": defs.get("missions", {}).get(destination, {}).get("title", destination),
-				"earned": true, "identity_only": false, "vignette_id": id})
+			var title: String = defs.get("missions", {}).get(destination, {}).get("title", destination)
+			result.append({"id": id, "label": title,
+				"earned": true, "identity_only": false, "vignette_id": id,
+				"requirement": "Earned by winning %s, chapter %d of %s." % [title, index + 1, story.title]})
 	return result
 
 

@@ -337,6 +337,29 @@ func _underneath_vignettes_from_history(store) -> void:
 	for index in ids.size():
 		_check((titles[index] in words) == (index < 2),
 			"Honors lists only unlocked Underneath chapter " + titles[index])
+	for index in 2:
+		var earned_row: BaseButton
+		for button in scene.find_children("*", "BaseButton", true, false):
+			if button.is_visible_in_tree() and not button.disabled \
+					and (str(button.text) == titles[index] or str(button.accessibility_name) == titles[index]):
+				earned_row = button
+				break
+		if earned_row == null:
+			_check(false, "Saved chapter vignette has a selectable entry: " + titles[index])
+			continue
+		earned_row.pressed.emit()
+		await process_frame
+		var detail := _node("HonorDetailScroll") as Control
+		var context := ""
+		if detail != null and detail.is_visible_in_tree():
+			for label in detail.find_children("*", "Label", true, false):
+				if label.is_visible_in_tree():
+					context += " " + str(label.text)
+		var lower := context.to_lower()
+		_check(str(defs.story_chains.the_underneath_rising.title).to_lower() in lower
+			and str(defs.missions[ids[index]].title).to_lower() in lower
+			and ["win", "won", "victory", "complet", "defeat"].any(func(term): return term in lower),
+			"Earned vignette explains the story arc and chapter win: " + titles[index])
 	var row: BaseButton
 	for button in scene.find_children("*", "BaseButton", true, false):
 		if button.is_visible_in_tree() and not button.disabled \

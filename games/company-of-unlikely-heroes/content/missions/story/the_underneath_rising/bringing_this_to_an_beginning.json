@@ -9,7 +9,7 @@
         "handler": "stair_pursuit", "subjects": ["pursuit_front", "pursuit_middle", "pursuit_rear"],
         "stairs": "stairs", "exit": "exit",
         "text": "Stop a guard. Defeat at least one of the three guards and keep a deployed hero alive until every guard has fallen or escaped. At each round end, living guards on F1 escape; one or two escapes do not lose the mission, but all three escaping does. Normally the guards file up A3–C3 to D3, then seek F1; Push or Pull can change their route. They can attack a hero blocking the next step or an opposing hero or summon blocking the exit. Vacant steps collapse from A3 upward only after no guard still needs them. There is no deadline.",
-        "victory_text": "Their employer: the noble's steward.",
+        "victory_text": "Their employer: Lord Voss's steward.",
         "defeat_text": "The guards escape or the company falls.",
         "victory_event": "The company stops a guard."
       },

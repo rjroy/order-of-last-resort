@@ -8,7 +8,7 @@
       "objective": {
         "handler": "seller_chase", "subject": "seller", "exits": "seller_exits",
         "text": "Corner the Seller. The exchange was witnessed, but the Buyer got away. Keep the Seller alive and leave no legal step when the Seller acts to catch them. A Seller who ends the round at G2, G3 or G4 escapes. If the Seller falls or the company is wiped out, the mission is lost. A held or incapacitated Seller is not cornered just for missing a turn. Check damaging standing orders.",
-        "victory_text": "The Seller says the Buyer went to the noble's estate.",
+        "victory_text": "The Seller says the Buyer went to Lord Aldren Voss's estate.",
         "defeat_text": "The Seller cannot provide the lead.",
         "victory_event": "The company catches the Seller."
       },

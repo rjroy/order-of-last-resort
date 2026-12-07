@@ -166,6 +166,11 @@ func _story_arc() -> bool:
 		if store.load_profile(profile_path).get("story_wins", {}) != before.get("story_wins", {}):
 			_check(false, "Chapter win is not persisted before return")
 			return false
+		var ordinary_return := _node("ReturnToGuild") as BaseButton
+		_check(ordinary_return != null and ordinary_return.is_visible_in_tree() and not ordinary_return.disabled
+			and "return" in ordinary_return.text.to_lower()
+			and ordinary_return.text.to_lower() != "watch vignette",
+			"Story chapter without a resolution vignette keeps its return action")
 		await _press("ReturnToGuild")
 		if scene.current_screen() != "commissions":
 			_check(false, "Settled chapter returns to the commission board")
@@ -279,6 +284,10 @@ func _underneath_resolution() -> void:
 		"Terminal receipt identifies the won Underneath story destination")
 	_check(store.load_profile(profile_path).get("story_wins", {}) == before.get("story_wins", {}),
 		"Winning without returning does not unlock the resolution")
+	var watch := _node("ReturnToGuild") as BaseButton
+	_check(watch != null and watch.is_visible_in_tree() and not watch.disabled
+		and watch.text == "Watch vignette",
+		"First story resolution offers Watch vignette on the result")
 	# Refuse the actual save first; no resolution may play for an unconfirmed return.
 	var lock := ProjectSettings.globalize_path(profile_path + ".migration-lock")
 	if DirAccess.make_dir_absolute(lock) != OK:
@@ -289,6 +298,9 @@ func _underneath_resolution() -> void:
 		"Blocked settlement stays on result instead of playing a vignette")
 	_check(store.load_profile(profile_path).get("story_wins", {}) == before.get("story_wins", {}),
 		"Blocked settlement does not record the win")
+	var retry := _node("ReturnToGuild") as BaseButton
+	_check(retry != null and retry.is_visible_in_tree() and not retry.disabled and retry.text == "Retry return",
+		"Failed vignette settlement offers Retry return rather than promising playback")
 	if DirAccess.remove_absolute(lock) != OK:
 		_check(false, "Remove isolated settlement lock")
 		return

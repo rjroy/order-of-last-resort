@@ -40,7 +40,7 @@
         {
           "destination_id": "preventing_a_tragedy",
           "resolution_vignette": "preventing_a_tragedy",
-          "description": "The seller sent us to a noble's estate. Someone has arrived with powder, and the guard is closing in."
+          "description": "The seller sent us to Lord Voss's estate. Someone has arrived with powder, and the guard is closing in."
         },
         {
           "destination_id": "bringing_this_to_an_beginning",
@@ -50,12 +50,13 @@
         {
           "destination_id": "learning_the_truth",
           "resolution_vignette": "learning_the_truth",
-          "description": "The guards named the noble's steward. A report in the storehouse may explain what they were doing."
+          "description": "The guards named Lord Voss's steward. A report in the storehouse may explain what they were doing.",
+          "return_note": "The report contains Lord Voss's orders to cut the people of the Underneath off from their farmland so he can take it, killing anyone in his way."
         },
         {
           "destination_id": "noble_villainy",
           "resolution_vignette": "noble_villainy",
-          "description": "The report names who ordered the attack. The public stair is under guard; the Order must secure the passage."
+          "description": "Lord Voss ordered the seizure of the Underneath's farmland. The public stair is under guard; the Order must secure the passage."
         }
       ]
     }
@@ -131,8 +132,8 @@
     },
     "preventing_a_tragedy": {
       "kind": "intervention",
-      "descriptors": ["Intervene with the bomber or escort the noble out, keeping everyone alive."],
-      "destination_descriptors": ["A bomber, a noble and a guard are converging. End the confrontation without losing anyone."]
+      "descriptors": ["Intervene with the bomber or escort Lord Voss out, keeping everyone alive."],
+      "destination_descriptors": ["A bomber, Lord Voss and a guard are converging. End the confrontation without losing anyone."]
     },
     "bringing_this_to_an_beginning": {
       "kind": "stair_pursuit",

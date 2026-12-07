@@ -9,7 +9,7 @@
         "handler": "report_race", "subject": "bailiff", "report": "report", "exit": "exit",
         "guard_character": "truth_house_guard", "guard_entries": "guard_entries",
         "text": "Get the report out. A living deployed hero must pick up the loose report at G1 and carry it to A3. The Bailiff seeks the loose report and takes it to A3; if he escapes with it, or the company falls, the mission is lost. If a hero carries it, the Bailiff pursues and attacks that hero. A fallen carrier drops the report on their tile; recover it and get to A3. The first time the Bailiff loses HP, guards attempt to enter A5 and G5 after the turns; blocked entries are skipped.",
-        "victory_text": "Signed order: supply the noble's attack.",
+        "victory_text": "Lord Voss's orders cut the people of the Underneath off from their farmland so he can take it, killing anyone in his way.",
         "defeat_text": "The report is lost.",
         "victory_event": "The company secures the report."
       },

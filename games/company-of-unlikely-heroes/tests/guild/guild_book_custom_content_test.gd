@@ -166,7 +166,13 @@ func _check_extreme_debrief_title(full_title: String, state: String) -> void:
 		var rendered := title.get_line_count()
 		_check(rendered > title.get_visible_line_count() and title.get_visible_line_count() == 2,
 			state + ": the heading visibly truncates to two lines rather than dropping the title")
-	_check(_reachable(_node("ContinueAdventure") as Control), state + ": continuation is fully in view")
+	var continuation := _node("ContinueAdventure") as BaseButton
+	if state == "Pending":
+		_check(continuation == null or not continuation.is_visible_in_tree(),
+			state + ": no disabled continuation footer consumes space")
+	else:
+		_check(_reachable(continuation) and not continuation.disabled and continuation.has_focus(),
+			state + ": enabled continuation is fully in view and focused")
 
 
 func _check_long_copy(scroll_name: String, button_name: String, description: String) -> void:

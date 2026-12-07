@@ -5,6 +5,7 @@ const PRINT_RULE := Color("#8e7753")
 const ACTION_FILLS := {"normal": "#1e4132", "hover": "#2b5642", "pressed": "#183329"}
 
 var _compact := false
+var _narrow := false
 var _layout_changes: Array[Callable] = []
 
 
@@ -15,7 +16,7 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 			add_theme_constant_override("margin_" + side, 30 if compact else 36)
 		add_theme_constant_override("margin_top", 23 if compact else 25)
 		add_theme_constant_override("margin_bottom", 29 if compact else 36)
-		page.add_theme_constant_override("separation", 6 if compact else 11))
+		page.add_theme_constant_override("separation", 4 if compact else 11))
 	var title := "Choose one reward" if model.pending else "Reward claimed"
 	var heading_row := row(page, 12)
 	var heading := stack(heading_row, 0)
@@ -31,14 +32,14 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 		subtitle += " cleared. The chosen hero keeps the upgrade until the outing ends."
 	else:
 		subtitle += " cleared."
-	_bound_title(_compact_font(text(heading, subtitle, 23, SUBTLE, "italic"), 18), "DebriefMissionTitle")
-	var hint := Control.new()
-	hint.name = "HelpHintSlot"
-	hint.set_meta("help_next_step", "Review the debrief and choose a reward before continuing." if model.pending
-		else "Review the claimed reward, then continue.")
-	hint.custom_minimum_size.y = 24
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	page.add_child(hint)
+	_bound_title(_compact_font(text(heading, subtitle, 20, SUBTLE, "italic"), 18), "DebriefMissionTitle")
+	if not model.pending:
+		var hint := Control.new()
+		hint.name = "HelpHintSlot"
+		hint.set_meta("help_next_step", "Review the claimed reward, then continue.")
+		hint.custom_minimum_size.y = 24
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.add_child(hint)
 	rule(page, PRINT_RULE).name = "MilestoneDivider"
 	if not model.receipt.is_empty():
 		_compact_font(text(page, model.receipt, 19, FOREST, "display"), 16)
@@ -47,6 +48,7 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 	else:
 		_build_settled(page, model)
 	_compact = _needs_compact_layout()
+	_narrow = get_viewport_rect().size.x < 850
 	_apply_layout()
 	get_viewport().size_changed.connect(_on_viewport_size_changed)
 
@@ -60,8 +62,10 @@ func _on_viewport_size_changed() -> void:
 	if not is_inside_tree():
 		return
 	var compact := _needs_compact_layout()
-	if compact != _compact:
+	var narrow := get_viewport_rect().size.x < 850
+	if compact != _compact or narrow != _narrow:
 		_compact = compact
+		_narrow = narrow
 		_apply_layout()
 
 
@@ -104,12 +108,6 @@ func _build_pending(page: VBoxContainer, model: Dictionary) -> void:
 			actions[index].focus_neighbor_left = actions[index].get_path_to(actions[index - 1])
 
 	_build_pending_notes(page, model.carry, model.scout_note)
-	rule(page, PRINT_RULE)
-	var footer := row(page, 16)
-	var reminder := _compact_font(strong_text(footer, "Choose a reward before continuing.", 24, RUST), 18)
-	reminder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reminder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_add_continue(footer, model)
 	if not actions.is_empty():
 		actions[0].grab_focus()
 
@@ -123,7 +121,7 @@ func _build_pending_notes(page: VBoxContainer, carry: Variant, scout_note: Strin
 	_compact_font(strong_text(company, "What carries forward", 24), 20)
 	var carry_scroll := detail_scroll(company, "PendingCarryScroll", 78, "Scroll what carries forward")
 	_layout_changes.append(func(compact: bool) -> void:
-		carry_scroll.custom_minimum_size.y = 60 if compact else 78)
+		carry_scroll.custom_minimum_size.y = 44 if compact else 78)
 	_build_carry(carry_scroll, carry, true)
 	if not scout_note.is_empty():
 		var divider := VSeparator.new()
@@ -183,7 +181,7 @@ func _add_notes(parent: VBoxContainer, scroll_name: String, heading: String, wor
 	_compact_font(strong_text(parent, heading, 24), 20)
 	var scroll := detail_scroll(parent, scroll_name, 78, "Scroll " + heading.to_lower())
 	_layout_changes.append(func(compact: bool) -> void:
-		scroll.custom_minimum_size.y = 60 if compact else 78)
+		scroll.custom_minimum_size.y = 44 if compact else 78)
 	var lines := _compact_font(text(scroll, words, points, INK, "display"), compact_points)
 	lines.name = label_name
 	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -231,17 +229,19 @@ func _build_reward(parent: Control, offer: Dictionary, pending: bool, solo: bool
 	_layout_changes.append(func(compact: bool) -> void:
 		var inset := paper.get_theme_stylebox("panel")
 		inset.set_content_margin_all(13 if compact else 19)
-		inset.set_content_margin(SIDE_TOP, 23 if compact else 26)
-		inset.set_content_margin(SIDE_BOTTOM, 12 if compact else 20)
+		inset.set_content_margin(SIDE_TOP, 15 if compact and pending else (23 if compact else 26))
+		inset.set_content_margin(SIDE_BOTTOM, 8 if compact and pending else (12 if compact else 20))
 		card.add_theme_constant_override("separation", 4 if compact else 6)
 		prose.add_theme_constant_override("separation", 4 if compact else 7)
-		var inline := compact and pending
+		var inline := pending and (compact or solo) and not (_narrow and not solo)
 		intro.vertical = not inline
 		intro.add_theme_constant_override("separation", 8 if inline else 7)
 		recipient.size_flags_vertical = Control.SIZE_SHRINK_CENTER if inline else Control.SIZE_FILL
 		if print != null:
 			if inline:
 				print.custom_minimum_size = Vector2(183, 90) if solo else Vector2(76, 52)
+			elif _narrow and pending:
+				print.custom_minimum_size = Vector2(0, 52)
 			else:
 				print.custom_minimum_size = Vector2(0, 130 if pending else (156 if compact else 230)))
 	rule(prose, PRINT_RULE)
@@ -279,6 +279,7 @@ func _add_recipient(parent: Control, offer: Dictionary) -> HBoxContainer:
 	recipient.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if offer.portrait != null:
 		var portrait := plate(recipient, offer.portrait, Vector2(52, 52), "portrait")
+		portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_layout_changes.append(func(compact: bool) -> void:
 			portrait.custom_minimum_size = Vector2.ONE * (39 if compact else 52))
 	var identity := stack(recipient, 0)

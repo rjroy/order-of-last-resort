@@ -179,10 +179,11 @@ func _story_arc() -> bool:
 		_check(receipt.get("destination_outcome") == "victory" and receipt.get("road_wins") == length - 1,
 			"Return records the actual road and destination victories")
 		var note := str(chapters[chapter_index].get("return_note", ""))
+		var settlement_text := await _settlement_details_text()
 		if not note.is_empty():
-			_check(note in _visible_text(), "Confirmed return displays the authored chapter note")
+			_check(note in settlement_text, "Confirmed return displays the authored chapter note")
 		if chapter_index < CHAPTER_IDS.size() - 1:
-			_check("chapter" in _board_status_text().to_lower(),
+			_check("chapter" in settlement_text.to_lower(),
 				"Confirmed return announces story progress separately from the next card")
 	return true
 
@@ -324,21 +325,26 @@ func _text_under(parent: Node) -> String:
 	return text
 
 
-func _board_status_text() -> String:
-	var text := ""
-	for node in scene.find_children("*", "Label", true, false):
-		if node.is_visible_in_tree() and not _inside_commission_card(node):
-			text += str(node.text) + "\n"
+func _settlement_details_text() -> String:
+	var details := _node("SettlementDetails") as BaseButton
+	if details == null or not details.is_visible_in_tree() or details.disabled:
+		_check(false, "Confirmed return offers settlement details")
+		return ""
+	details.grab_focus()
+	await _press("SettlementDetails")
+	var dialog := _node("SettlementDialog") as Control
+	if dialog == null or not dialog.is_visible_in_tree():
+		_check(false, "Settlement details opens its dialog")
+		return ""
+	var text := _text_under(dialog)
+	var close := _node("SettlementClose") as BaseButton
+	if close == null or not close.is_visible_in_tree() or close.disabled:
+		_check(false, "Settlement dialog offers Close")
+		return text
+	await _press("SettlementClose")
+	_check(scene.current_screen() == "commissions" and viewport.gui_get_focus_owner() == details,
+		"Closing settlement details restores the board and its details focus")
 	return text
-
-
-func _inside_commission_card(node: Node) -> bool:
-	var parent := node.get_parent()
-	while parent != null:
-		if str(parent.name).begins_with("CommissionCard_"):
-			return true
-		parent = parent.get_parent()
-	return false
 
 
 func _replay_preferences() -> bool:
@@ -390,9 +396,10 @@ func _replay_preferences() -> bool:
 
 
 func _set_replay(enabled: bool) -> bool:
+	await _press("Petitions")
 	var play_set := _node("PlaySet") as BaseButton
 	if not _reachable(play_set) or play_set.disabled:
-		_check(false, "Completed story exposes Play set on the board")
+		_check(false, "Completed story exposes Play set in Guild Hall")
 		return false
 	await _window_click(play_set)
 	if scene.current_screen() != "play_set" or _node("PlaySetScreen") == null:
@@ -417,8 +424,17 @@ func _set_replay(enabled: bool) -> bool:
 	_check(is_equal_approx(back.get_global_rect().position.x, toggle.get_global_rect().position.x),
 		"Back aligns with the left edge of the Play set content")
 	await _window_click(back)
+	play_set = _node("PlaySet") as BaseButton
+	if not _reachable(play_set) or play_set.disabled or viewport.gui_get_focus_owner() != play_set:
+		_check(false, "Play set Back returns to Guild Hall and focuses Play set")
+		return false
+	back = _node("BackToCommissions") as BaseButton
+	if not _reachable(back) or back.disabled:
+		_check(false, "Guild Hall exposes a visible return to the board")
+		return false
+	await _window_click(back)
 	if scene.current_screen() != "commissions":
-		_check(false, "Clicking Back returns to the commission board without hitting the toolbar")
+		_check(false, "Guild Hall Back returns to the commission board without hitting the toolbar")
 		return false
 	return true
 

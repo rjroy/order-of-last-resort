@@ -2,21 +2,55 @@ extends "res://presentation/book/guild_bound_page.gd"
 ## Compose the authored postings. Offer selection and save state stay with the scene.
 
 const PRINT_RULE := Color("#8c7654")
-const LONG_STAMP := Color("#97471f")
-const AchievementToast := preload("res://presentation/book/guild_achievement_toast.gd")
-const CONFIRMED_TOAST_SECONDS := 10.0
+# Confirmed achievement toasts use z 20; Help lives on a separate CanvasLayer.
+const SETTLEMENT_Z_INDEX := 30
+
+
+class BoardContent extends VBoxContainer:
+	var _inert := false
+	var _prior_focus: Control.FocusBehaviorRecursive
+	var _prior_mouse: Control.MouseBehaviorRecursive
+
+	func set_inert(inert: bool) -> void:
+		if inert == _inert:
+			return
+		_inert = inert
+		if inert:
+			_prior_focus = focus_behavior_recursive
+			_prior_mouse = mouse_behavior_recursive
+			focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+			mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+		else:
+			focus_behavior_recursive = _prior_focus
+			mouse_behavior_recursive = _prior_mouse
+		queue_accessibility_update()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ACCESSIBILITY_UPDATE:
+			AccessibilityServer.update_set_flag(get_accessibility_element(), AccessibilityServer.FLAG_HIDDEN, _inert)
+
 
 var _compact := false
+var _board_content: BoardContent
 var _illustrated_postings: Array[Dictionary] = []
 var _fit_queued := false
+var _settlement_dialog: Control
+var _settlement_opener: Button
+var _settlement_close: Button
+var _settlement_scroll: ScrollContainer
 
 
 func populate(page: VBoxContainer, model: Dictionary) -> void:
+	remove_child(page)
+	_board_content = BoardContent.new()
+	add_child(_board_content)
+	_board_content.add_child(page)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var viewport_size := get_viewport_rect().size
 	_compact = viewport_size.x < 1100 or viewport_size.y < 700
 	bind_cover(26 if _compact else 32, 24 if _compact else 39, 30 if _compact else 43)
 	page.add_theme_constant_override("separation", 8 if _compact else 16)
-	_build_header(page, model.guild_name, str(model.get("guild_title", "")), model.balance, model.petitions)
+	_build_header(page, model)
 	rule(page, PRINT_RULE)
 	_build_board_status(page, model)
 	if not str(model.get("warning", "")).is_empty():
@@ -32,101 +66,42 @@ func populate(page: VBoxContainer, model: Dictionary) -> void:
 		var right := actions[index]
 		left.focus_neighbor_right = left.get_path_to(right)
 		right.focus_neighbor_left = right.get_path_to(left)
-	_build_footer(page, model)
 	if not actions.is_empty():
 		actions[0].grab_focus()
 	_queue_illustration_fit()
 
 
-func _build_footer(page: Control, model: Dictionary) -> void:
-	var foot := BoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
-	page.add_child(foot)
-	var note_slot := MarginContainer.new()
-	note_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	note_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(note_slot)
-	var note := text(note_slot, "The mission count includes the final mission.", 16 if _compact else 21, INK, "italic")
-	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var awards: Dictionary = model.get("honors_awards", {})
-	if not awards.is_empty():
-		_show_footer_award(note_slot, note, awards, model.get("honors_catch_up", false))
-	var utility := HFlowContainer.new()
-	utility.alignment = FlowContainer.ALIGNMENT_END
-	utility.add_theme_constant_override("h_separation", 8 if _compact else 10)
-	foot.add_child(utility)
-	var footer_button_points := 17 if _compact else 20
-	var honors: Callable = model.get("honors", Callable())
-	if honors.is_valid():
-		var register := button(utility, "GuildHonors", "Guild honors")
-		_style_button(register, footer_button_points, false)
-		register.accessibility_description = "Browse guild honors and choose a title to display."
-		register.pressed.connect(honors)
-	var play_set: Callable = model.get("play_set", Callable())
-	if play_set.is_valid():
-		var play_set_button := button(utility, "PlaySet", "Play set")
-		_style_button(play_set_button, footer_button_points, false)
-		play_set_button.accessibility_description = "Choose completed stories to include in future boards."
-		play_set_button.pressed.connect(play_set)
-	var replay_practice: Callable = model.get("replay_practice", Callable())
-	if replay_practice.is_valid():
-		var replay := button(utility, "ReplayPractice", "Replay practice")
-		_style_button(replay, footer_button_points, false)
-		replay.tooltip_text = "Repeat the Founders’ Drill with the three starter heroes. No guild progress changes."
-		replay.accessibility_description = replay.tooltip_text
-		replay.pressed.connect(replay_practice)
-	utility.visible = utility.get_child_count() > 0
-	var reflow := func() -> void:
-		var gap := utility.get_theme_constant("h_separation")
-		var required_width := float(gap * maxi(0, utility.get_child_count() - 1))
-		for action: Control in utility.get_children():
-			required_width += action.get_combined_minimum_size().x
-		var available := get_viewport_rect().size.x - 2.0 * get_theme_constant("margin_left")
-		foot.vertical = utility.visible and required_width + 238.0 > available
-		utility.custom_minimum_size.x = 0.0 if foot.vertical else required_width
-	resized.connect(reflow)
-	reflow.call()
-
-
-func _show_footer_award(slot: Control, note: Label, awards: Dictionary, catch_up: bool) -> void:
-	var status := "Earned"
-	var compact_status := status
-	if catch_up:
-		status = "Earned from your guild record"
-	elif awards.reward_kind == "vignette":
-		status = "Vignette unlocked"
-		compact_status = "Unlocked"
-	var toast := AchievementToast.new()
-	slot.add_child(toast)
-	toast.expired.connect(note.show)
-	note.hide()
-	toast.present(awards, status, compact_status, _face, 16 if _compact else 19, CONFIRMED_TOAST_SECONDS)
-
-
-func _build_header(page: Control, guild_name: String, guild_title: String, points: int,
-		open_petitions: Callable) -> void:
+func _build_header(page: Control, model: Dictionary) -> void:
+	var guild_name: String = model.guild_name
+	var guild_title := str(model.get("guild_title", ""))
+	var points: int = model.balance
+	var open_petitions: Callable = model.petitions
 	var narrow := get_viewport_rect().size.x < 800
 	var header := stack(page, 2)
-	var masthead := row(header, 14 if narrow else 24)
+	var masthead := row(header, 12)
 	var heading := _inset_heading(masthead)
-	strong_text(heading, "Commission board", 35 if narrow else (41 if _compact else 50))
-	var identity_row := row(header, 12) if narrow else masthead
-	var identity := _inset_heading(identity_row) if narrow else heading
+	var board_title := strong_text(heading, "Commission board", 35 if narrow else (41 if _compact else 50))
+	board_title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var identity_band := row(header, 12) if narrow else masthead
+	var identity := stack(_inset_heading(identity_band) if narrow else heading, -3)
 	var guild := text(identity, guild_name, 18 if narrow else (19 if _compact else 24), SUBTLE, "display")
-	guild.max_lines_visible = 2
+	guild.name = "BoardGuildName"
+	guild.autowrap_mode = TextServer.AUTOWRAP_OFF
+	guild.max_lines_visible = 1
 	guild.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	guild.tooltip_text = guild_name
 	guild.accessibility_name = guild_name
 	if not guild_title.is_empty():
 		var title := text(identity, guild_title, 16 if _compact else 20, FOREST, "italic")
 		title.name = "GuildTitle"
+		title.autowrap_mode = TextServer.AUTOWRAP_OFF
 		title.max_lines_visible = 1
 		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		title.tooltip_text = guild_title
 		title.accessibility_name = guild_title
-	var ledger := row(identity_row, 10 if narrow else (14 if _compact else 24))
-	ledger.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var accounts := stack(identity_band, 3)
+	var ledger := row(accounts, 10 if narrow else (14 if _compact else 24))
+	ledger.name = "GuildLedger"
 	if narrow and not open_petitions.is_valid():
 		ledger.hide()
 	if open_petitions.is_valid():
@@ -134,7 +109,7 @@ func _build_header(page: Control, guild_name: String, guild_title: String, point
 			INK, "display")
 		balance.autowrap_mode = TextServer.AUTOWRAP_OFF
 		balance.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var petitions := button(ledger, "Petitions", "Guild petitions")
+		var petitions := button(ledger, "Petitions", "Guild Hall")
 		petitions.custom_minimum_size = Vector2(136, 39) if narrow \
 			else (Vector2(147, 39) if _compact else Vector2(202, 49))
 		_style_button(petitions, 18 if narrow else (20 if _compact else 25), false)
@@ -145,6 +120,92 @@ func _build_header(page: Control, guild_name: String, guild_title: String, point
 	utility.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	utility.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	(masthead if narrow else ledger).add_child(utility)
+	var receipt := str(model.get("receipt", ""))
+	if not receipt.is_empty():
+		_build_settlement(accounts, receipt, str(model.get("receipt_summary", receipt)))
+
+
+func _label_width(label: Label) -> float:
+	return ceilf(label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT,
+		-1, label.get_theme_font_size("font_size")).x)
+
+
+func _build_settlement(parent: Control, receipt: String, summary: String) -> void:
+	var pair := row(parent, 5)
+	pair.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var summary_label := text(pair, summary, 16 if _compact else 19, SUBTLE, "display")
+	summary_label.name = "SettlementSummary"
+	summary_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	summary_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	summary_label.custom_minimum_size.x = minf(_label_width(summary_label), 216 if _compact else 300)
+	summary_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	summary_label.tooltip_text = summary
+	_settlement_opener = button(pair, "SettlementDetails", "…")
+	_settlement_opener.accessibility_name = "Open settlement details"
+	_settlement_opener.tooltip_text = "View the full commission settlement"
+	_style_button(_settlement_opener, 18 if _compact else 20, false)
+	_settlement_opener.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_settlement_opener.pressed.connect(_open_settlement.bind(receipt))
+
+
+func _open_settlement(receipt: String) -> void:
+	if is_instance_valid(_settlement_dialog):
+		return
+	var overlay := Control.new()
+	overlay.name = "SettlementDialog"
+	overlay.z_index = SETTLEMENT_Z_INDEX
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.focus_mode = Control.FOCUS_ALL
+	_board_content.set_inert(true)
+	add_child(overlay)
+	_settlement_dialog = overlay
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.65)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(shade)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel := inset(center, PAPER, RULE, 18, 16)
+	panel.custom_minimum_size = Vector2(minf(580.0, size.x - 80.0), minf(330.0, size.y - 80.0))
+	var body := stack(panel, 10)
+	strong_text(body, "Commission settlement", 24)
+	var region := detail_scroll(body, "SettlementReceiptScroll", 120, "Scroll settlement details")
+	_settlement_scroll = region
+	var copy := text(region, receipt, 18, INK, "display")
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var close := button(body, "SettlementClose", "Close")
+	_settlement_close = close
+	_style_button(close, 18, false)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_END
+	close.pressed.connect(_close_settlement)
+	close.grab_focus()
+
+
+func _close_settlement() -> void:
+	if is_instance_valid(_settlement_dialog):
+		_settlement_dialog.queue_free()
+		_settlement_dialog = null
+	_board_content.set_inert(false)
+	if is_instance_valid(_settlement_opener):
+		_settlement_opener.grab_focus()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_settlement_dialog) or is_help_covered():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_close_settlement()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev"):
+		var bar := _settlement_scroll.get_v_scroll_bar()
+		if bar.focus_mode != Control.FOCUS_NONE and get_viewport().gui_get_focus_owner() != bar:
+			bar.grab_focus()
+		else:
+			_settlement_close.grab_focus()
+		get_viewport().set_input_as_handled()
 
 
 func _inset_heading(parent: Control) -> VBoxContainer:
@@ -160,8 +221,6 @@ func _build_board_status(page: Control, model: Dictionary) -> void:
 	if model.refresh_failed:
 		text(notices, "The board wasn’t refreshed. These commissions are from the current saved guild.",
 			17 if _compact else 20, RUST, "display")
-	if not str(model.receipt).is_empty():
-		text(notices, model.receipt, 16 if _compact else 19, SUBTLE, "display")
 	for status: Array in [
 		["honors_warning", "HonorsWarning", RUST],
 		["title_warning", "BoardTitleWarning", RUST],
@@ -191,23 +250,19 @@ func _build_posting(row_of_postings: Control, index: int, offer: Dictionary) -> 
 	if not story_title.is_empty():
 		story_label = "Story: %s · Chapter %d of %d" % [story_title, offer.chapter_number, offer.chapter_count]
 		text(detail, story_label, 17 if _compact else 20, FOREST, "display").name = "StoryLabel_%d" % index
-	var destination := strong_text(detail, offer.title, 28 if _compact else 38)
-	destination.add_theme_constant_override("line_spacing", -5)
-	destination.custom_minimum_size.y = 51 if _compact else 73
-	_mission_stamp(detail, offer.length)
+	_posting_headline(detail, offer.title, offer.length)
 	text(detail, offer.description, 17 if _compact else 20, INK, "display").name = "CommissionText_%d" % index
 	if illustration != null:
-		_illustrated_postings.append({"art": illustration, "region": region, "detail": detail})
+		_illustrated_postings.append({"art": illustration, "region": region})
 		region.resized.connect(_queue_illustration_fit)
-		detail.minimum_size_changed.connect(_queue_illustration_fit)
 
 	rule(contents, PRINT_RULE)
 	var choose := button(contents, "Commission_%d" % index, "Choose commission", "ClothButton")
-	choose.custom_minimum_size.y = 45 if _compact else 53
+	choose.custom_minimum_size.y = 38 if _compact else 42
 	choose.accessibility_name = "Choose commission: " + offer.title
 	choose.accessibility_description = "%d missions. " % offer.length \
 		+ ("%s. " % story_label if not story_label.is_empty() else "") + offer.description
-	var caption_size := 22 if _compact else 30
+	var caption_size := 19 if _compact else 23
 	_style_button(choose, caption_size, true)
 	# The caption must not make the three postings wider than the board.
 	choose.clip_text = true
@@ -236,37 +291,38 @@ func _fit_illustrations() -> void:
 	_fit_queued = false
 	if not is_inside_tree():
 		return
-	# Keep the paintings aligned, but give the text first claim on their
-	# shared height after allowing a recognizable print on compact boards.
-	var height := 145.0 if _compact else 229.0
+	# Give every painting the same share of the available art/detail budget.
+	# Prose scrolls independently, so a long posting cannot shrink every image.
 	var narrow := get_viewport_rect().size.x < 800
-	var print_floor := (64.0 if narrow else 74.0) if _compact else 0.0
+	var height := 100.0 if narrow else (140.0 if _compact else 200.0)
 	var reading_floor := 132.0 if narrow else 146.0
 	for posting in _illustrated_postings:
-		# Resizing the painting trades height with the scroll region; it does
-		# not change their combined budget.
 		var budget: float = posting.art.size.y + posting.region.size.y
 		if posting.region.size.x <= 0.0 or budget <= 0.0:
 			return # The region's resize signal will retry after container layout.
-		var text_height: float = posting.detail.get_combined_minimum_size().y
-		height = minf(height, floorf(budget - text_height))
-		print_floor = minf(print_floor, floorf(budget - reading_floor))
-	height = maxf(height, maxf(print_floor, 0.0))
+		height = minf(height, maxf(0.0, floorf(budget - reading_floor)))
 	for posting in _illustrated_postings:
 		posting.art.custom_minimum_size.y = height
 
 
-func _mission_stamp(detail: Control, length: int) -> void:
-	var long_offer := length == 10
-	var badge := PanelContainer.new()
-	var fill := Color("#f5e4c1") if long_offer else Color("#f0d9af")
-	var edge := LONG_STAMP if long_offer else Color("#a68958")
-	badge.add_theme_stylebox_override("panel", _box(fill, edge, 2 if long_offer else 1, 4, 12,
-		2 if _compact else 5))
-	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	detail.add_child(badge)
-	text(badge, "%d missions" % length, 19 if _compact else 23,
-		LONG_STAMP if long_offer else INK, "display").autowrap_mode = TextServer.AUTOWRAP_OFF
+func _posting_headline(parent: Control, destination: String, length: int) -> void:
+	var headline := RichTextLabel.new()
+	headline.name = "PostingHeadline"
+	headline.fit_content = true
+	headline.scroll_active = false
+	headline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	headline.add_theme_font_override("normal_font", _strong_face)
+	var title_points := 26 if get_viewport_rect().size.x < 800 else (28 if _compact else 38)
+	headline.add_theme_font_size_override("normal_font_size", title_points)
+	headline.add_theme_color_override("default_color", INK)
+	headline.add_theme_constant_override("line_separation", -3)
+	parent.add_child(headline)
+	# Push spans rather than interpreting authored titles as BBCode.
+	headline.add_text(destination)
+	headline.push_font(_face, 16 if _compact else 19)
+	headline.push_color(SUBTLE)
+	headline.add_text("  · %d missions" % length)
+	headline.pop_all()
 
 
 func _style_button(action: Button, points: int, primary: bool) -> void:

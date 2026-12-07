@@ -66,8 +66,8 @@ homepage remains unchanged.
 
 Win and settle three stock campaign commissions with Marta and Edwin in the
 company to unlock **Not So Bad**. The third hero can change between outings.
-Wins already in the guild record count. Open **Guild honors → Vignettes** from
-the Commission Board to watch or replay it.
+Wins already in the guild record count. Open **Guild Hall → Guild honors →
+Vignettes** from the Commission Board to watch or replay it.
 
 To preview Marta and Edwin without using a guild save:
 
@@ -102,15 +102,15 @@ In the first fight, inspect the forecast for who stands next to a dying Bomber. 
 
 ### Take a commission
 
-The normal launch opens the illustrated guild book as the game, not a separate mockup. Name your guild and select **Create guild** on first launch. A new stock guild starts with a practice lesson using the Knight, Healer and Caster. Complete it or select **Skip** to reach the commission board; either way, practice has no payout or effect on guild progress. You can replay it from the board. Existing guilds go straight to the board, including after leaving during practice. The board offers three commissions: two of **5 missions** and one of **10 missions**, each counting its named finale. Use **Choose commission**, then **Recruit** three distinct heroes from the available roster. Use **Earlier** and **Later** to set deployment order: the top hero acts first, and the order also determines starting positions. Select **Read field reports** once your company is ready.
+The normal launch opens the illustrated guild book as the game, not a separate mockup. Name your guild and select **Create guild** on first launch. A new stock guild starts with a practice lesson using the Knight, Healer and Caster. Complete it or select **Skip** to reach the commission board; either way, practice has no payout or effect on guild progress. Use **Guild Hall → Replay practice** to repeat it. Existing guilds go straight to the board, including after leaving during practice. The board offers three commissions: two of **5 missions** and one of **10 missions**, each counting its named finale. Use **Choose commission**, then **Recruit** three distinct heroes from the available roster. Use **Earlier** and **Later** to set deployment order: the top hero acts first, and the order also determines starting positions. Select **Read field reports** once your company is ready.
 
 Hints are on by default. The shared **Show hints** switch in Options persists in and out of combat; turning hints off leaves practice instructions and the indexed **?** help book available. The book covers the game controls and includes engine credits.
 
 At each fork, choose between two field reports using **Take Route A** or **Take Route B**. Each describes the immediate mission and hints at the type of mission beyond it, not its exact identity. At the next fork, exactly one report matches the type hinted at by your previous choice. The commission's destination is visible from the start and both choices at the last fork lead there. After each nonfinal victory, choose one temporary hero reward if offered, then continue to the next reports or the finale.
 
-**Guild pay:** Each road victory earns 1 point; winning the destination earns 5 instead. Collect the total on returning to the guild. A defeat or forfeit earns nothing for that mission but keeps earlier wins. Four roads followed by a lost destination pay 4; the same commission completed pays 9. Standalone missions do not pay guild points.
+**Guild pay:** Each road victory earns 1 point; winning the destination earns 5 instead. Collect the total on returning to the guild. A defeat or forfeit earns nothing for that mission but keeps earlier wins. Four roads followed by a lost destination pay 4; the same commission completed pays 9. On the board, select **…** beside the last commission summary to read the full settlement. Standalone missions do not pay guild points.
 
-**Guild unlocks:** A new guild starts with the Knight, Healer and Caster. Open **Guild petitions** on the commission board to browse or filter the stock petitions. Selecting a petition previews it; only the purchase button spends points. Recruit the Bad Bard or Daft Dodger for 4 points apiece, the Mixologist or Hobby Smith for 5 apiece, or the Friendly Crypter for 6. The party still has three places. The [original petition register](../../.lore/work/games/company-of-unlikely-heroes/notes/guild-perk-catalog.md) records an earlier set.
+**Guild unlocks:** A new guild starts with the Knight, Healer and Caster. Open **Guild Hall** on the commission board to browse or filter the stock petitions. Selecting a petition previews it; only the purchase button spends points. Recruit the Bad Bard or Daft Dodger for 4 points apiece, the Mixologist or Hobby Smith for 5 apiece, or the Friendly Crypter for 6. The party still has three places. The [original petition register](../../.lore/work/games/company-of-unlikely-heroes/notes/guild-perk-catalog.md) records an earlier set.
 
 Each guild hero starts with both base abilities available for direct commands and two standing orders: one movement order and one ability order. The ability order is the normal default and expresses the hero's personality, not necessarily the best move for the party.
 
@@ -140,7 +140,7 @@ Additional orders are unlocked separately, including orders for the other base a
 - **Stay, Friend** replaces Summon Skeleton when equipped. The skeleton greets normally but does not voluntarily pursue or follow a rally. Make a Friend uses the equipped choice. Fitted Recall Skeleton moves the same skeleton without changing its stationary behavior.
 - **Shared Sample** replaces Acid when equipped. It applies one locked Acid reaction to the chosen hostile and every adjacent living character, without guaranteed Acid damage. Throw Samples uses the equipped choice. Fitted Shared Tonic instead chooses a friendly primary and shares one Potion reaction, without a built-in heal. Neither shared reaction fills the Keep the Culture bottle.
 
-**Bring the Hobby Smith:** Buy **Recruit the Hobby Smith** in **Guild petitions**, then choose a commission and recruit the Smith with two other heroes. Use **Earlier** to put the Smith first and leave his starting order on **Try This** to give a later hero a chance to use the fitting in the same round. Hammer Time and Try This are both available as direct commands; **Pursue**, the standing order for Hammer Time, is separately unlocked. **Learn Bonk and Taunt** costs 4 points; **Learn Acid** costs 5 and also requires the Mixologist to be recruited. Equip either in **Edit loadout** to replace Hammer Time without losing Try This. Acid needs its own separately unlocked order to be used on standing orders.
+**Bring the Hobby Smith:** Buy **Recruit the Hobby Smith** in **Guild Hall**, then choose a commission and recruit the Smith with two other heroes. Use **Earlier** to put the Smith first and leave his starting order on **Try This** to give a later hero a chance to use the fitting in the same round. Hammer Time and Try This are both available as direct commands; **Pursue**, the standing order for Hammer Time, is separately unlocked. **Learn Bonk and Taunt** costs 4 points; **Learn Acid** costs 5 and also requires the Mixologist to be recruited. Equip either in **Edit loadout** to replace Hammer Time without losing Try This. Acid needs its own separately unlocked order to be used on standing orders.
 
 Returning clears outing upgrades and refreshes the commission board. Guild points, permanent purchases and preferred loadouts survive. Existing guild profiles retain access to their previous recruits. There is no mid-run save.
 
@@ -165,7 +165,7 @@ All 20 built-in missions remain available for standalone play. The earlier fixed
 **The Dragon Who Retired** starts on the Commission Board at zero lifetime
 guild points. A story offer takes one of the three commission slots. Win its
 destination and return to the guild to make the next chapter eligible. After
-the last win, **Play set** lets you opt the destinations into future ordinary
+the last win, **Guild Hall → Play set** lets you opt the destinations into future ordinary
 draws. Story wins also unlock optional roads, separately from the Play set.
 
 The four dragon destinations are also available as standalone battles with the

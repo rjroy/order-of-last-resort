@@ -1,140 +1,145 @@
 extends PanelContainer
-## A timed, read-only slip. Its page supplies a safe anchor and the award batch.
-
-signal expired
+## A timed, read-only notification mounted above the book rather than on a leaf.
 
 const Book := preload("res://presentation/book/guild_book_page.gd")
 const HonorIcon := preload("res://presentation/honor_icon.gd")
-const ICON_SIDE := 24
-const ICON_GAP := 6
-const SIDE_INSET := 5
-const TOP_INSET := 2
+const EDGE_INSET := 18.0
+const ACTION_GAP := 12.0
+const PANEL_WIDTH := 360.0
 const RETURN_NOTE := "Awards are saved on return to the guild."
 
-var _caption: Label
-var _variants: PackedStringArray
-var _timer: Timer
+var _primary_actions: Array[Button]
+var _fit_queued := false
 
 
-func _init() -> void:
+func _init(primary_actions: Array[Button]) -> void:
+	_primary_actions = primary_actions
+
+
+func _ready() -> void:
 	name = "GuildAchievementToast"
+	z_index = 20
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
 	accessibility_live = AccessibilityServer.LIVE_POLITE
+	set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var parent := get_parent_control()
+	parent.resized.connect(_queue_fit)
+	minimum_size_changed.connect(_queue_fit)
+	for action in _primary_actions:
+		action.visibility_changed.connect(_queue_fit)
+		# Container layout can move a whole card without changing its button's local rect.
+		var control: Control = action
+		while control != null and control != parent:
+			if not control.item_rect_changed.is_connected(_queue_fit):
+				control.item_rect_changed.connect(_queue_fit)
+			control = control.get_parent_control()
 
 
-func present(batch: Dictionary, status: String, compact_status: String, font: Font,
-		points: int, seconds: float) -> void:
-	var title := "%s: %s" % [status, batch.label]
-	var full := "%s · %s" % [title, batch.deed]
-	var extra := int(batch.extra_count)
-	var variants := PackedStringArray([
-		"%s · +%d more" % [full, extra] if extra > 0 else full,
-		full,
-		"%s · %s" % [title, batch.compact_deed],
-		"%s: %s · %s" % [compact_status, batch.label, batch.compact_deed],
-	])
-	var spoken := "%s. %s." % [title, batch.deed]
-	if extra > 0:
-		spoken += " %d more." % extra
-	_start(batch, variants, variants[-1], spoken, font, points, seconds)
+func present_award(batch: Dictionary, catch_up: bool, seconds: float) -> void:
+	var status := "Earned"
+	if catch_up:
+		status = "Earned from your guild record"
+	elif batch.reward_kind == "vignette":
+		status = "Vignette unlocked"
+	_present(batch, "%s: %s" % [status, batch.label], batch.deed, seconds)
 
 
-## Insert only for the life of the slip, and only if the book has room outside its actions.
-func present_milestone(divider: Control, batch: Dictionary, seconds: float) -> bool:
-	var page := divider.get_parent() as VBoxContainer
-	var leaf := page.get_parent() as MarginContainer
-	var viewport := leaf.get_viewport_rect().size
-	var icon_size := HonorIcon.dimensions(ICON_SIDE, batch.rank_label, true)
-	var width := minf(leaf.size.x, viewport.x) - leaf.get_theme_constant("margin_left") \
-		- leaf.get_theme_constant("margin_right") - icon_size.x - ICON_GAP - 2 * SIDE_INSET
-	var height := minf(leaf.size.y, viewport.y) - leaf.get_theme_constant("margin_top") \
-		- leaf.get_theme_constant("margin_bottom")
-	var font := page.get_theme_default_font()
-	var points := 16 if viewport.x < 1100 or viewport.y < 700 else 18
-	var title := "Milestone reached: %s" % batch.label
-	var extra := int(batch.extra_count)
-	var full := "%s · %s" % [title, RETURN_NOTE]
-	var variants := PackedStringArray([
-		"%s · +%d more · %s" % [title, extra, RETURN_NOTE] if extra > 0 else full,
-		full,
-		"%s\n%s" % [title, RETURN_NOTE],
-	])
-	if _text_width(title, font, points) > width or _text_width(RETURN_NOTE, font, points) > width:
-		return false
-	var initial := _fitting_copy(variants, font, points, width)
-	var lines := initial.count("\n") + 1
-	var text_height := ceilf(font.get_height(points)) * lines \
-		+ page.get_theme_constant("line_spacing", "Label") * (lines - 1)
-	var needed := maxf(icon_size.y, text_height) + 2 * TOP_INSET + page.get_theme_constant("separation")
-	if page.get_combined_minimum_size().y + needed > height:
-		return false
-
-	var spoken := "%s. " % title
-	if extra > 0:
-		spoken += "%d more milestones. " % extra
-	page.add_child(self)
-	page.move_child(self, divider.get_index() + 1)
-	_start(batch, variants, initial, spoken + RETURN_NOTE, font, points, seconds)
-	return true
+func present_milestone(batch: Dictionary, seconds: float) -> void:
+	_present(batch, "Milestone reached: %s" % batch.label, RETURN_NOTE, seconds)
 
 
-func _start(batch: Dictionary, variants: PackedStringArray, initial: String, spoken: String,
-		font: Font, points: int, seconds: float) -> void:
-	_variants = variants
-	accessibility_name = spoken
-	add_theme_stylebox_override("panel", Book._box(Book.PALE, Book.RULE, 1, 3, SIDE_INSET, TOP_INSET))
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", ICON_GAP)
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(line)
-	HonorIcon.mount(line, batch.icon_id, batch.rank_label, ICON_SIDE, null, true)
+func _present(batch: Dictionary, title: String, detail: String, seconds: float) -> void:
+	var extra := " · +%d more" % batch.extra_count if int(batch.extra_count) > 0 else ""
+	accessibility_name = "%s. %s%s" % [title, detail,
+		" %d more." % batch.extra_count if not extra.is_empty() else ""]
+	var panel := Book._box(Book.PALE, Book.BRASS, 2, 6, 13, 10)
+	panel.shadow_color = Color(0.12, 0.09, 0.06, 0.4)
+	panel.shadow_size = 6
+	panel.shadow_offset = Vector2(0, 2)
+	add_theme_stylebox_override("panel", panel)
 
-	_caption = Caption.new()
-	_caption.add_theme_font_override("font", font)
-	_caption.add_theme_font_size_override("font_size", points)
-	_caption.add_theme_color_override("font_color", Book.FOREST)
-	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_caption.text = initial
-	_caption.resized.connect(_fit_caption)
-	line.add_child(_caption)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	HonorIcon.mount(row, batch.icon_id, batch.rank_label, 24, null, true)
+	var copy := VBoxContainer.new()
+	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(copy)
+	_add_copy(copy, title, 17, Book.FOREST)
+	_add_copy(copy, detail + extra, 15, Book.INK)
+	_queue_fit()
 
-	_timer = Timer.new()
-	_timer.name = "AchievementToastTimer"
-	_timer.one_shot = true
-	_timer.ignore_time_scale = true
-	_timer.timeout.connect(_expire)
-	add_child(_timer)
-	_timer.start(seconds)
+	var timer := Timer.new()
+	timer.name = "AchievementToastTimer"
+	timer.one_shot = true
+	timer.ignore_time_scale = true
+	timer.timeout.connect(_expire)
+	add_child(timer)
+	timer.start(seconds)
 
 
-func _fit_caption() -> void:
-	if _caption.size.x <= 0.0:
+func _add_copy(parent: Control, words: String, points: int, tint: Color) -> void:
+	var caption := Caption.new()
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.add_theme_font_size_override("font_size", points)
+	caption.add_theme_color_override("font_color", tint)
+	caption.text = words
+	parent.add_child(caption)
+
+
+func _queue_fit() -> void:
+	if not _fit_queued:
+		_fit_queued = true
+		_fit_to_parent.call_deferred()
+
+
+func _fit_to_parent() -> void:
+	_fit_queued = false
+	var parent := get_parent_control()
+	if parent == null:
 		return
-	var font := _caption.get_theme_font("font")
-	var points := _caption.get_theme_font_size("font_size")
-	_caption.text = _fitting_copy(_variants, font, points, _caption.size.x)
+	var width := clampf(parent.size.x - 2.0 * EDGE_INSET, 0.0, PANEL_WIDTH)
+	offset_right = -EDGE_INSET
+	offset_left = -EDGE_INSET - width
+	# Wrapped copy updates the minimum height after the container lays out its new width.
+	var height := get_combined_minimum_size().y
+	var area := Rect2(parent.size - Vector2(EDGE_INSET + width, EDGE_INSET + height), Vector2(width, height))
+	for action_rect in _action_regions(parent):
+		if area.intersects(action_rect):
+			area.position.y = action_rect.position.y - height
+	var bottom := maxf(height, area.end.y) - parent.size.y
+	offset_bottom = bottom
+	offset_top = bottom - height
 
 
-static func _fitting_copy(variants: PackedStringArray, font: Font, points: int, width: float) -> String:
-	# Prefer dropping the extras, then shortening the deed and status.
-	# The final variant is the fallback; the label wraps it if needed.
-	for index in range(variants.size() - 1):
-		if _text_width(variants[index], font, points) <= width:
-			return variants[index]
-	return variants[-1]
-
-
-static func _text_width(words: String, font: Font, points: int) -> float:
-	return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x
+func _action_regions(parent: Control) -> Array[Rect2]:
+	var regions: Array[Rect2] = []
+	var to_local := parent.get_global_transform().affine_inverse()
+	for action in _primary_actions:
+		if not is_instance_valid(action) or not action.is_visible_in_tree():
+			continue
+		var bounds := action.get_global_rect()
+		var ancestor := action.get_parent_control()
+		while ancestor != null and ancestor != parent and bounds.has_area():
+			if ancestor.clip_contents:
+				bounds = bounds.intersection(ancestor.get_global_rect())
+			ancestor = ancestor.get_parent_control()
+		if bounds.has_area():
+			regions.append((to_local * bounds).grow_side(SIDE_TOP, ACTION_GAP))
+	# Moving bottom to top means each lift clears all previously considered controls.
+	regions.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.y > b.position.y)
+	return regions
 
 
 func _expire() -> void:
 	hide()
-	expired.emit()
+	queue_free()
 
 
 func _notification(what: int) -> void:

@@ -97,6 +97,8 @@ func _focus_after_update(action_name: String) -> void:
 func _build_header(page: Control) -> void:
 	var navigation := row(page, 12)
 	_back = Prep.back(self, navigation)
+	_back.text = "Guild Hall"
+	_back.accessibility_name = "Back to Guild Hall"
 	_back.pressed.connect(func() -> void: back_requested.emit())
 	_detail_back = Prep.back(self, navigation)
 	_detail_back.name = "BackToRegister"

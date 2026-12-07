@@ -1,5 +1,5 @@
 extends RefCounted
-## A view of what the guild can purchase, not what its company has equipped.
+## Guild Hall services and the register of what the guild can purchase.
 
 signal back_requested
 signal petition_selected(id: String)
@@ -21,10 +21,10 @@ func build(book: GuildBookPage, parent: VBoxContainer, model: Dictionary) -> voi
 	_book = book
 	_parent = parent
 	_compact = book.get_viewport_rect().size.x < 1100
-	_book.use_preparation_paper(0.55)
+	_book.use_preparation_paper(0.48)
 	var balance := int(model.get("balance", 0))
-	_build_header(parent, balance, str(model.get("return_summary", "")))
-	var spread := _book.spread(parent, 0.55, 24)
+	_build_header(parent, balance, model)
+	var spread := _book.spread(parent, 0.48, 20)
 	var options: Array = model.get("hero_filter_options", [])
 	var hero_filter := str(model.get("hero_filter", ""))
 	var groups := _groups(model.get("petitions", []), options, hero_filter)
@@ -45,34 +45,61 @@ func focus_control(name: String) -> Control:
 	return control
 
 
-func _build_header(parent: VBoxContainer, balance: int, return_summary: String) -> void:
-	var header := _book.stack(parent, 3)
-	var back := Prep.back(_book, header)
+func _build_header(parent: VBoxContainer, balance: int, model: Dictionary) -> void:
+	var header := _book.stack(parent, 2)
+	var navigation := HFlowContainer.new()
+	navigation.add_theme_constant_override("h_separation", 8)
+	header.add_child(navigation)
+	var back := Prep.back(_book, navigation)
 	back.pressed.connect(func() -> void: back_requested.emit())
-	var heading := _book.row(header, 16)
-	var title := Prep.line(_book, heading, "Guild unlocks", 49)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var points := _book.row(heading, 8)
+	_build_hall_actions(navigation, model)
+	var heading := _book.row(header, 14)
+	var identity := _book.stack(heading, 0)
+	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	Prep.text(_book, identity, "Guild Hall", 38)
+	var return_summary := str(model.get("return_summary", ""))
+	if not return_summary.is_empty():
+		var account := Prep.text(_book, identity, return_summary, 16, Prep.QUIET)
+		account.name = "PetitionReturnSummary"
+		account.max_lines_visible = 1
+		account.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		account.tooltip_text = return_summary
+	var points := _book.row(heading, 6)
 	points.name = "GuildPointBalance"
 	points.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Prep.line(_book, points, str(balance), 48, GuildBookPage.RUST)
-	var unit := Prep.line(_book, points, "guild point" if balance == 1 else "guild points", 26)
+	Prep.line(_book, points, str(balance), 34, GuildBookPage.RUST)
+	var unit := Prep.line(_book, points, "guild point" if balance == 1 else "guild points", 20)
 	unit.name = "GuildPointUnit"
 	unit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var utility := Control.new()
 	utility.name = "HelpUtilitySlot"
 	utility.custom_minimum_size = Vector2(166, 42)
+	utility.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	utility.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heading.add_child(utility)
-	if not return_summary.is_empty():
-		var account := Prep.text(_book, header, return_summary, 20, Prep.QUIET)
-		account.name = "PetitionReturnSummary"
 	var hint := Control.new()
 	hint.name = "HelpHintSlot"
-	hint.custom_minimum_size.y = 24
+	hint.custom_minimum_size.y = 20
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(hint)
 	_book.rule(parent, Prep.RULE)
+
+
+func _build_hall_actions(navigation: Control, model: Dictionary) -> void:
+	for spec: Array in [
+		["honors", "GuildHonors", "Guild honors", "Browse guild honors and choose a title to display."],
+		["play_set", "PlaySet", "Play set", "Choose completed stories to include in future boards."],
+		["replay_practice", "ReplayPractice", "Replay practice",
+			"Repeat the Founders’ Drill with the three starter heroes. No guild progress changes."],
+	]:
+		var action: Callable = model.get(spec[0], Callable())
+		if not action.is_valid():
+			continue
+		var button := Prep.small_button(_book, navigation, spec[1], spec[2])
+		button.accessibility_description = spec[3]
+		if spec[0] == "replay_practice":
+			button.tooltip_text = spec[3]
+		button.pressed.connect(action)
 
 
 func _build_register(parent: VBoxContainer, groups: Dictionary, options: Array, hero_filter: String) -> void:
@@ -202,11 +229,11 @@ func _build_preview(parent: VBoxContainer, record: Dictionary, balance: int, fee
 	if record.is_empty():
 		Prep.text(_book, parent, "Choose a petition to read it here.", 24, Prep.QUIET)
 		return
-	var sheet := Prep.mount(parent, false, true, true, Color("#f7e0ba"), 22, 19)
+	var sheet := Prep.mount(parent, false, true, true, Color("#f7e0ba"), 24, 12)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var live := _book.stack(sheet, 10)
+	var live := _book.stack(sheet, 6)
 	var scroll := _book.detail_scroll(live, "PetitionPreviewScroll", 0, "Scroll purchase details")
-	var body := _book.stack(scroll, 9)
+	var body := _book.stack(scroll, 6)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var title := str(record.get("preview_title", record.get("title", "")))
@@ -250,7 +277,7 @@ func _build_preview(parent: VBoxContainer, record: Dictionary, balance: int, fee
 		Prep.text(_book, body, requirement, 19, Prep.GOLD).name = "PetitionRequirement"
 	var note := str(record.get("note", ""))
 	if not note.is_empty():
-		Prep.text(_book, body, note, 19, Prep.QUIET, "italic").name = "PetitionNote"
+		Prep.text(_book, body, note, 17, Prep.QUIET, "italic").name = "PetitionNote"
 	if print != null:
 		_fit_illustrated_preview(body, illustration_row, details_parent, print, preview_title, effects)
 	if not feedback.is_empty():
@@ -265,17 +292,17 @@ func _fit_illustrated_preview(body: VBoxContainer, illustration_row: BoxContaine
 		var area := viewport.get_visible_rect().size
 		var short_leaf := area.y < 700
 		# Read the effect beside the full print on short leaves, not below it.
-		body.add_theme_constant_override("separation", 6 if short_leaf else 9)
-		details.add_theme_constant_override("separation", 6 if short_leaf else 9)
+		body.add_theme_constant_override("separation", 4 if short_leaf else 6)
+		details.add_theme_constant_override("separation", 4 if short_leaf else 7)
 		illustration_row.vertical = not short_leaf
 		illustration_row.size_flags_vertical = Control.SIZE_FILL if short_leaf else Control.SIZE_EXPAND_FILL
-		illustration_row.add_theme_constant_override("separation", 14 if short_leaf else 9)
-		print.custom_minimum_size = Vector2(112, 112) if short_leaf else Vector2(0, 145 if area.x < 1100 else 215)
+		illustration_row.add_theme_constant_override("separation", 10 if short_leaf else 8)
+		print.custom_minimum_size = Vector2(100, 100) if short_leaf else Vector2(0, 145 if area.x < 1100 else 215)
 		print.size_flags_horizontal = Control.SIZE_FILL if short_leaf else Control.SIZE_EXPAND_FILL
 		print.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if short_leaf else Control.SIZE_EXPAND_FILL
-		title.add_theme_font_size_override("font_size", 30 if short_leaf else (33 if area.x < 1100 else 40))
+		title.add_theme_font_size_override("font_size", 28 if short_leaf else (33 if area.x < 1100 else 38))
 		for effect in effects:
-			effect.add_theme_font_size_override("font_size", 20 if short_leaf or area.x < 1100 else 23)
+			effect.add_theme_font_size_override("font_size", 18 if short_leaf else 22)
 	reflow.call()
 	viewport.size_changed.connect(reflow)
 	_book.tree_exiting.connect(func() -> void: viewport.size_changed.disconnect(reflow), CONNECT_ONE_SHOT)
@@ -319,7 +346,7 @@ func _build_purchase(parent: Control, record: Dictionary, balance: int) -> void:
 	_book.set_disabled(buy, not enabled)
 	buy.pressed.connect(func() -> void: purchase_requested.emit(id))
 	if not next.is_empty():
-		var remainder := Prep.text(_book, parent, next, 19, Prep.QUIET)
+		var remainder := Prep.text(_book, parent, next, 16, Prep.QUIET)
 		remainder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		buy.accessibility_description = next
 

@@ -67,7 +67,9 @@ func _catch_up(store, mixed: bool) -> void:
 	_check(committed != before, "Catch-up publishes the grant to the canonical profile")
 	var lead := "Not So Bad" if mixed else "Goblin Slayer II"
 	_check_toast(lead, "3" if mixed else "35", "win" if mixed else "goblin", "" if mixed else "II")
+	await _check_overlay_geometry()
 	_check(viewport.gui_get_focus_owner() == _node("Commission_0"), "Toast does not steal board focus")
+	await _press("Petitions")
 	var entry := _node("GuildHonors") as BaseButton
 	if entry == null or not entry.is_visible_in_tree() or entry.disabled:
 		_check(false, "Board exposes Guild honors")
@@ -102,6 +104,33 @@ func _catch_up(store, mixed: bool) -> void:
 	var toast := _node("GuildAchievementToast") as Control
 	_check(toast == null or not toast.is_visible_in_tree(), "Ordinary Back does not replay the toast")
 	_check(FileAccess.get_file_as_bytes(profile_path) == committed, "Ordinary Back does not rewrite the grant")
+
+
+func _check_overlay_geometry(card_name := "CommissionCard_0") -> void:
+	var toast := _node("GuildAchievementToast") as Control
+	var card := _node(card_name) as Control
+	if toast == null or card == null:
+		_check(false, "Overlay geometry has a toast and a stable card")
+		return
+	for tick in 3:
+		await process_frame
+	var shown := card.get_global_rect()
+	var toast_rect := toast.get_global_rect()
+	var viewport_rect := Rect2(Vector2.ZERO, Vector2(viewport.size))
+	_check(viewport_rect.encloses(toast_rect) and toast_rect.get_center().x > viewport_rect.get_center().x
+		and toast_rect.get_center().y > viewport_rect.get_center().y,
+		"Achievement notification floats in the bottom-right viewport quadrant")
+	for action in scene.find_children("*", "BaseButton", true, false):
+		if action.is_visible_in_tree() and (str(action.name).begins_with("Commission_")
+				or str(action.name).begins_with("Reward_")):
+			_check(not toast_rect.intersects(action.get_global_rect()),
+				"Achievement notification does not visually cover " + str(action.name))
+	toast.hide()
+	for tick in 3:
+		await process_frame
+	_check(card.get_global_rect().is_equal_approx(shown),
+		"Showing or hiding the notification does not reflow " + card_name)
+	toast.show()
 
 
 func _check_toast(lead: String, amount: String, deed: String, rank_label := "") -> void:
@@ -153,6 +182,7 @@ func _blocked_catch_up(store) -> void:
 	_check(toast == null or not toast.is_visible_in_tree(), "Failed catch-up announces no award")
 	_check("Couldn't update guild honors" in _visible_text(), "Failed catch-up retains the warning")
 	_check(DirAccess.remove_absolute(lock) == OK, "Remove test-owned profile lock")
+	await _press("Petitions")
 	var entry := _node("GuildHonors") as BaseButton
 	if entry != null and entry.is_visible_in_tree() and not entry.disabled:
 		await _press("GuildHonors")
@@ -281,6 +311,14 @@ func _intermediate_milestone(store) -> void:
 			"Pending slip names the reached rank, not a confirmed award")
 		_check("saved on return" in copy.to_lower(), "Pending slip explains the return-to-guild boundary")
 		_check_ranked_stamp(toast, "I")
+		for node in [toast] + toast.find_children("*", "", true, false):
+			if node is Control and node.is_visible_in_tree():
+				_check(node.mouse_filter == Control.MOUSE_FILTER_IGNORE and node.focus_mode == Control.FOCUS_NONE,
+					"Pending notification does not intercept pointer or keyboard focus")
+		if not run.reward_offers.is_empty():
+			await _check_overlay_geometry("RewardCard_" + str(run.reward_offers[0].hero_id))
+		else:
+			_check(false, "Pending milestone has a reward card for overlay geometry")
 	scene.call("_clear_terminal_replay")
 	await process_frame
 	_check(_node("GuildAchievementToast") == toast, "Repeated dismissal does not create a second toast")

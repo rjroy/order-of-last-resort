@@ -116,12 +116,13 @@ func _run() -> void:
 					and upgrade_textures[first] != upgrade_textures[second],
 					"Different offered upgrades use distinct illustrations")
 	var continuation := _node("ContinueAdventure") as BaseButton
-	_check(continuation != null and continuation.disabled, "A single reward is required before continuing")
-	if continuation != null:
-		continuation.pressed.emit()
-		await process_frame
-		_check(scene.current_screen() == "debrief" and scene.get("_run") == run,
-			"Continuation cannot bypass a pending choice")
+	_check(continuation == null or not continuation.is_visible_in_tree(),
+		"Pending choice has no disabled continuation footer")
+	var before_continue := run.duplicate(true)
+	scene.call("_continue_after_debrief")
+	await process_frame
+	_check(scene.current_screen() == "debrief" and scene.get("_run") == before_continue,
+		"Continuation cannot bypass a pending choice")
 	if not offers.is_empty():
 		var chosen: Dictionary = offers[0]
 		var before_owned := int(run.upgrades_by_id.get(chosen.hero_id, {}).get(chosen.upgrade_id, 0))

@@ -38,9 +38,20 @@ func _run() -> void:
 		_check(rows.size() == spec.cells.size(), mission + " has exactly the opening entries")
 		_expect(rows, spec.cells, kind, spec.round, null, mission)
 		_inspection(rows, mission)
+		if mission in ["wrong_side_of_the_door", "company_rescue"]:
+			var markers: Dictionary = scene.get("_objective_markers")
+			var exits := markers.keys().filter(func(cell): return markers[cell].get("kind") == "exit")
+			_check(exits.size() == 1, mission + " has one native exit marker")
+			if exits.size() == 1:
+				_badge(exits[0], "E", mission + " native exit")
+				board.cell_hovered.emit(exits[0])
+				_check(str(markers[exits[0]].get("label", "")).to_lower() in \
+					str(scene.get("_storybook_inspection")).to_lower(),
+					mission + " native exit remains inspectable")
 		if mission == "wrong_side_of_the_door":
 			_check(scene.find_child("ObjectiveMarkers", true, false) == null,
 				"Gate keeps its native art without an ObjectiveMarkers node")
+	await _ferryman_badge_anchor()
 	await _ritual_cycle()
 	await _hold_waiting()
 	await _hold_last_round()
@@ -82,6 +93,39 @@ func _opening_spec(mission: String) -> Dictionary:
 	return {"cells": cells, "round": wave.get("round", 0)}
 
 
+func _ferryman_badge_anchor() -> void:
+	await _launch("company_rescue")
+	if board == null or not board.has_method("tactical_badge_snapshot"):
+		return
+	var markers: Dictionary = scene.get("_objective_markers")
+	var exits := markers.keys().filter(func(cell): return markers[cell].get("kind") == "exit")
+	if exits.size() != 1:
+		return
+	var cell: Vector2i = exits[0]
+	for dimensions: Vector2i in [Vector2i(1280, 820), Vector2i(960, 615)]:
+		viewport.size = dimensions
+		await process_frame
+		var rows: Array = board.call("tactical_badge_snapshot")
+		var matches: Array = rows.filter(func(row): return row.get("cell") == cell and row.get("glyph") == "E")
+		if matches.size() != 1:
+			continue
+		var offset: Variant = matches[0].get("offset")
+		_check(offset is Vector2, "Ferryman E exposes its actual draw anchor")
+		if not offset is Vector2:
+			continue
+		var step: Vector2 = board.cell_center(Vector2i.ONE) - board.cell_center(Vector2i.ZERO)
+		var tile_origin: Vector2 = board.cell_center(cell) - step * 0.5
+		var badge_center: Vector2 = board.cell_center(cell) + step * offset
+		var radius := clampf(step.y * 0.13, 5.0, 10.0) + 1.0
+		# Lantern and its arrow occupy the left side of the tile in _draw_exit.
+		# Native captures in visual-followup/run-093938 remain the visual evidence.
+		var lantern := Rect2(tile_origin + step * Vector2(4.0 / 96.0, 10.0 / 80.0),
+			step * Vector2(27.0 / 96.0, 46.0 / 80.0))
+		_check(not lantern.grow(radius).has_point(badge_center),
+			"Ferryman E clears the native lantern and arrow at %s" % dimensions)
+	viewport.size = Vector2i(1280, 820)
+
+
 func _launch(mission: String) -> void:
 	if is_instance_valid(scene):
 		scene.queue_free()
@@ -120,12 +164,27 @@ func _expect(rows: Array, cells: Array, kind: String, round_number: int, blocked
 		if found.size() != 1:
 			continue
 		var cue: Dictionary = found[0]
+		_badge(cell, "E", context + " entry")
 		_check(cue.get("round", 0) is int and cue.get("round", 0) == round_number,
 			"%s %s has round %d" % [context, cell, round_number])
 		_check(cue.get("blocked") is bool and (blocked == null or cue.get("blocked") == blocked),
 			"%s %s has correct blocked status" % [context, cell])
 		_check(cue.get("detail") is String and not str(cue.get("detail", "")).strip_edges().is_empty(),
 			"%s %s has readable inspection detail" % [context, cell])
+
+
+func _badge(cell: Vector2i, glyph: String, context: String) -> void:
+	# Snapshot describes installed draw inputs, not just rule markers. A native
+	# screenshot is still needed to verify legibility and placement.
+	if not board.has_method("tactical_badge_snapshot"):
+		_check(false, context + " exposes installed tactical badges")
+		return
+	var rows: Variant = board.call("tactical_badge_snapshot")
+	_check(rows is Array, context + " badge snapshot is an Array")
+	if rows is Array:
+		var matching: Array = rows.filter(func(row): return row is Dictionary \
+			and row.get("cell") == cell and row.get("glyph") == glyph)
+		_check(matching.size() == 1, "%s has exactly one %s badge at %s" % [context, glyph, cell])
 
 
 func _inspection(rows: Array, context: String) -> void:

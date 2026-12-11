@@ -52,12 +52,18 @@ static func build(state: Dictionary, forecast: Dictionary) -> Dictionary:
 				_add_grates(view, state, forecast)
 		"scree_run":
 			if _has_registered_scree(state):
-				if _add(view.props, "shelf", SHELF, "static", "scree_shelf"):
-					view.suppressed_markers.append(SHELF)
+				_add(view.props, "shelf", SHELF, "static", "scree_shelf")
 				var strike := _strike_index(state, forecast.get("events", [])) if forecast.get("valid", false) else -1
 				if strike >= 0:
 					for cell: Vector2i in forecast.events[strike].positions:
 						_add(view.effects, "warning", cell, "forecast", "scree_strip_edge")
+		"bread_at_first_bell":
+			var shelf := Vector2i(2, 1)
+			var fall: Dictionary = state.get("rockfall", {})
+			if state.encounter_id == "road_bread_at_first_bell" and state.board_id == "bread_delivery_lane" \
+					and fall.get("trigger") == [shelf] and _is_strip(fall.get("strip", [])) \
+					and Board.passable(state, shelf):
+				_add(view.props, "shelf", shelf, "static", "scree_shelf")
 		"make_an_example":
 			if state.board_id == "frontier_field" and state.has("hunt_call"):
 				var hero := Road.hunt_mark(state)

@@ -1975,7 +1975,7 @@ func _storybook_select_hero(hero: String) -> void:
 func _render_storybook() -> void:
 	var mission: Dictionary = _rules.mission_definition(_state)
 	var objective: Dictionary = mission.objective
-	var progress: Dictionary = _rules.objective_progress(_state)
+	var progress: Dictionary = _rules.objective_progress(_state, _trusted_chapter_wave(_state))
 	var heroes: Array = []
 	var orders: Array = []
 	var commanded := _commanded_hero()
@@ -2064,6 +2064,7 @@ func _render_storybook() -> void:
 		status += "  ·  Damaging standing orders remain active."
 	_storybook_page.render({"title": mission.title, "round": _state.round, "round_label": round_label,
 		"objective": headline, "objective_details": details,
+		"report_badge_icon": BattleCues.report_icon() if _state.objective.handler == "report_race" else null,
 		"objective_status": status,
 		"heroes": heroes, "selected_hero_id": _actor_id, "aimed_action_id": _aimed_ability_id,
 		"actions": _editor_actions.values(), "orders": orders, "aim_prompt": _aim_prompt(),
@@ -2607,6 +2608,11 @@ func _objective_progress_text(state: Dictionary, progress: Dictionary) -> String
 	return progress.get("text", "")
 
 
+func _trusted_chapter_wave(state: Dictionary) -> bool:
+	return _uses_builtin_catalog and state.get("mission_id") in [
+		"unreasonable_eviction", "modest_retirement", "empty_mountain", "one_last_flight"]
+
+
 func _objective_forecast_text() -> String:
 	var text := ""
 	if _ongoing() and _plan.get("valid", false):
@@ -2619,8 +2625,8 @@ func _objective_forecast_text() -> String:
 					text += " " + str(event.text)
 					break
 		elif projected.objective.handler != "defeat_all":
-			var next := _objective_progress_text(projected, _rules.objective_progress(projected))
-			var now := _objective_progress_text(_state, _rules.objective_progress(_state))
+			var next := _objective_progress_text(projected, _rules.objective_progress(projected, _trusted_chapter_wave(projected)))
+			var now := _objective_progress_text(_state, _rules.objective_progress(_state, _trusted_chapter_wave(_state)))
 			if not next.is_empty() and next != now:
 				text = "After this round: " + next
 		if not text.is_empty() and _is_aiming():
@@ -2681,6 +2687,28 @@ func _target_description(hero: String, draft: Dictionary, target: Dictionary,
 	if definition.get("targeting", {}).get("kind") == "cell":
 		return " → " + location
 	return " → %s at %s" % [target.label, location]
+
+
+func _stock_point_of_interest() -> Variant:
+	if not _uses_builtin_catalog:
+		return null
+	var mission: String = _state.get("mission_id", "")
+	var objective: Dictionary = _state.get("objective", {})
+	if mission == "noble_villainy" and _state.get("board_id") == "noble_stair" \
+			and objective.get("handler") == "stair_control" \
+			and objective.get("control") == Vector2i(3, 2):
+		return Vector2i(3, 2)
+	var shelf: Variant = null
+	if mission == "bread_at_first_bell" and _state.get("board_id") == "bread_delivery_lane":
+		shelf = Vector2i(2, 1)
+	elif mission == "scree_run" and _state.get("board_id") == "road_scree_board":
+		shelf = Vector2i(3, 1)
+	var fall: Dictionary = _state.get("rockfall", {})
+	if shelf is Vector2i and objective.get("handler") == "defeat_all" \
+			and fall.get("status") != "spent" and shelf in fall.get("trigger", []) \
+			and _objective_markers.get(shelf, {}).get("kind") == "shelf":
+		return shelf
+	return null
 
 
 func _corpse_figure(id: String, cell: Vector2i) -> Dictionary:
@@ -2787,7 +2815,15 @@ func _refresh_board() -> void:
 	var board: Dictionary = _rules.definitions(_state).boards[_state.board_id]
 	var zone_id: String = _state.objective.get("zone", "")
 	var native_exit: bool = _state.objective.handler == "escort"
-	_objective_markers = _rules.objective_markers(_state).duplicate()
+	# Chapter IDs alone do not authorize revealing a custom encounter's wave.
+	# Explicit schedules come from RoadWrinkles; trusted chapter entries come
+	# from the same installed rows used by their tactical presentation.
+	_objective_markers = _rules.objective_markers(_state, false).duplicate()
+	for entry: Dictionary in story_art.get("badges", []):
+		var cell: Vector2i = entry.cell
+		if not _objective_markers.has(cell):
+			_objective_markers[cell] = {"kind": "entry",
+				"label": "Enemy entry, round %d if clear" % entry.round}
 	if _state.objective.handler == "leave_zone":
 		overlay["objective_zone"] = board.get("zones", {}).get(zone_id, [])
 		for at in overlay.objective_zone:
@@ -2873,10 +2909,39 @@ func _refresh_board() -> void:
 		overlay["paths"] = paths
 		overlay["path_owners"] = path_owners
 	_board.set_render_state(_painted_cells, units, overlay, story_art, side_road_art, stock_mission_props)
+	var suppressed: Array = story_art.get("suppressed_markers", []) \
+		+ side_road_art.get("suppressed_markers", []) + stock_mission_props.get("suppressed_markers", [])
+	for prop: Dictionary in side_road_art.get("props", []):
+		var cell: Variant = prop.get("cell")
+		if prop.get("kind") == "ford" and prop.get("texture") is Texture2D \
+				and _objective_markers.get(cell, {}).get("kind") == "ford":
+			suppressed.append(cell)
+	var point: Variant = _stock_point_of_interest()
+	if point is Vector2i and _state.mission_id == "noble_villainy" \
+			and _objective_markers.get(point, {}).get("kind") == "plate":
+		_objective_markers[point]["label"] = "Holding place — a living deployed hero must hold D3 at round end"
+	var display_markers := _objective_markers.duplicate(true)
+	if point is Vector2i and display_markers.has(point):
+		var star := BattleCues.point_of_interest_icon()
+		if star != null:
+			display_markers[point]["kind"] = "point_of_interest"
+			display_markers[point]["icon"] = star
+			# A physical shelf replaces the old S, not the active trigger badge.
+			while point in suppressed:
+				suppressed.erase(point)
+	if _state.objective.handler == "report_race":
+		var report_cell: Vector2i = _state.objective.report_position
+		var carrier: Dictionary = Board.entity(_state, _state.objective.report_carrier)
+		if Board.alive(carrier):
+			report_cell = carrier.position
+		if report_cell != _state.objective.exit and display_markers.has(report_cell):
+			display_markers[report_cell]["kind"] = "report"
+			display_markers[report_cell]["icon"] = BattleCues.report_icon()
+	_board.set_tactical_badges(BattleCues.badge_rows(display_markers, suppressed,
+		overlay.finale_entry_cues, story_art.get("badges", []), _board_cues == null,
+		overlay.get("exit")), _board_cues == null)
 	if _board_cues != null:
-		var suppressed: Array = story_art.get("suppressed_markers", []) \
-			+ side_road_art.get("suppressed_markers", []) + stock_mission_props.get("suppressed_markers", [])
-		_board_cues.update_markers(_objective_markers, native_exit, suppressed)
+		_board_cues.update_markers(_objective_markers, suppressed)
 	var ink := {}
 	if _board.has_focus() and _storybook_focus_cell is Vector2i:
 		ink["focus_cell"] = _storybook_focus_cell

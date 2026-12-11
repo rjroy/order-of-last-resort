@@ -138,6 +138,8 @@ var _objective_modal: ForfeitDialog
 var _objective_panel: PanelContainer
 var _objective_scroll: ScrollContainer
 var _objective_copy: Label
+var _report_badge_row: HBoxContainer
+var _report_badge_icon: TextureRect
 var _objective_close: Button
 var _options: MenuButton
 var _sound_volume_dialog: AcceptDialog
@@ -295,6 +297,8 @@ func render(view: Dictionary) -> void:
 	_objective_details = str(view.get("objective_details", _objective.text)) if active else _objective.text
 	if is_instance_valid(_objective_copy):
 		_objective_copy.text = _objective_details
+	_report_badge_icon.texture = view.get("report_badge_icon")
+	_report_badge_row.visible = _report_badge_icon.texture != null
 	_layout_header()
 	var command: String = view.get("command_summary", "")
 	if command.is_empty():
@@ -700,8 +704,27 @@ func _build_objective_reader() -> void:
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)
 	_objective_panel.add_child(content)
+	var heading_row := HBoxContainer.new()
+	content.add_child(heading_row)
 	var heading := _label("Mission objective", 22, PAPER_INK, true)
-	content.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading_row.add_child(heading)
+	_report_badge_row = HBoxContainer.new()
+	_report_badge_row.add_theme_constant_override("separation", 4)
+	heading_row.add_child(_report_badge_row)
+	_report_badge_icon = TextureRect.new()
+	_report_badge_icon.name = "ReportBadgeIcon"
+	_report_badge_icon.accessibility_name = "Report"
+	_report_badge_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_report_badge_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_report_badge_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_report_badge_icon.custom_minimum_size = Vector2(18, 18)
+	_report_badge_icon.modulate = Color("#362419")
+	_report_badge_row.add_child(_report_badge_icon)
+	var report_label := _label("Report", 18, Color("#362419"))
+	report_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_report_badge_row.add_child(report_label)
+	_report_badge_row.hide()
 	_objective_scroll = ScrollContainer.new()
 	_objective_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_objective_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

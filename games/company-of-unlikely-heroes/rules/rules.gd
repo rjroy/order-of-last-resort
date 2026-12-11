@@ -91,9 +91,9 @@ func mission_definition(state: Dictionary) -> Dictionary:
 
 
 ## Live objective progress; elimination also exposes counts for existing UI.
-func objective_progress(state: Dictionary) -> Dictionary:
+func objective_progress(state: Dictionary, include_dragon_wave := true) -> Dictionary:
 	if state.objective.handler != "defeat_all":
-		return FrontierObjectives.progress(state)
+		return FrontierObjectives.progress(state, include_dragon_wave)
 	var team: String = state.objective.team
 	var alive := 0
 	var total := 0
@@ -105,8 +105,8 @@ func objective_progress(state: Dictionary) -> Dictionary:
 	return {"alive": alive, "total": total}
 
 
-func objective_markers(state: Dictionary) -> Dictionary:
-	return FrontierObjectives.markers(state).merged(RoadWrinkles.markers(state))
+func objective_markers(state: Dictionary, include_dragon_wave := true) -> Dictionary:
+	return FrontierObjectives.markers(state, include_dragon_wave).merged(RoadWrinkles.markers(state))
 
 
 func encounter_status(state: Dictionary) -> String:

@@ -163,8 +163,17 @@ func _test_underneath_reward_road_art() -> void:
 					matched = true
 					break
 		_check(matched, mission + " renders a matched Underneath story ground and surround")
-		_check(board.get("_stock_mission_props").get("props", []).is_empty(),
-			mission + " does not inherit destination tactical props")
+		var props: Array = board.get("_stock_mission_props").get("props", [])
+		if mission == "the_long_way_round":
+			_check(props.size() == 2 and props.any(func(prop):
+				return prop.get("kind") == "approach" and prop.get("cell") == Vector2i(1, 0))
+				and props.any(func(prop):
+					return prop.get("kind") == "approach" and prop.get("cell") == Vector2i(3, 4)),
+				"Long Way Round installs only its B1 and D5 approaches")
+			_check(board.foreground_above_scenery(),
+				"Long Way Round tactical art and figures render above scenery")
+		else:
+			_check(props.is_empty(), mission + " does not inherit destination tactical props")
 
 
 func _test_noble_stair() -> void:
@@ -194,8 +203,15 @@ func _test_noble_stair() -> void:
 	var expected_surround: Texture2D = CastSprites.load_texture(surround_path) if FileAccess.file_exists(surround_path) else null
 	_check(expected_surround != null and stock_surround == expected_surround,
 		"Stock Noble Villainy uses its dedicated surround")
-	_check(board.get("_stock_mission_props").get("props", []).is_empty(),
-		"Noble Villainy has no stock tactical props")
+	var props: Array = board.get("_stock_mission_props").get("props", [])
+	_check(props.size() == 2 and props.any(func(prop):
+		return prop.get("kind") == "holding_place" and prop.get("cell") == Vector2i(3, 2))
+		and props.any(func(prop):
+			return prop.get("kind") == "passage" and prop.get("cells") == [
+				Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]),
+		"Noble Villainy installs its D3 holding place and continuous E3–G3 passage")
+	_check(board.foreground_above_scenery(),
+		"Noble Villainy tactical art and figures render above scenery")
 	var cells: Dictionary = board.get("_cells").duplicate()
 	_check(board.cell_at(board.cell_center(Vector2i(3, 2))) == Vector2i(3, 2),
 		"Noble Villainy retains control-cell hit testing")

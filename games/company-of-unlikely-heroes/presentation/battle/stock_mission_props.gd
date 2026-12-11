@@ -4,6 +4,7 @@ extends RefCounted
 const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
 const Board := preload("res://rules/board.gd")
 const Objectives := preload("res://rules/frontier_objectives.gd")
+const ContentObjectives := preload("res://content/objectives.gd")
 
 const ART_DIR := "res://assets/stock-mission-props/"
 const TRAGEDY_WAGON := "res://assets/underneath-tactical/tragedy-estate/wagon.png"
@@ -14,6 +15,8 @@ const GOAL := Vector2i(6, 2)
 const CIRCLES := [Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3)]
 const PEN := [Vector2i(5, 1), Vector2i(5, 2), Vector2i(5, 3),
 	Vector2i(6, 0), Vector2i(6, 1), Vector2i(6, 2), Vector2i(6, 3), Vector2i(6, 4)]
+const NOBLE_CONTROL := Vector2i(3, 2)
+const NOBLE_PASSAGE := [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]
 const ENTRY_HANDLERS := {
 	"hold_the_line": "survive",
 	"unfortunate_ritual": "ritual",
@@ -107,6 +110,28 @@ static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 	if not objective is Dictionary:
 		return view
 	match state.get("mission_id"):
+		"noble_villainy":
+			if state.get("encounter_id") == "noble_stair" and state.get("board_id") == "noble_stair" \
+					and objective.get("handler") == "stair_control" \
+					and objective.get("control") == NOBLE_CONTROL \
+					and objective.get("passage") == NOBLE_PASSAGE \
+					and Board.passable(state, NOBLE_CONTROL) \
+					and NOBLE_PASSAGE.all(func(cell): return Board.passable(state, cell)):
+				var footing := _row("holding_place", NOBLE_CONTROL, "noble-villainy-d3-footing")
+				if not footing.is_empty():
+					view.props.append(footing)
+				var passage := _row("passage", NOBLE_PASSAGE[0], "noble-villainy-e3-g3-passage-edge")
+				if not passage.is_empty():
+					passage["cells"] = NOBLE_PASSAGE.duplicate()
+					view.props.append(passage)
+					view.suppressed_markers.append_array(NOBLE_PASSAGE)
+		"the_long_way_round":
+			if _has_detour_approaches(state, objective):
+				for spec in [[Vector2i(1, 0), "top"], [Vector2i(3, 4), "bottom"]]:
+					var approach := _row("approach", spec[0], "long-way-round-approach")
+					if not approach.is_empty():
+						approach["edge"] = spec[1]
+						view.props.append(approach)
 		"bringing_this_to_an_beginning":
 			if state.get("board_id") == "beginning_stair" and objective.get("handler") == "stair_pursuit":
 				# Retain the inspection markers, but don't stamp every solid stair with "!".
@@ -151,6 +176,24 @@ static func build(state: Dictionary, forecast: Dictionary = {}) -> Dictionary:
 					and objective.get("handler") == "sabotaged_bridge" and objective.get("exit") == GOAL:
 				_add_goal(view, "far_shore", GOAL, "far-shore")
 	return view
+
+
+static func _has_detour_approaches(state: Dictionary, objective: Dictionary) -> bool:
+	if state.get("encounter_id") != "road_the_long_way_round" or state.get("board_id") != "frontier_field" \
+			or objective.get("handler") != "defeat_all":
+		return false
+	var encounter: Dictionary = state.catalog.defs.get("encounters", {}).get("road_the_long_way_round", {})
+	var waves: Dictionary = encounter.get("reinforcements", {})
+	var cycle: Array = waves.get("entry_cycle", [])
+	if not waves.get("show_schedule", false) or cycle.size() != 1:
+		return false
+	var entries: Dictionary = cycle[0]
+	if entries.size() != 2 or not entries.has("detour_grunt") or not entries.has("detour_archer"):
+		return false
+	# Catalog validation requires in-bounds integer coordinates, including JSON floats.
+	return ContentObjectives.position(entries.detour_grunt) == Vector2i(1, 0) \
+		and ContentObjectives.position(entries.detour_archer) == Vector2i(3, 4) \
+		and Board.passable(state, Vector2i(1, 0)) and Board.passable(state, Vector2i(3, 4))
 
 
 static func _add_tragedy_wagons(view: Dictionary, state: Dictionary) -> void:

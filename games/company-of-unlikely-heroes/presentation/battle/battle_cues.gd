@@ -2,6 +2,8 @@ extends Control
 ## Objective stamps and short inspection copy. Victory, timing and occupancy come from Rules.
 
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
+const REPORT_ICON := "res://assets/battle-badges/report.svg"
+const STAR_ICON := "res://assets/battle-badges/star.svg"
 const MARKS := {
 	"plate": ["P", "Plate", Color("#dbcb99")],
 	"gate": ["G", "Gate", Color("#dbcb99")],
@@ -22,14 +24,21 @@ const MARKS := {
 const INK := Color("#223632")
 
 var _board: BridgeArt
-var _markers: Dictionary = {}
-var _use_native_exit := false
 var _suppressed: Array = []
+
+
+static func report_icon() -> Texture2D:
+	return ResourceLoader.load(REPORT_ICON, "Texture2D") as Texture2D
+
+
+static func point_of_interest_icon() -> Texture2D:
+	return ResourceLoader.load(STAR_ICON, "Texture2D") as Texture2D
 
 
 func attach_to(board: BridgeArt) -> void:
 	_board = board
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	board.resized.connect(queue_redraw)
 	board.foreground_layer_changed.connect(_set_foreground_layer)
@@ -42,37 +51,72 @@ func _set_foreground_layer(enabled: bool) -> void:
 	z_index = BridgeArt.FOREGROUND_Z_INDEX if enabled else 0
 
 
-func update_markers(markers: Dictionary, use_native_exit: bool, suppressed: Array = []) -> void:
-	_markers = markers
-	_use_native_exit = use_native_exit
-	_suppressed = suppressed
-	set_meta("markers", _markers)
+func update_markers(markers: Dictionary, suppressed: Array = []) -> void:
+	_suppressed = suppressed.duplicate()
+	set_meta("markers", markers)
 	queue_redraw()
 
 
+## Select what is actually drawn, independently of the inspection marker map.
+## Entry tabs retain their own timing and direction; these rows add one shared
+## on-cell badge even when several signaled entries or an exit share a cell.
+static func badge_rows(markers: Dictionary, suppressed: Array, entries: Array,
+		story_entries: Array, native_gate: bool, native_exit: Variant = null) -> Array:
+	var rows: Array = []
+	var entry_cells := {}
+	for cue: Dictionary in entries + story_entries:
+		if cue.get("cell") is Vector2i:
+			entry_cells[cue.cell] = true
+	for cell: Vector2i in markers:
+		var kind: String = markers[cell].get("kind", "")
+		if kind in ["exit", "entry"]:
+			entry_cells[cell] = true
+	for cell: Vector2i in markers:
+		var kind: String = markers[cell].get("kind", "")
+		if kind not in ["exit", "entry"] and not native_gate and cell not in suppressed and kind != "zone":
+			var icon: Variant = markers[cell].get("icon")
+			if icon is Texture2D:
+				rows.append({"cell": cell, "glyph": "", "kind": kind,
+					"icon": icon, "color": markers[cell].get("color", MARKS.treasure[2])})
+				continue
+			var mark: Array = MARKS.get(kind, ["•", "Objective", Color("#e3b970")])
+			if not str(mark[0]).is_empty():
+				rows.append({"cell": cell, "glyph": mark[0], "color": mark[2]})
+	for cell: Vector2i in entry_cells:
+		# The escort's native lantern and arrow occupy the left of the exit.
+		var occupied: bool = cell == native_exit or rows.any(func(row): return row.cell == cell)
+		rows.append({"cell": cell, "glyph": "E", "color": MARKS.exit[2],
+			"offset": Vector2(0.29, -0.28) if occupied else Vector2(-0.29, -0.28)})
+	return rows
+
+
 func _draw() -> void:
-	if _markers.is_empty() or not is_instance_valid(_board):
-		return
-	var step: Vector2 = _board.cell_center(Vector2i.ONE) - _board.cell_center(Vector2i.ZERO)
+	if is_instance_valid(_board):
+		draw_badges(self, _board, _board.tactical_badge_snapshot())
+
+
+static func draw_badges(canvas: Control, board: BridgeArt, rows: Array) -> void:
+	var step: Vector2 = board.cell_center(Vector2i.ONE) - board.cell_center(Vector2i.ZERO)
 	if minf(step.x, step.y) <= 0:
 		return
 	var radius := clampf(step.y * 0.13, 5.0, 10.0)
-	var font := get_theme_default_font()
-	for at: Vector2i in _markers:
-		var kind: String = _markers[at].kind
-		if at in _suppressed or kind == "zone" or (kind == "exit" and _use_native_exit):
+	var font := canvas.get_theme_default_font()
+	for row: Dictionary in rows:
+		var center: Vector2 = board.cell_center(row.cell) + step * row.get("offset", Vector2(-0.29, -0.28))
+		var ink: Color = row.color
+		canvas.draw_circle(center, radius + 1.0, ink, true, -1.0, true)
+		canvas.draw_circle(center, radius - 0.5, INK, true, -1.0, true)
+		var icon: Variant = row.get("icon")
+		if icon is Texture2D:
+			var size := Vector2.ONE * roundf(radius * 1.6)
+			canvas.draw_texture_rect(icon, Rect2(center - size / 2.0, size), false, ink)
 			continue
-		var mark: Array = MARKS.get(kind, ["•", "Objective", Color("#e3b970")])
-		var center: Vector2 = _board.cell_center(at) + step * Vector2(-0.29, -0.28)
-		var ink: Color = mark[2]
-		draw_circle(center, radius + 1.0, ink, true, -1.0, true)
-		draw_circle(center, radius - 0.5, INK, true, -1.0, true)
-		var glyph: String = mark[0]
+		var glyph: String = row.glyph
 		var font_size := int(radius * 1.55)
 		var width := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var baseline := center + Vector2(-width / 2.0,
 			(font.get_ascent(font_size) - font.get_descent(font_size)) / 2.0)
-		draw_string(font, baseline, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+		canvas.draw_string(font, baseline, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 
 
 static func trait_notes(profile: Dictionary, definitions: Dictionary) -> PackedStringArray:

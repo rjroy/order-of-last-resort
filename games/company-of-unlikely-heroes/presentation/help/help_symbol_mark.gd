@@ -2,8 +2,7 @@ extends Control
 
 const ReactionMarks = preload("res://presentation/battle/reaction_marks.gd")
 
-var category := "beneficial"
-var reaction_id := ""
+var motif := ""
 
 
 func _ready() -> void:
@@ -13,4 +12,4 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	ReactionMarks.draw_committed(self, size / 2.0, minf(size.x, size.y) * 0.30, category, reaction_id)
+	ReactionMarks.paint_motif(self, size / 2.0, minf(size.x, size.y) * 0.60, motif)

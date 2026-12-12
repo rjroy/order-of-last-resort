@@ -8,6 +8,7 @@ signal grid_labels_visibility_changed
 signal foreground_layer_changed(enabled: bool)
 signal sound_beat(kind: String, unit_id: String, ability_id: String, handler: String, recipe: String)
 signal committed_reactions_changed
+signal alchemy_inspection_changed
 signal borrowed_armor_changed
 
 const CastSprites := preload("res://presentation/cast/cast_sprites.gd")
@@ -17,6 +18,8 @@ const BoardPainting := preload("res://presentation/battle/board_painting.gd")
 const DragonTacticalArt := preload("res://presentation/battle/dragon_tactical_art.gd")
 const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
 const StockMissionProps := preload("res://presentation/battle/stock_mission_props.gd")
+const ReactionMarks := preload("res://presentation/battle/reaction_marks.gd")
+const AlchemyReactions := preload("res://rules/alchemy_reactions.gd")
 const BEGINNING_ART := "res://assets/underneath-tactical/beginning-stair/"
 const BEGINNING_TREADS := ["a", "b", "c"]
 const BEGINNING_FORECAST_OFFSET := Vector2(0, 80.0 * 11.0 / 240.0)
@@ -29,7 +32,6 @@ const FOOT := Vector2(49, 62)
 const DRAGON_READY_CONTACT_X := 3.05
 const SHIELD_MARK_CENTER := Vector2(17, 27)
 const FOREGROUND_Z_INDEX := 2
-const REACTION_MS := 1450.0
 const COVER_STATUSES := ["keep_your_head_down", "lend_a_shield"]
 const TACTICAL_STATUSES := ["keep_your_head_down", "lend_a_shield", "inspired"]
 const INK := Color("#282725")
@@ -118,8 +120,10 @@ var _pressure_gate_prop_installed := false
 var _performance_sound: Callable
 var _presentation_ms := 0.0
 var _reaction_marks: Array[Dictionary] = []
+var _committed_alchemy: Dictionary = {}
 var _recipient_marks: Array[Dictionary] = []
 var _show_reaction_marks := true
+var _wrap_inspection_tooltip := false
 # Enrollment spans queued actions; the current HP and retained row do not
 # survive the retirement of an instance, even if the next Raise reuses its ID.
 var _hp_tracking: Dictionary = {}
@@ -157,7 +161,7 @@ func actual_draw_snapshot() -> Dictionary:
 	if _actual_draw.is_empty():
 		return {}
 	var snapshot := _actual_draw.duplicate(true)
-	snapshot["reactions"] = _actual_reactions.duplicate(true)
+	snapshot["reactions"].append_array(_actual_reactions.duplicate(true))
 	return snapshot
 
 
@@ -380,6 +384,9 @@ func _story_props() -> Array:
 ## Call on the opening board, before installing the already resolved board.
 func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> void:
 	var door: Dictionary = _story_art.get("door", {})
+	for unit: Dictionary in _units:
+		if unit.has("alchemy_statuses") and not _committed_alchemy.has(unit.id):
+			_committed_alchemy[unit.id] = unit.alchemy_statuses.duplicate()
 	for cue: Dictionary in cues:
 		var use: Dictionary = cue.get("performance", {})
 		for effect: Dictionary in use.get("effects", []):
@@ -407,7 +414,7 @@ func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> vo
 						and use.get("source_handler") == "push"
 					if not _hp_tracking.has(id) and (use.branch in ["converted", "boundary", "reaction"] \
 							or use.has("dose") or physical_door or opening.get("cells", []).size() > 1 \
-							or knight_push_damage):
+							or knight_push_damage or _committed_alchemy.has(id)):
 						_hp_tracking[id] = true
 						if not opening.is_empty():
 							_committed_hp[id] = opening.hp
@@ -416,6 +423,9 @@ func prepare_committed_presentation(cues: Array, corpses: Dictionary = {}) -> vo
 				"status", "primary_improvement", "status_expired":
 					if effect.get("status_id") in TACTICAL_STATUSES and not _committed_statuses.has(id):
 						_committed_statuses[id] = unit.get("tactical_statuses", {}).duplicate()
+				"alchemy_reaction":
+					if effect.has("expires_after_round") and not _committed_alchemy.has(id):
+						_committed_alchemy[id] = unit.get("alchemy_statuses", {}).duplicate()
 				"play_dead":
 					var zombie: Dictionary = _units_by_id.get(effect.retired_id, {})
 					if not zombie.is_empty():
@@ -510,6 +520,9 @@ func _clear_committed_projection() -> void:
 	_hp_tracking.clear()
 	_committed_hp.clear()
 	_committed_statuses.clear()
+	if not _committed_alchemy.is_empty():
+		_committed_alchemy.clear()
+		alchemy_inspection_changed.emit()
 	_tracked_opening_rows.clear()
 	_committed_shields.clear()
 	_prone_recalls.clear()
@@ -553,7 +566,7 @@ func action_playback_pending() -> bool:
 
 func committed_visuals_pending() -> bool:
 	return _playback.pending() or not _recipient_marks.is_empty() \
-		or (_show_reaction_marks and not _reaction_marks.is_empty()) or not _side_road_fall.is_empty()
+		or _reaction_marks.any(func(mark): return mark.category != "cosmetic") or not _side_road_fall.is_empty()
 
 
 func action_playback_remaining_ms() -> float:
@@ -564,9 +577,9 @@ func committed_visuals_remaining_ms() -> float:
 	var remaining := _playback.remaining_ms()
 	for mark in _recipient_marks:
 		remaining = maxf(remaining, float(mark.at) + CastPlayback.FEEDBACK_MS - _presentation_ms)
-	if _show_reaction_marks:
-		for mark in _reaction_marks:
-			remaining = maxf(remaining, float(mark.at) + REACTION_MS - _presentation_ms)
+	for mark in _reaction_marks:
+		if mark.category != "cosmetic":
+			remaining = maxf(remaining, float(mark.at) + ReactionMarks.FLASH_MS - _presentation_ms)
 	if not _side_road_fall.is_empty():
 		remaining = maxf(remaining, float(_side_road_fall.at) + SideRoadArt.FALL_DURATION_MS - _presentation_ms)
 	return remaining
@@ -576,6 +589,7 @@ func hide_committed_reactions() -> void:
 	_show_reaction_marks = false
 	_reaction_marks.clear()
 	committed_reactions_changed.emit()
+	_figures.queue_redraw()
 	_set_processing()
 
 
@@ -585,6 +599,55 @@ func committed_reaction_marks() -> Array[Dictionary]:
 	for mark in _reaction_marks:
 		marks.append(mark.merged({"age_ms": _presentation_ms - float(mark.at)}, true))
 	return marks
+
+
+func displayed_alchemy(id: String) -> Dictionary:
+	return _committed_alchemy.get(id, _units_by_id.get(id, {}).get("alchemy_statuses", {}))
+
+
+func displayed_alchemy_occupant(cell: Vector2i) -> String:
+	for unit: Dictionary in _figure_frame(_playback.active()).occupants:
+		if unit.cell == cell and _has_displayed_alchemy(unit):
+			return unit.id
+	return ""
+
+
+func _has_displayed_alchemy(unit: Dictionary) -> bool:
+	return int(unit.get("hp", 0)) > 0 and not unit.get("transient", false) \
+		and not displayed_alchemy(unit.id).is_empty()
+
+
+func has_prone_figure_at(cell: Vector2i) -> bool:
+	return _units.any(func(unit): return unit.cell == cell and unit.get("prone", false))
+
+
+func _alchemy_inspection_cells() -> Dictionary:
+	if not _committed_alchemy.values().any(func(active): return not active.is_empty()):
+		return {}
+	var cells := {}
+	for unit: Dictionary in _figure_frame(_playback.active()).occupants:
+		if _has_displayed_alchemy(unit):
+			cells[unit.id] = unit.cell
+	return cells
+
+
+func _make_custom_tooltip(copy: String) -> Control:
+	if not _wrap_inspection_tooltip:
+		return null
+	var note := Label.new()
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_override("font", get_theme_font("font", "TooltipLabel"))
+	note.add_theme_font_size_override("font_size", get_theme_font_size("font_size", "TooltipLabel"))
+	note.add_theme_color_override("font_color", get_theme_color("font_color", "TooltipLabel"))
+	note.custom_minimum_size.x = clampf(get_viewport_rect().size.x - 32.0, 1.0, 450.0)
+	note.size.x = note.custom_minimum_size.x
+	note.text = copy
+	return note
+
+
+func set_inspection_tooltip(copy: String, wrap: bool) -> void:
+	_wrap_inspection_tooltip = wrap
+	tooltip_text = copy
 
 
 func _set_ready_clips() -> void:
@@ -619,7 +682,8 @@ func _ready_rate(id: String) -> float:
 
 
 func _set_processing() -> void:
-	set_process(committed_visuals_pending() or not _ready_clips.is_empty())
+	# A gag can finish on the live board, but never hold open terminal playback.
+	set_process(committed_visuals_pending() or not _reaction_marks.is_empty() or not _ready_clips.is_empty())
 
 
 func _process(delta: float) -> void:
@@ -636,6 +700,7 @@ func _process(delta: float) -> void:
 		var obstacle_visuals := _obstacle_visuals()
 		var door_hp := _story_door_hp()
 		var hidden_paths := _pending_path_reveals()
+		var inspection_cells := _alchemy_inspection_cells()
 		var beats: Array = _playback.advance(delta_ms)
 		var presentation := _playback.presentation_beats()
 		for beat: Dictionary in presentation:
@@ -655,6 +720,8 @@ func _process(delta: float) -> void:
 				or hidden_paths != _pending_path_reveals():
 			_queue_tactical_redraw()
 		_sync_playback_geometry()
+		if inspection_cells != _alchemy_inspection_cells():
+			alchemy_inspection_changed.emit()
 		for entry in _playback.active():
 			if entry.cue.get("hero_defeat", false) and entry.facing != 0.0 \
 					and _units_by_id.get(entry.cue.unit_id, {}).get("visual_defeat", false):
@@ -667,13 +734,13 @@ func _process(delta: float) -> void:
 				redraw = true
 				break
 	_recipient_marks = _recipient_marks.filter(func(mark): return _presentation_ms - mark.at < CastPlayback.FEEDBACK_MS)
-	_reaction_marks = _reaction_marks.filter(func(mark): return _presentation_ms - mark.at < REACTION_MS)
+	_reaction_marks = _reaction_marks.filter(func(mark): return _presentation_ms - mark.at < mark.duration_ms)
 	if not _side_road_fall.is_empty() and _presentation_ms - _side_road_fall.at >= SideRoadArt.FALL_DURATION_MS:
 		_side_road_fall.clear()
 	if reaction_redraw:
 		committed_reactions_changed.emit()
 	_set_processing()
-	if redraw:
+	if redraw or reaction_redraw:
 		_figures.queue_redraw()
 
 
@@ -707,11 +774,16 @@ static func _sound_order(beat: Dictionary) -> int:
 
 func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 	var reaction_redraw := false
+	var alchemy_changed := false
 	var use_normalized_ink := _uses_normalized_recipient_ink(beat)
 	for effect: Dictionary in beat.effects:
 		var id: String = effect.target_id
 		var cell: Variant = effect.get("cell")
 		var ink := ""
+		if effect.get("timing") == "round_end":
+			for active: Dictionary in _committed_alchemy.values():
+				for reaction_id: String in AlchemyReactions.ROUND_END:
+					alchemy_changed = active.erase(reaction_id) or alchemy_changed
 		match effect.kind:
 			"side_road_rockfall":
 				_side_road_fall = {"positions": effect.positions, "at": at}
@@ -760,10 +832,28 @@ func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 				elif effect.get("removed", false):
 					ink = "status"
 			"alchemy_reaction":
+				if effect.has("expires_after_round"):
+					var active: Dictionary = _committed_alchemy.get_or_add(id, {})
+					active[effect.reaction_id] = effect.expires_after_round
+					alchemy_changed = true
 				if _show_reaction_marks and cell is Vector2i:
-					_reaction_marks.append({"at": at, "position": cell, "target_id": id,
-						"reaction_id": effect.reaction_id, "category": effect.category})
-					reaction_redraw = true
+					var duration := 0.0
+					if effect.category == "cosmetic":
+						duration = ReactionMarks.cosmetic(effect.reaction_id).get("total_ms", 0.0)
+					elif effect.get("applied", false):
+						duration = ReactionMarks.FLASH_MS
+					if duration > 0.0:
+						_reaction_marks.append({"at": at, "position": cell, "target_id": id,
+							"reaction_id": effect.reaction_id, "category": effect.category,
+							"duration_ms": duration})
+						reaction_redraw = true
+			"alchemy_consumed":
+				alchemy_changed = _committed_alchemy.get(id, {}).erase(effect.reaction_id) or alchemy_changed
+			"alchemy_boundary":
+				for target: String in effect.expired:
+					var active: Dictionary = _committed_alchemy.get(target, {})
+					for reaction_id: String in effect.expired[target]:
+						alchemy_changed = active.erase(reaction_id) or alchemy_changed
 			"push", "pull", "repel", "move", "recall", "swap":
 				if beat.kind == "motion_land":
 					cell = effect.get("to", cell)
@@ -799,6 +889,8 @@ func _apply_presentation_beat(beat: Dictionary, at: float) -> bool:
 		# A capped heal or absorbed dose still arrived, but this is not an HP spark.
 		_recipient_marks.append({"at": at, "cell": beat.dose.cell,
 			"target_id": beat.dose.recipient_id, "kind": "status"})
+	if alchemy_changed:
+		alchemy_inspection_changed.emit()
 	return reaction_redraw
 
 
@@ -1635,7 +1727,8 @@ func _draw_figures() -> void:
 	if _capture_actual_draw:
 		_draw_frame_serial += 1
 		_actual_draw = {"frame_serial": _draw_frame_serial, "presentation_ms": _presentation_ms,
-			"actors": {}, "props": [], "marks": [], "recipients": [], "shields": []}
+			"actors": {}, "props": [], "marks": [], "recipients": [], "shields": [],
+			"reactions": [], "pending_reactions": []}
 	_ink_canvas = _figures
 	var active := _playback.active()
 	var frame := _figure_frame(active)
@@ -1668,6 +1761,7 @@ func _draw_figures() -> void:
 			_draw_side_road_tile(row)
 	for entry in active:
 		_draw_committed_feedback(entry)
+	_draw_cosmetic_landings(occupants)
 	for mark in _recipient_marks:
 		_at(_unit_foot(mark.cell))
 		_draw_recipient_ink(mark.kind, (_presentation_ms - float(mark.at)) / CastPlayback.FEEDBACK_MS)
@@ -1681,6 +1775,10 @@ func _draw_figures() -> void:
 			_draw_health(unit, down and (action == null or (not _is_dose_gesture(action) \
 				and not _ordinary_hit_gesture(unit, action))))
 		_draw_unit_marker(unit)
+	for unit: Dictionary in occupants:
+		if _show_reaction_marks and _cells.has(unit.cell) and not unit.get("transient", false) \
+				and int(unit.get("hp", 0)) > 0:
+			_draw_pending_alchemy(unit)
 	for row: Dictionary in road_effects:
 		if row.kind == "hunt_mark":
 			for unit: Dictionary in marked_units:
@@ -2497,6 +2595,46 @@ func _draw_committed_feedback(entry: CastPlayback.Entry) -> void:
 			if _capture_actual_draw:
 				_actual_draw.recipients.append({"cell": cell, "kind": recipient.get("kind", ""),
 					"target_id": recipient.get("id", ""), "source_id": entry.cue.unit_id})
+
+
+func _draw_cosmetic_landings(occupants: Array) -> void:
+	for mark in _reaction_marks:
+		if mark.category != "cosmetic" or not _cells.has(mark.position):
+			continue
+		var head := _unit_foot(mark.position) + Vector2(0, -42)
+		for unit: Dictionary in occupants:
+			if unit.id == mark.target_id and not unit.get("transient", false):
+				head = _visual_foot(unit) + Vector2(0, -22 if _figure_prone(unit) else -42)
+				break
+		# The accepted atlas has one composited cel per frame (no rear pass).
+		_at(head)
+		var sequence := ReactionMarks.cosmetic(mark.reaction_id)
+		var age: float = _presentation_ms - mark.at
+		var frame := ReactionMarks.paint_cosmetic(_ink_canvas, sequence, age)
+		if frame >= 0 and _capture_actual_draw:
+			_actual_draw.reactions.append(mark.merged({"age_ms": age, "row": sequence.row,
+				"frame": frame, "anchor": _map_origin + head * _map_scale}))
+
+
+func _draw_pending_alchemy(unit: Dictionary) -> void:
+	var statuses := displayed_alchemy(unit.id)
+	if statuses.is_empty():
+		return
+	var motifs := {}
+	for id: String in statuses:
+		var motif := ReactionMarks.motif_for(id)
+		motifs.get_or_add(motif, []).append(id)
+	# One disk per family, not per reaction. Inspection lists each reaction.
+	var index := 0
+	_at(_visual_foot(unit))
+	for motif: String in ReactionMarks.MOTIFS:
+		if not motifs.has(motif):
+			continue
+		var center := Vector2(-33.0 + 20.0 * (index % 2), -21.0 - 20.0 * floorf(index * 0.5))
+		if ReactionMarks.paint_motif(_ink_canvas, center, 18.0, motif) and _capture_actual_draw:
+			_actual_draw.pending_reactions.append({"target_id": unit.id, "position": unit.cell,
+				"motif": motif, "reaction_id": motifs[motif][0], "reaction_ids": motifs[motif].duplicate()})
+		index += 1
 
 
 func _draw_death_blast_ink(progress: float) -> void:

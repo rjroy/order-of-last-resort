@@ -9,7 +9,6 @@ const GRAPHITE := Color("#44392e")
 const PAPER := Color("#f5dfaa")
 const DARK := Color("#2b1e17")
 const GOLD := Color("#f5c779")
-const REACTION_FADE_SECONDS := 0.25
 const STAMP_SHADER := """
 shader_type canvas_item;
 render_mode unshaded;
@@ -140,12 +139,19 @@ func _draw() -> void:
 	var gate: Dictionary = _cues.get("gate", {})
 	if gate.get("cell") is Vector2i:
 		_gate(_board.cell_center(gate.cell), step, gate.get("opens", false))
-	for reaction: Dictionary in _cues.get("alchemy", []):
-		_forecast_alchemy_mark(reaction, step)
-	var reactions := _board.committed_reaction_marks()
-	for reaction: Dictionary in reactions:
-		_committed_alchemy_mark(reaction, step)
-	_board.record_actual_draw_reactions(reactions)
+	_draw_forecast_alchemy(step)
+	var painted: Array[Dictionary] = []
+	var flashes := {}
+	for reaction: Dictionary in _board.committed_reaction_marks():
+		if reaction.category != "cosmetic":
+			flashes[reaction.position] = reaction
+	for reaction: Dictionary in flashes.values():
+		var opacity := clampf((ReactionMarks.FLASH_MS - float(reaction.age_ms)) / 100.0, 0.0, 1.0)
+		var center := _board.cell_center(reaction.position) + step * Vector2(0.25, 0.03)
+		var motif := ReactionMarks.motif_for(reaction.reaction_id)
+		if ReactionMarks.paint_motif(self, center, clampf(step.y * 0.39, 20.0, 28.0), motif, false, opacity):
+			painted.append(reaction.merged({"motif": motif}))
+	_board.record_actual_draw_reactions(painted)
 	if context_cell is Vector2i and not context_text.is_empty():
 		var target := _board.cell_center(context_cell)
 		_tag(context_text, target + Vector2(0.0, -step.y * 0.67), true)
@@ -154,26 +160,35 @@ func _draw() -> void:
 		BattleCues.draw_badges(self, _board, _board.tactical_badge_snapshot())
 
 
-func _forecast_alchemy_mark(reaction: Dictionary, step: Vector2) -> void:
-	var center := _board.cell_center(reaction.position) + step * Vector2(0.24, -0.27)
-	var radius := clampf(step.y * 0.19, 9.0, 15.0)
-	var color := ReactionMarks.color_for(reaction.category)
-	draw_circle(center, radius, Color(DARK, 0.88), true, -1.0, true)
-	for index in 8:
-		var start := float(index) / 8.0 * TAU
-		draw_arc(center, radius, start, start + TAU * 0.075, 5, color, 1.5, true)
-	ReactionMarks.draw_symbol(self, center, radius * 0.59, reaction.category, reaction.reaction_id, color, DARK, 0.0)
-
-
-func _committed_alchemy_mark(reaction: Dictionary, step: Vector2) -> void:
-	var age := float(reaction.age_ms) / 1000.0
-	var opacity := minf(1.0, (BridgeArt.REACTION_MS / 1000.0 - age) / REACTION_FADE_SECONDS)
-	var cell := _board.cell_center(reaction.position)
-	var center := cell + step * Vector2(0.24, 0.03)
-	var radius := clampf(step.y * 0.245, 12.0, 20.0) * (1.0 + 0.12 * exp(-age * 12.0))
-	# The resolved seal uses solid paper, dark ink, and short impact strokes.
-	# Forecasts are higher on the figure, dark, and dashed even on this same tile.
-	ReactionMarks.draw_committed(self, center, radius, reaction.category, reaction.reaction_id, age, opacity)
+func _draw_forecast_alchemy(step: Vector2) -> void:
+	var by_cell := {}
+	for reaction: Dictionary in _cues.get("alchemy", []):
+		var motif := ReactionMarks.motif_for(reaction.reaction_id)
+		if not motif.is_empty():
+			var motifs: Dictionary = by_cell.get_or_add(reaction.position, {})
+			motifs[motif] = true
+	for cell: Vector2i in by_cell:
+		var motifs: Dictionary = by_cell[cell]
+		var diameter := clampf(step.y * 0.36, 19.0, 26.0) if motifs.size() == 1 \
+			else clampf(step.y * 0.29, 16.0, 22.0)
+		var center := _board.cell_center(cell) + step * Vector2(0.25, -0.27)
+		var prone := _board.has_prone_figure_at(cell)
+		if prone:
+			# Reserve the upper right for the condition caption. Keep the
+			# entire motif group inside the left side of the tile.
+			var columns := mini(2, motifs.size())
+			var gutter := 2.0
+			diameter = minf(diameter, (step.x * 0.42 - gutter * (columns + 1)) / columns)
+			center = _board.cell_center(cell) - step * 0.5 + Vector2.ONE * (gutter + diameter * 0.5)
+		var index := 0
+		for motif: String in ReactionMarks.MOTIFS:
+			if not motifs.has(motif):
+				continue
+			var offset := Vector2(-(index % 2), floorf(index * 0.5)) * (diameter + 2.0)
+			if prone:
+				offset.x = -offset.x
+			ReactionMarks.paint_motif(self, center + offset, diameter, motif, true)
+			index += 1
 
 
 func _coordinates(step: Vector2) -> void:

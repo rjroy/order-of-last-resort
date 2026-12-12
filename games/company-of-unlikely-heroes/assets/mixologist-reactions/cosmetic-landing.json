@@ -1,0 +1,67 @@
+{
+  "cell_px": [
+    320,
+    224
+  ],
+  "columns": 10,
+  "rows": 4,
+  "head_anchor_px": [
+    160,
+    112
+  ],
+  "sequences": {
+    "upward-rain": {
+      "row": 0,
+      "frame_durations_ms": [
+        65,
+        65,
+        62,
+        55,
+        48,
+        750
+      ],
+      "last_frame_is_blank": true
+    },
+    "cork-moon": {
+      "row": 1,
+      "frame_durations_ms": [
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        49,
+        750
+      ],
+      "last_frame_is_blank": true
+    },
+    "fine-bubbles": {
+      "row": 2,
+      "frame_durations_ms": [
+        295,
+        82,
+        82,
+        82,
+        60,
+        750
+      ],
+      "last_frame_is_blank": true
+    },
+    "spectral-napkin": {
+      "row": 3,
+      "frame_durations_ms": [
+        90,
+        60,
+        86,
+        120,
+        78,
+        53,
+        750
+      ],
+      "last_frame_is_blank": true
+    }
+  }
+}

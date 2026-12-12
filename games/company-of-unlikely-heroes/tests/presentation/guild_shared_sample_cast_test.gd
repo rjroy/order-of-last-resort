@@ -2,6 +2,7 @@ extends "res://tests/guild/guild_full_catalog_test.gd"
 ## Run: godot --headless --path games/company-of-unlikely-heroes --script res://tests/presentation/guild_shared_sample_cast_test.gd
 
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
+const Reactions = preload("res://rules/alchemy_reactions.gd")
 
 
 func _initialize() -> void:
@@ -34,24 +35,16 @@ func _exercise_shared_sample(profile: Dictionary, cosmetic := false) -> void:
 	_unit_at(state, "patient").position = Vector2i(5, 4)
 	state.units.append(_unit("secondary", "harpooner", Vector2i(6, 3), 20))
 	state.obstacles = []
-	state.dose_seed = 1
-	if cosmetic:
-		# Find a cosmetic reaction rather than pinning today's random pool.
-		var found := false
-		for seed_value in range(1, 1000):
-			state.dose_seed = seed_value
-			var candidate: Dictionary = rules.preview(state, "alchemist", "alchemist_shared_sample", "enemy", true)
-			var examples: Array = candidate.get("events", []).filter(func(event):
-				return event.get("type") == "alchemy_reaction")
-			if candidate.get("valid", false) and examples.size() == 3 \
-					and examples[0].get("target_id") == "enemy" \
-					and examples[0].get("category") == "cosmetic" \
-					and not examples[0].get("applied", true):
-				found = true
-				break
-		_check(found, "Fixture finds a cosmetic, non-applied primary reaction")
-		if not found:
-			return
+	var reaction_id := "upward_rain" if cosmetic else "emergency_crust"
+	var found := false
+	for seed_value in range(1, 1000):
+		if Reactions.draw(seed_value, true).id == reaction_id:
+			_unit_at(state, "alchemist").dose_rng_state = seed_value
+			found = true
+			break
+	_check(found, "Shared Sample locks " + reaction_id)
+	if not found:
+		return
 	var scene = load("res://main.tscn").instantiate()
 	scene.configure_launch(PackedStringArray(["--mission=goblin_mob"]))
 	root.add_child(scene)
@@ -73,6 +66,8 @@ func _exercise_shared_sample(profile: Dictionary, cosmetic := false) -> void:
 	_check(reactions.size() == 3 and reactions[0].get("target_id") == "enemy" \
 		and reactions.back().get("target_id") != "enemy",
 		"Forecast names the selected primary first and distinct adjacent recipients afterward")
+	_check(reactions.all(func(reaction): return reaction.get("reaction_id") == reaction_id),
+		"All shared recipients receive the same locked reaction")
 	if cosmetic:
 		_check(reactions.size() == 3 and reactions.all(func(reaction):
 			return reaction.get("category") == "cosmetic" and not reaction.get("applied", true)),
@@ -139,6 +134,11 @@ func _check_delivery(cue: Dictionary, reactions: Array) -> void:
 	if not marks.is_empty():
 		_check(marks.all(func(mark): return is_equal_approx(mark.at, marks[0].at)),
 			"Shared reactions appear together rather than as staggered hits")
+	if reactions[0].get("reaction_id") == "upward_rain":
+		board._process(0.32)
+		board.set_process(false)
+		_check(board.committed_reaction_marks().is_empty(),
+			"All three Upward Rain deliveries finish without a lingering seal")
 	board.queue_free()
 
 

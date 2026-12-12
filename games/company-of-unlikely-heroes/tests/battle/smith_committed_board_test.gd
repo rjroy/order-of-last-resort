@@ -27,10 +27,13 @@ func _run() -> void:
 	var alchemy := AlchemyCases.cases()
 	var dose := _case(alchemy, "alchemist_acid")
 	await _test_dose(dose.duplicate(true))
+	await _test_moving_inspection(dose.duplicate(true))
+	await _test_retaliation_spends_reaction(dose.duplicate(true))
 	await _test_second_helping(dose.duplicate(true))
 	await _test_replayed_fitted_dose(dose, "alchemist", "heal")
 	var medicine := _case(alchemy, "alchemist_potion")
 	await _test_replayed_fitted_dose(medicine.duplicate(true), "raider_two", "damage")
+	await _test_round_end_bomber_spends_crust(medicine.duplicate(true))
 	await _test_bomber_projection(medicine)
 	await _test_chorus(_case(summon_cases, "bard_take_the_stage"))
 	await _test_status(_case(BorrowedCases.cases(), "borrowed_knight_healer_bonk"),
@@ -125,7 +128,7 @@ func _test_dose(example: Dictionary) -> void:
 	var ending := _lookup(plan.result.units, id)
 	_check(opening.position != ending.position, "Dose fixture moves the recipient after delivery")
 	_check(_row(id).hp == opening.hp and _board.committed_reaction_marks().is_empty(),
-		"Final HP and reaction seal do not show before the dose lands")
+		"Final HP and reaction cue do not show before the dose lands")
 	var beat := _reach(example.effective, "impact")
 	var actual := _effect(beat, "heal")
 	var marks := _board.committed_reaction_marks()
@@ -133,14 +136,114 @@ func _test_dose(example: Dictionary) -> void:
 		"Exact actual dose HP appears at impact")
 	_check(marks.size() == 1 and marks[0].position == event.position and marks[0].target_id == id \
 			and marks[0].reaction_id == event.reaction_id and marks[0].category == event.category,
-		"One committed seal uses the chosen reaction and the impact tile, not the moved final tile")
+		"One committed cue uses the chosen reaction and the impact tile, not the moved final tile")
 	_check(_marks("heal").size() == 1 and _marks("heal")[0].target_id == id,
 		"Converted primary heal produces one recipient flash")
-	_tick(0.4)
-	_check(_board.committed_reaction_marks().size() == 1, "Solid seal remains readable during its tail")
 	_tick(2.0)
 	_check(_board.committed_reaction_marks().is_empty() and _row(id).hp == ending.hp,
-		"Seal expires without input and HP settles to the committed state")
+		"The cue clears without input and HP settles to the committed state")
+
+
+func _test_moving_inspection(example: Dictionary) -> void:
+	if example.is_empty():
+		return
+	example.state = Rules.new().set_order(example.state, "knight", "order_advance")
+	for seed_value in range(1, 1000):
+		if Reactions.draw(seed_value, false).id == "emergency_crust":
+			_lookup(example.state.units, example.actor).dose_rng_state = seed_value
+			break
+	var plan := await _commit(example)
+	var reaction := _event(plan, "alchemy_reaction")
+	if not _check(reaction.get("reaction_id") == "emergency_crust" and reaction.get("applied", false),
+			"Moving inspection fixture applies a pending Emergency Crust"):
+		return
+	var id: String = reaction.target_id
+	var delivered: Vector2i = reaction.position
+	var destination: Vector2i = _lookup(plan.result.units, id).position
+	var landing := _reach(example.effective, "impact")
+	if not _check(not landing.is_empty() and destination != delivered
+			and _board._presentation_cell(_row(id)) == delivered,
+			"Recipient has not yet moved when the dose lands"):
+		return
+	var detail := "Absorbs 1 damage from the next hit."
+	var inspected := _inspect_cell(delivered)
+	_check("Emergency Crust" in inspected and detail in inspected,
+		"At dose impact the displayed recipient's tile gives the exact pending reaction")
+	_check("Emergency Crust" not in _inspect_cell(destination),
+		"Before motion lands the destination does not disclose the recipient's reaction early")
+	var move := _reach("", "motion_land", id)
+	if not _check(not move.is_empty()
+			and _board._presentation_cell(_row(id)) == destination,
+			"Recipient reaches its new displayed cell at its own motion landing"):
+		return
+	inspected = _inspect_cell(destination)
+	_check("Emergency Crust" in inspected and detail in inspected
+		and "Emergency Crust" not in _inspect_cell(delivered),
+		"Inspecting the new tile follows the recipient's pending effect and leaves the old tile clear")
+
+
+func _test_retaliation_spends_reaction(example: Dictionary) -> void:
+	if example.is_empty():
+		return
+	var state: Dictionary = example.state
+	var defs: Dictionary = state.catalog.defs.duplicate(true)
+	var defender := _lookup(state.units, "raider_one")
+	defender.character_id = "duelist"
+	defs.characters.duelist.behavior = "hold"
+	# Leave positive HP loss after Crust so its spending beat has a distinct
+	# projected damage event, not a fully absorbed/no-HP counter.
+	defs.characters.duelist.traits = [{"kind": "retaliate", "damage": 2, "range": 1}]
+	defs.characters[_lookup(state.units, "raider_two").character_id].behavior = "hold"
+	state.catalog = Catalog.FrozenCatalog.new(defs)
+	state.orders.blacksmith = "order_hold"
+	var attacker := _lookup(state.units, "alchemist")
+	attacker.alchemy_statuses = {"emergency_crust": {"source_id": attacker.id,
+		"expires_after_round": int(state.round) + 1}}
+	example.target = defender.id
+	example.effective = "alchemist_acid"
+	var plan := await _commit(example)
+	if plan.is_empty():
+		return
+	var spent_index := -1
+	var hit_index := -1
+	for index in plan.events.size():
+		var event: Dictionary = plan.events[index]
+		if event.get("target_id") != attacker.id:
+			continue
+		if event.get("reaction_id") == "emergency_crust" and event.get("consumed", false):
+			spent_index = index
+		if event.get("damage_cause") == "retaliate" and event.get("source_id") == defender.id \
+				and int(event.get("amount", 0)) > 0:
+			hit_index = index
+	if not _check(spent_index >= 0 and hit_index > spent_index
+			and not _lookup(plan.result.units, attacker.id).get("alchemy_statuses", {}).has("emergency_crust"),
+			"Duelist's actual counter spends Crust, with positive retaliatory damage left"):
+		return
+	if _reach(example.effective, "impact").is_empty():
+		return
+	_check("Emergency Crust" in _inspect_cell(attacker.position) and _row(attacker.id).hp == attacker.hp,
+		"Emergency Crust stays pending through the initiating Acid impact before the counter")
+	var reply := _reach_health_effect(hit_index)
+	if reply.is_empty():
+		return
+	# A round boundary can share this sample. Require actual consumption on
+	# the Duelist's damage beat, not just disappearance by the end of the tick.
+	var playback: RefCounted = _board.get("_playback")
+	var counters: Array = playback.presentation_beats().filter(func(beat: Dictionary) -> bool:
+		return beat.get("actor_id") == defender.id and reply in beat.effects)
+	_check(counters.size() == 1 and counters[0].effects.any(func(effect: Dictionary) -> bool:
+		return effect.get("kind") == "alchemy_consumed" and effect.get("reaction_id") == "emergency_crust" \
+			and effect.get("target_id") == attacker.id and effect.get("event_index") == spent_index),
+		"The Duelist's counter beat carries the exact normalized Emergency Crust consumption")
+	_check(reply.get("source_id") == defender.id and reply.get("target_id") == attacker.id
+		and _row(attacker.id).hp == reply.get("hp_after")
+		and "Emergency Crust" not in _inspect_cell(attacker.position),
+		"Crust clears on the Duelist's own counter damage beat, not on the Acid impact")
+
+
+func _inspect_cell(cell: Vector2i) -> String:
+	_board.cell_hovered.emit(cell)
+	return _board.tooltip_text
 
 
 func _test_chorus(example: Dictionary) -> void:
@@ -191,8 +294,8 @@ func _test_second_helping(example: Dictionary) -> void:
 	_check(not later.is_empty() and later.get("hp_before") == primary.get("hp_after") \
 			and _row(id).hp == later.get("hp_after"),
 		"Second Helping updates displayed HP at its own boundary, not when visuals drain")
-	_check(_board.committed_reaction_marks().size() == 1 and _marks("heal").size() <= 1,
-		"Round-end HP observation does not duplicate the delivery seal or dose flash")
+	_check(_board.committed_reaction_marks().size() <= 1 and _marks("heal").size() <= 1,
+		"Round-end HP observation does not duplicate the delivery cue or dose flash")
 
 
 func _test_replayed_fitted_dose(example: Dictionary, recipient: String, polarity: String) -> void:
@@ -259,6 +362,81 @@ func _test_bomber_projection(example: Dictionary) -> void:
 		"Collateral updates displayed HP during the real detonation beat")
 	_check(not _marks("hit").any(func(mark): return mark.target_id == ally.id),
 		"HP projection does not add a second hit effect on top of the existing Bomber lifecycle")
+
+
+func _test_round_end_bomber_spends_crust(example: Dictionary) -> void:
+	if example.is_empty():
+		return
+	var state: Dictionary = example.state
+	var bomber := _lookup(state.units, "raider_one")
+	var fallen := _lookup(state.units, "blacksmith")
+	var survivor := _lookup(state.units, "alchemist")
+	bomber.merge({"character_id": "bomber", "hp": 1, "alchemy_statuses": {
+		"repeating_lunch": {"source_id": survivor.id, "expires_after_round": state.round}}}, true)
+	fallen.merge({"position": Vector2i(3, 1), "hp": 1}, true)
+	survivor.alchemy_statuses = {"emergency_crust": {"source_id": survivor.id,
+		"expires_after_round": int(state.round) + 1}}
+	var defs: Dictionary = state.catalog.defs.duplicate(true)
+	defs.characters.bomber.behavior = "hold"
+	defs.characters[_lookup(state.units, "raider_two").character_id].behavior = "hold"
+	state.catalog = Catalog.FrozenCatalog.new(defs)
+	state.orders.blacksmith = "order_hold"
+	# Stage an unrelated legal Potion to drive the normal commit path.
+	example.target = "knight"
+	var plan := await _commit(example)
+	if plan.is_empty():
+		return
+	var events: Array = plan.events
+	var fatal_index := events.find_custom(func(event): return event.type == "damage" \
+		and event.get("target_id") == bomber.id and event.get("effect_timing") == "round_end" \
+		and not event.has("resolved_action") and event.amount == 1)
+	var blast_index := events.find_custom(func(event): return event.type == "death_blast" \
+		and event.get("source_id") == bomber.id and event.get("effect_timing") == "round_end")
+	var fallen_index := events.find_custom(func(event): return event.get("damage_cause") == "death_blast" \
+		and event.get("source_id") == bomber.id and event.get("target_id") == fallen.id and event.amount > 0)
+	var spent_index := events.find_custom(func(event): return event.get("reaction_id") == "emergency_crust" \
+		and event.get("target_id") == survivor.id and event.get("consumed", false))
+	var hit_index := events.find_custom(func(event): return event.get("damage_cause") == "death_blast" \
+		and event.get("source_id") == bomber.id and event.get("target_id") == survivor.id and event.amount > 0)
+	var survivor_after := _lookup(plan.result.units, survivor.id)
+	if not _check(fatal_index >= 0 and fatal_index < blast_index and blast_index < fallen_index \
+			and fallen_index < spent_index and spent_index < hit_index \
+			and _lookup(plan.result.units, bomber.id).hp == 0 and _lookup(plan.result.units, fallen.id).hp == 0 \
+			and survivor_after.hp > 0 and survivor_after.hp == survivor.hp - events[hit_index].amount \
+			and not survivor_after.get("alchemy_statuses", {}).has("emergency_crust"),
+			"Repeating Lunch kills the Bomber at round end; its blast kills one hero before spending Crust on a surviving hero"):
+		return
+
+	var playback: RefCounted = _board.get("_playback")
+	var entries: Array = playback.get("_entries")
+	var explosion: Array = entries.filter(func(entry): return entry.cue.unit_id == bomber.id \
+		and entry.cue.get("clip") == "detonate_on_defeat")
+	var defeat: Array = entries.filter(func(entry): return entry.cue.unit_id == fallen.id \
+		and entry.cue.get("hero_defeat", false))
+	if not _check(explosion.size() == 1 and defeat.size() == 1,
+			"Stock Bomber detonation and its first victim's defeat each have a visible cue"):
+		return
+	var explosion_ms := float(explosion[0].impact_ms - explosion[0].elapsed_ms)
+	var defeat_ms := float(defeat[0].impact_ms - defeat[0].elapsed_ms)
+	if not _check(explosion_ms > 1.0 and defeat_ms > explosion_ms,
+			"The stock explosion has a distinct impact before the first victim's defeat impact"):
+		return
+	_tick((explosion_ms - 1.0) / 1000.0)
+	_check(_row(survivor.id).hp == survivor.hp and "Emergency Crust" in _inspect_cell(survivor.position),
+		"The survivor still has opening HP and Crust just before the stock explosion")
+	_tick((1.0 + minf(1.0, (defeat_ms - explosion_ms) * 0.5)) / 1000.0)
+	var beats: Array = playback.presentation_beats().filter(func(beat):
+		return beat.get("actor_id") == bomber.id and beat.get("cue_order") == explosion[0].order)
+	var effects: Array = beats[0].effects if beats.size() == 1 else []
+	var hits := effects.filter(func(effect): return effect.kind == "damage" and effect.event_index == hit_index \
+		and effect.source_id == bomber.id and effect.target_id == survivor.id)
+	var spends := effects.filter(func(effect): return effect.kind == "alchemy_consumed" \
+		and effect.event_index == spent_index and effect.reaction_id == "emergency_crust" \
+		and effect.target_id == survivor.id)
+	_check(hits.size() == 1 and spends.size() == 1,
+		"The stock Bomber's explosion beat carries the survivor's exact HP loss and Crust spending")
+	_check(_row(survivor.id).hp == survivor_after.hp and "Emergency Crust" not in _inspect_cell(survivor.position),
+		"The survivor projects the HP loss and spent Crust at the explosion, before the first victim's defeat impact")
 
 
 func _test_queued_shield(example: Dictionary) -> void:
@@ -554,16 +732,17 @@ func _test_audio_matching() -> void:
 		"New audio claims only its matched legacy beat, even when other beats share its frame")
 
 
-func _reach(form: String, kind: String) -> Dictionary:
+func _reach(form: String, kind: String, actor_id := "") -> Dictionary:
 	var playback = _board.get("_playback")
 	for _frame in 1000:
 		if not _board.action_playback_pending():
 			break
 		_tick(0.005)
 		for beat: Dictionary in playback.presentation_beats():
-			if beat.get("form_id") == form and beat.kind == kind:
+			if (form.is_empty() or beat.get("form_id") == form) and beat.kind == kind \
+					and (actor_id.is_empty() or beat.get("actor_id") == actor_id):
 				return beat
-	_check(false, "No committed %s beat for %s" % [kind, form])
+	_check(false, "No committed %s beat for %s" % [kind, actor_id if form.is_empty() else form])
 	return {}
 
 

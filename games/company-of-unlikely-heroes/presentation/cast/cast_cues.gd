@@ -7,6 +7,8 @@ const Board = preload("res://rules/board.gd")
 const ShieldWall = preload("res://rules/shield_wall.gd")
 const Statuses = preload("res://rules/statuses.gd")
 const FittedCastBindings = preload("res://presentation/cast/fitted_cast_bindings.gd")
+const ReactionMarks := preload("res://presentation/battle/reaction_marks.gd")
+const AlchemyReactions := preload("res://rules/alchemy_reactions.gd")
 # [expected rules handler, clip]. Catalog authors can redefine an ability ID.
 const CLIPS := {
 	"blacksmith": {"blacksmith_try_this": ["fit", "try_this"],
@@ -192,6 +194,8 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 	var pull_recoils := {}
 	var fall_cues := {}
 	var blast_falls := {}
+	var loose_detonation := -1
+	var alchemy_spends := _alchemy_spend_beats(events)
 	var index := 0
 	var next_action := {}
 	var rockfall_strike_cue := -1
@@ -237,27 +241,41 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 			and fall_cues.has(loose_event.get("source_id", loose_event.get("unit_id", "")))
 		var lethal_boundary := -1
 		var rockfall_hit_cue := -1
+		var loose_blast_hit_cue := -1
 		if action.is_empty() and include_silent and not follows_fall and loose_event.get("type") in ["damage", "heal"]:
 			var hp := _hp_effect(events[index], index, positions, health)
-			if not hp.is_empty():
-				var source: String = hp.source_id
-				var projection := _project_hp(after, actors.get(source, {}), source, hp, "boundary")
-				projection["presentation_boundary"] = true
-				if rockfall_strike_cue >= 0 and source.is_empty() and loose_event.get("damage_cause") == "rockfall":
-					# Each direct hit projects at the one strike, not after another victim's reaction.
-					projection["board_boundary"] = true
-					projection["after_cue"] = rockfall_strike_cue
-					rockfall_hit_cue = cues.size()
-				if hp.kind == "damage" and int(hp.get("hp_before", 0)) > 0 and hp.get("hp_after") == 0:
-					lethal_boundary = cues.size()
-				cues.append(projection)
+			var source: String = loose_event.get("source_id",
+				loose_event.get("unit_id", loose_event.get("target_id", "")))
+			var spends := _alchemy_spend_effects(events, alchemy_spends.get(index, []), source, positions)
+			if not hp.is_empty() or not spends.is_empty():
+				var effects := spends if hp.is_empty() else [hp] + spends
+				var hit_cue := cues.size()
+				if loose_detonation >= 0 and loose_event.get("damage_cause") == "death_blast" \
+						and loose_event.get("effect_timing") == "round_end" \
+						and cues[loose_detonation].unit_id == source:
+					# A round-end blast can cross several loose events. All its
+					# damage still lands at the one detonation, not later falls.
+					loose_blast_hit_cue = loose_detonation
+					hit_cue = loose_detonation
+					_attach_hit_projection(cues[hit_cue], cast_key_for(after, actors.get(source, {})), effects)
+				else:
+					var projection := _project_effects(after, actors.get(source, {}), source, effects, "boundary")
+					projection["presentation_boundary"] = true
+					if rockfall_strike_cue >= 0 and source.is_empty() and loose_event.get("damage_cause") == "rockfall":
+						# Each direct hit projects at the one strike, not after another victim's reaction.
+						projection["board_boundary"] = true
+						projection["after_cue"] = rockfall_strike_cue
+						rockfall_hit_cue = hit_cue
+					cues.append(projection)
+				if hp.get("kind") == "damage" and int(hp.get("hp_before", 0)) > 0 and hp.get("hp_after") == 0:
+					lethal_boundary = hit_cue
 		if action.is_empty() and include_silent and events[index].get("type") == "collapse_fall":
 			var fall: Dictionary = events[index]
 			var fallen_id: String = fall.unit_id
 			if walls.has(fallen_id):
 				var effect := {"kind": "collapse_fall", "source_id": fallen_id, "target_id": fallen_id,
 					"cell": fall.position, "event_index": index, "timing": "round_end", "hp_after": 0}
-				var projection := _project_hp(after, {}, fallen_id, effect, "boundary")
+				var projection := _project_effects(after, {}, fallen_id, [effect], "boundary")
 				projection["presentation_boundary"] = true
 				cues.append(projection)
 				health[fallen_id] = 0
@@ -314,6 +332,12 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 		var pull_recoil_pending := false
 		while index < end:
 			var event: Dictionary = events[index]
+			var source_id: String = event.get("source_id", event.get("unit_id", ""))
+			var spends := _alchemy_spend_effects(events, alchemy_spends.get(index, []),
+				action.get("unit_id", source_id) if event.type == "status" else source_id, positions)
+			var dependent_hp: bool = event.type in ["damage", "heal"] \
+				and (source_id != action.get("unit_id") or event.get("damage_cause") in ["retaliate", "death_blast"] \
+					or (event.type == "heal" and fall_cues.has(source_id)))
 			if prelude.is_empty() and action.has("ability_id") and cue.get("ordinary_handler") == "attack" \
 					and event.get("type") == "health_damage_bonus" and event.get("unit_id") == cue.unit_id \
 					and int(event.get("amount", 0)) > 0:
@@ -324,7 +348,10 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				if detonation >= 0:
 					detonation_impacts.append(detonation)
 				var fall: Dictionary = blast_falls.get(owner, {})
+				loose_detonation = -1
 				if not fall.is_empty():
+					if action.is_empty() and event.get("effect_timing") == "round_end":
+						loose_detonation = cues.find(fall)
 					# The original Bomber's defeat clip already depicts the blast.
 					# Other falling actors need separate ink at the actual event cell.
 					if fall.get("clip") != "detonate_on_defeat" and event.get("position") is Vector2i:
@@ -340,7 +367,10 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				if event.get("tactical_retreat", false) and cue.get("ordinary_handler") == "move":
 					_tactical_retreat(cue, after, actor, positions.get(actor.id), event.position)
 			if not cue.is_empty():
-				_observe_performance(cue, event, index, positions, health, actors, after, project_borrowed_armor)
+				if not dependent_hp and event.type not in ["move", "push", "pull", "repel", "swap", "recall"]:
+					cue.get("performance", {}).get("effects", []).append_array(spends)
+				_observe_performance(cue, event, index, positions, health, actors, after,
+					int(before.round), project_borrowed_armor)
 				if branch != "converted" and not cue.get("performance", {}).get("fitted_dose_replay", false):
 					_observe(cue, event, positions)
 					if cue.get("silent_action", false):
@@ -380,6 +410,11 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 							motion["before_impact"] = false
 						if motion_owner.has("performance"):
 							motion["event_index"] = index
+							for spend: Dictionary in spends:
+								if spend.target_id == moved_id:
+									spend["phase"] = "landing"
+									spend["motion_event_index"] = index
+									motion_owner.performance.effects.append(spend)
 						if follows and not detonation_impacts.is_empty():
 							follow_through_motion = motion
 						else:
@@ -422,23 +457,19 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 						dependency = int(retaliations.get(source, -1))
 					"death_blast":
 						dependency = int(detonations.get(source, -1))
-				if include_silent and not action.is_empty() \
-						and (source != action.unit_id or cause in ["retaliate", "death_blast"]):
+				if include_silent and not action.is_empty() and dependent_hp:
 					var hp := _hp_effect(event, index, positions, health)
-					if not hp.is_empty():
+					var effects := spends if hp.is_empty() else spends + [hp]
+					if not effects.is_empty():
 						if dependency < 0:
 							dependency = reactions.size()
-							reactions.append(_project_hp(after, actors.get(source, {}), source, hp, "reaction"))
+							reactions.append(_project_effects(after, actors.get(source, {}), source, effects, "reaction"))
 						else:
-							var reaction: Dictionary = reactions[dependency]
-							if not reaction.has("performance"):
-								var projection := _project_hp(after, actors.get(source, {}), source, hp, "reaction")
-								reaction["performance"] = projection.performance
-								reaction["presentation_kind"] = "projection"
-							else:
-								reaction.performance.effects.append(hp)
-				if dependency >= 0 and amount > 0 and not str(reactions[dependency].get("clip", "")).is_empty():
-					_recipient(reactions[dependency], victim, positions.get(victim), "hit")
+							_attach_hit_projection(reactions[dependency], cast_key_for(after, actors.get(source, {})), effects)
+				var hit_owner: Dictionary = reactions[dependency] if dependency >= 0 else \
+					(cues[loose_blast_hit_cue] if loose_blast_hit_cue >= 0 else {})
+				if amount > 0 and not str(hit_owner.get("clip", "")).is_empty():
+					_recipient(hit_owner, victim, positions.get(victim), "hit")
 				if health.has(victim):
 					var was_alive: bool = int(health[victim]) > 0
 					health[victim] = maxi(0, int(health[victim]) - amount)
@@ -519,17 +550,18 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				var source: String = event.get("source_id", event.get("unit_id", ""))
 				if fall_cues.has(source):
 					var effect := _hp_effect(event, index, positions, health)
-					if not effect.is_empty():
+					if not effect.is_empty() or not spends.is_empty():
 						var fall: Dictionary = fall_cues[source]
-						_add_death_heal(fall.cue, after, actors[source], effect)
+						_add_death_heal(fall.cue, after, actors[source], effect, spends)
 						if fall.boundary >= 0:
 							# This is the loose damage that killed the heal's source,
 							# not another actor's damage or an action impact.
 							fall.cue["after_cue"] = fall.boundary
 				elif include_silent and not action.is_empty() and source != action.unit_id:
 					var hp := _hp_effect(event, index, positions, health)
-					if not hp.is_empty():
-						reactions.append(_project_hp(after, actors.get(source, {}), source, hp, "reaction"))
+					var effects := spends if hp.is_empty() else spends + [hp]
+					if not effects.is_empty():
+						reactions.append(_project_effects(after, actors.get(source, {}), source, effects, "reaction"))
 				if health.has(healed):
 					health[healed] += int(event.get("amount", 0))
 			elif event.get("type") == "summon" and event.has("hp"):
@@ -616,9 +648,13 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				and cue.clip == "travel" and steps == 0:
 			cue.clear()
 		if cue.get("ordinary_handler") == "move" and steps == 0:
-			if cue.get("performance", {}).get("effects", []).any(func(effect): return effect.kind == "shield_retrieve"):
+			var effects: Array = cue.get("performance", {}).get("effects", [])
+			if effects.any(func(effect): return effect.kind == "shield_retrieve"):
 				cue["clip"] = ""
 				cue["silent_action"] = true
+			elif effects.any(func(effect): return effect.kind == "alchemy_consumed"):
+				cue["board_boundary"] = true
+				cue["presentation_boundary"] = true
 			else:
 				cue.clear()
 		var bonus: String = action.get("ally_death_bonus", "")
@@ -656,6 +692,8 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 				reaction["after_cue"] = parent_index
 			elif rockfall_hit_cue >= 0:
 				reaction["after_cue"] = rockfall_hit_cue
+			elif loose_blast_hit_cue >= 0:
+				reaction["after_cue"] = loose_blast_hit_cue
 			if reaction.has("after_movement"):
 				var mover: String = reaction.get("unit_id", "")
 				var movement: int = last_shift.get(mover, -1)
@@ -689,6 +727,13 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 					last_shift[id] = parent_index
 				else:
 					last_shift.erase(id)
+	if include_silent:
+		var expired := _alchemy_at_round_boundary(before, after, events)
+		if not expired.is_empty():
+			var effect := {"kind": "alchemy_boundary", "source_id": "", "target_id": "",
+				"expired": expired}
+			cues.append({"unit_id": "", "presentation_boundary": true, "board_boundary": true,
+				"performance": _effect_performance("", "", effect, "boundary")})
 	for id in pull_recoils:
 		var actor: Dictionary = actors.get(id, {})
 		if actor.is_empty() or int(actor.get("hp", 0)) <= 0 or not Statuses.knocked_down(after, actor):
@@ -704,6 +749,30 @@ static func build(before: Dictionary, after: Dictionary, events: Array, include_
 		if not descent.is_empty():
 			cues.append(descent)
 	return cues
+
+
+static func _alchemy_at_round_boundary(before: Dictionary, after: Dictionary, events: Array) -> Dictionary:
+	# Some round-end reactions do nothing (for example Good Company alone).
+	# Compare the actual surviving statuses instead of requiring a heal or damage event.
+	var candidates := {}
+	for unit: Dictionary in before.units:
+		for id: String in unit.get("alchemy_statuses", {}):
+			if ReactionMarks.show_pending(id):
+				candidates.get_or_add(unit.id, []).append(id)
+	for event: Dictionary in events:
+		if event.type == "alchemy_reaction" and event.get("applied", false) \
+				and ReactionMarks.show_pending(event.reaction_id):
+			var ids: Array = candidates.get_or_add(event.target_id, [])
+			if not event.reaction_id in ids:
+				ids.append(event.reaction_id)
+	var expired := {}
+	for target: String in candidates:
+		var remaining: Dictionary = Board.entity(after, target).get("alchemy_statuses", {}) \
+			if after.get("outcome") == "ongoing" else {}
+		for id: String in candidates[target]:
+			if not remaining.has(id):
+				expired.get_or_add(target, []).append(id)
+	return expired
 
 
 static func _last_flight_descent(state: Dictionary) -> Dictionary:
@@ -814,18 +883,22 @@ static func _tactical_retreat(cue: Dictionary, state: Dictionary, actor: Diction
 		cue["facing"] = signi(from.x - destination.x)
 
 
-static func _add_death_heal(fall: Dictionary, state: Dictionary, actor: Dictionary, effect: Dictionary) -> void:
+static func _add_death_heal(fall: Dictionary, state: Dictionary, actor: Dictionary, effect: Dictionary,
+		spends: Array) -> void:
+	var effects := spends if effect.is_empty() else spends + [effect]
 	if not fall.has("performance"):
 		var binding := _event_binding(state, actor, "death_heal")
 		_replace_clip(fall, binding.clip)
 		if binding.has("impact_frame"):
 			fall["fallback_impact_frame"] = null
 			fall["impact_frame"] = binding.impact_frame
-		fall["performance"] = _effect_performance(actor.id, fall.cast_key, effect, "reaction")
+		fall["performance"] = _effect_performance(actor.id, fall.cast_key, effects[0], "reaction")
+		fall.performance.effects = effects
 		fall["projection_fallback"] = true
 	else:
-		fall.performance.effects.append(effect)
-	_recipient(fall, effect.target_id, effect.cell, "heal")
+		fall.performance.effects.append_array(effects)
+	if not effect.is_empty():
+		_recipient(fall, effect.target_id, effect.cell, "heal")
 
 
 static func _preserve_later_hp(action: Dictionary, fall: Dictionary) -> void:
@@ -1111,7 +1184,7 @@ static func _audio_action(cue: Dictionary, state: Dictionary, action: Dictionary
 ## cells are sampled before the event changes the local position ledger.
 static func _observe_performance(cue: Dictionary, event: Dictionary, index: int,
 		positions: Dictionary, health: Dictionary, actors: Dictionary, state: Dictionary,
-		project_borrowed_armor: bool) -> void:
+		round_number: int, project_borrowed_armor: bool) -> void:
 	if not cue.has("performance"):
 		return
 	var use: Dictionary = cue.performance
@@ -1220,6 +1293,8 @@ static func _observe_performance(cue: Dictionary, event: Dictionary, index: int,
 				return
 			effect.merge({"cell": use.get("dose", {}).get("cell", event.position),
 				"reaction_id": event.reaction_id, "category": event.category, "applied": event.applied}, true)
+			if event.applied and ReactionMarks.show_pending(event.reaction_id):
+				effect["expires_after_round"] = round_number + int(not AlchemyReactions.ROUND_END.has(event.reaction_id))
 		"shield_drop":
 			if owner != actor:
 				return
@@ -1278,6 +1353,55 @@ static func _observe_performance(cue: Dictionary, event: Dictionary, index: int,
 			_recipient(cue, target, effect.to, "shift")
 
 
+## Spending records don't carry a source. Match the next outcome for the
+## same recipient before routing it through that outcome's existing cue.
+static func _alchemy_spend_beats(events: Array) -> Dictionary:
+	var by_beat := {}
+	var hits := {}
+	var heals := {}
+	var moves := {}
+	for index in range(events.size() - 1, -1, -1):
+		var event: Dictionary = events[index]
+		var target: String = event.get("target_id", "")
+		match event.type:
+			"damage":
+				hits[target] = index
+			"heal":
+				heals[target] = index
+			"move", "push", "pull", "repel", "swap", "recall":
+				for id in _position_changes(event, {}):
+					moves[id] = index
+			"status":
+				var reaction_id: String = event.get("reaction_id", "")
+				if not event.get("consumed", false) or not ReactionMarks.show_pending(reaction_id):
+					continue
+				var beat := index
+				match ReactionMarks.motif_for(reaction_id):
+					"hit":
+						beat = hits.get(target, index)
+					"heal":
+						beat = heals.get(target, index)
+					"move":
+						# A blocked move has no landing; it spends at the attempt.
+						if reaction_id == "ball_bearings":
+							beat = moves.get(target, index)
+				by_beat.get_or_add(beat, []).push_front(index)
+	return by_beat
+
+
+static func _alchemy_spend_effects(events: Array, spends: Array, source: String, positions: Dictionary) -> Array:
+	var effects := []
+	for index: int in spends:
+		var event: Dictionary = events[index]
+		var effect := {"kind": "alchemy_consumed", "reaction_id": event.reaction_id,
+			"source_id": source, "target_id": event.target_id, "cell": positions.get(event.target_id),
+			"event_index": index}
+		if event.has("effect_timing"):
+			effect["timing"] = event.effect_timing
+		effects.append(effect)
+	return effects
+
+
 static func _hp_effect(event: Dictionary, index: int, positions: Dictionary, health: Dictionary) -> Dictionary:
 	var amount := int(event.get("amount", 0))
 	if amount <= 0:
@@ -1295,11 +1419,22 @@ static func _hp_effect(event: Dictionary, index: int, positions: Dictionary, hea
 	return effect
 
 
-static func _project_hp(state: Dictionary, unit: Dictionary, source: String, effect: Dictionary,
+static func _attach_hit_projection(cue: Dictionary, cast_key: String, effects: Array) -> void:
+	if not cue.has("performance"):
+		cue["performance"] = _effect_performance(cue.unit_id, cast_key, effects[0], "reaction")
+		cue.performance.effects = effects
+		cue["presentation_kind"] = "projection"
+	else:
+		cue.performance.effects.append_array(effects)
+
+
+static func _project_effects(state: Dictionary, unit: Dictionary, source: String, effects: Array,
 		branch: String) -> Dictionary:
 	var key := cast_key_for(state, unit)
+	var performance := _effect_performance(source, key, effects[0], branch)
+	performance.effects = effects
 	return {"unit_id": source, "cast_key": key, "clip": "", "recipients": [],
-		"presentation_kind": "projection", "performance": _effect_performance(source, key, effect, branch)}
+		"presentation_kind": "projection", "performance": performance}
 
 
 static func _effect_performance(source: String, key: String, effect: Dictionary, branch: String) -> Dictionary:

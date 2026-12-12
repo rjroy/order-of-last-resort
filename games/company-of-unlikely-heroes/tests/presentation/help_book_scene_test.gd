@@ -642,28 +642,71 @@ func _check_symbol_topic() -> void:
 				"inspired", "keep your head down", "lend a shield", "steady hands", "laughing", "held in place",
 				"misled", "reflecting aura", "down", "taunted", "caught by tripwire"]:
 			_check(name in text, "Statuses page includes " + name)
-		_check("green" in text and "red" in text and "purple" in text,
-			"Statuses page distinguishes green, red and purple marks")
-		_check("forecast" in text and "expire" in text,
-			"Statuses page mentions forecast and expiry")
-		_check("forecast and expiry" in text, "Statuses page has the Forecast and expiry section")
-		var heading: Label = null
-		for node in scene.find_children("*", "Label", true, false):
-			if node.is_visible_in_tree() and node.text == "Reaction marks":
-				heading = node
-				break
-		_check(heading != null and heading.size.x > 0.0 and heading.size.y > 0.0,
-			"Statuses page lays out its section heading")
-		var samples: Array = []
-		for node in scene.find_children("SymbolSample_*", "", true, false):
-			if node is Control and node.is_visible_in_tree():
-				samples.append(node)
-		_check(samples.size() == 7, "Statuses page shows seven symbol samples: " + str(samples.size()))
-		for sample in samples:
-			_check(sample.visible and sample.size.x > 0.0 and sample.size.y > 0.0,
-				"Symbol sample is visible with nonzero size: " + str(sample.name))
+		_check_reaction_help(text)
+		_check_reaction_samples()
 		var index := _button_containing("index")
 		await _activate(index, "Return to help index")
+
+
+func _check_reaction_help(text: String) -> void:
+	var blocks := PackedStringArray()
+	for label: Label in scene.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			blocks.append(label.text.to_lower())
+	_check(_help_explains(blocks, [["mark", "motif", "symbol"], ["hit"], ["mov"], ["hp"], ["knockdown"]]),
+		"Statuses page explains the marks for hit, movement, HP and knockdown")
+	_check(_help_explains(blocks, [["forecast"],
+			["actual", "exact", "specific", "what will", "what happens", "what each", "what the dose", "outcome"],
+			["effect", "result", "consequence", "happen", "change", "outcome", "will do"]]),
+		"Statuses page directs players to Forecast for the actual consequence")
+	_check(_help_explains(blocks, [["mark", "motif", "symbol"], ["only", "while", "until"],
+			["active", "pending", "still applies", "still relevant", "still waiting"],
+			["mechanic", "reaction", "effect"]]),
+		"Statuses page explains that only a still-active mechanical effect keeps a board mark")
+	_check(_help_explains(blocks, [["cosmetic"], ["no gameplay effect", "no gameplay impact",
+			"does not affect gameplay", "don't affect gameplay", "do not affect gameplay"]]),
+		"Statuses page says cosmetic reactions have no gameplay effect")
+	_check(_help_explains(blocks, [["cosmetic"], ["forecast"], ["text only", "only text", "text alone",
+			"only in text", "no board mark", "no mark", "never mark", "without a board mark", "without a mark"]]),
+		"Statuses page says cosmetic reactions have no Forecast board mark")
+	_check(_help_explains(blocks, [["cosmetic"], ["once", "one-shot", "one time"],
+			["gag", "sprite", "animation"], ["dose", "potion"], ["land", "hit", "impact"]]),
+		"Statuses page says the cosmetic gag plays once when the dose lands")
+	for obsolete in ["coloured seal", "colored seal", "green plus", "red exclamation", "purple mark", "idle animation"]:
+		_check(obsolete not in text, "Statuses page does not teach obsolete reaction guidance: " + obsolete)
+
+
+func _help_explains(blocks: PackedStringArray, concepts: Array) -> bool:
+	# Keep related concepts in the same visible block, not scattered across the catalog of reactions.
+	for block in blocks:
+		var explains := true
+		for alternatives: Array in concepts:
+			var found := false
+			for term: String in alternatives:
+				if term in block:
+					found = true
+					break
+			if not found:
+				explains = false
+				break
+		if explains:
+			return true
+	return false
+
+
+func _check_reaction_samples() -> void:
+	for node in scene.find_children("SymbolSample_*", "", true, false):
+		var sample := node as Control
+		if sample == null or not sample.is_visible_in_tree():
+			continue
+		_check(sample.size.x > 0.0 and sample.size.y > 0.0,
+			"Reaction mark sample has room to be seen: " + str(sample.name))
+		var descriptions := PackedStringArray([sample.tooltip_text.to_lower()])
+		for label: Label in sample.get_parent().find_children("*", "Label", true, false):
+			if label.is_visible_in_tree():
+				descriptions.append(label.text.to_lower())
+		_check(_help_explains(descriptions, [["hit", "damage", "mov", "hp", "heal", "knockdown"]]),
+			"Reaction mark sample identifies a mechanic rather than a polarity: " + str(sample.name))
 
 
 func _open_help() -> bool:

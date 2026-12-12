@@ -26,8 +26,12 @@ historical exceptions, and live versus archival commands.
 - To add a recruitable hero, start with [Adding a playable class](docs/adding-a-playable-class.md).
   Follow it from class design through recruitment, combat, art, sound and
   verification in the running game. The [model-a-class skill](.agents/skills/model-a-class/SKILL.md)
-  covers the model phase only; concept, model and runtime integration approvals
-  are separate.
+  covers concept and model review. Concept approval starts the build. Final
+  approval of an asset for the game means integrate it immediately and verify it
+  in native Godot. Record the approval without a separate acknowledgment and
+  show the runtime evidence without asking again for permission or seeking
+  routine acceptance. Respect explicit standalone or limited requests and raise
+  consequential blockers.
 - Use the retained discovery and mechanic skills for new mechanics. Shared
   research under `.lore/work/shared/` is context, not authorization to build.
 - For encounter balance, use [road mission design](docs/designing-road-missions.md)

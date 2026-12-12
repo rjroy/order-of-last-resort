@@ -7,6 +7,7 @@ const SideRoadArt := preload("res://presentation/battle/side_road_art.gd")
 const StockMissionProps := preload("res://presentation/battle/stock_mission_props.gd")
 const BridgeArt = preload("res://presentation/battle/bridge_art.gd")
 const BattleCues = preload("res://presentation/battle/battle_cues.gd")
+const ReactionMarks := preload("res://presentation/battle/reaction_marks.gd")
 const BattleDisplayPreferences = preload("res://presentation/settings/battle_display_preferences.gd")
 const CastCues = preload("res://presentation/cast/cast_cues.gd")
 const SoundEffects = preload("res://presentation/audio/sound_effects.gd")
@@ -1762,7 +1763,8 @@ func _show_storybook_battle() -> void:
 	_board.cell_selected.connect(_select_board)
 	_board.cell_hovered.connect(_inspect_board)
 	_board.hover_cleared.connect(_clear_inspection)
-	_board.borrowed_armor_changed.connect(_borrowed_armor_inspection_changed)
+	_board.borrowed_armor_changed.connect(_projected_inspection_changed)
+	_board.alchemy_inspection_changed.connect(_projected_inspection_changed)
 	_board.gui_input.connect(_storybook_board_input)
 	_board.focus_entered.connect(_storybook_board_focused)
 	_board.focus_exited.connect(_storybook_board_unfocused)
@@ -1998,8 +2000,15 @@ func _render_storybook() -> void:
 		var objective_forecast := _objective_forecast_text()
 		if not objective_forecast.is_empty():
 			events.append(objective_forecast)
-	for event in (_plan.get("events", []) if _ongoing() else _last_events):
-		events.append(str(event.text))
+	var round_events: Array = _plan.get("events", []) if _ongoing() else _last_events
+	for index in round_events.size():
+		var event: Dictionary = round_events[index]
+		if event.type == "alchemy_reaction":
+			var source_state: Dictionary = _plan.get("result", _state) if _ongoing() else _state
+			var recipient := _rules.display_name(source_state, event.target_id)
+			events.append(ReactionMarks.forecast_copy(event, recipient, round_events, index))
+		else:
+			events.append(str(event.text))
 	var target_choices: Array = []
 	if _occupant_cell != null:
 		target_choices = _aimed_targets_at(_occupant_cell)
@@ -2434,7 +2443,8 @@ func _take_terminal_board(cues: Array, armor_presentation := false) -> BridgeArt
 	replay.cell_selected.disconnect(_select_board)
 	replay.cell_hovered.disconnect(_inspect_board)
 	replay.hover_cleared.disconnect(_clear_inspection)
-	replay.borrowed_armor_changed.disconnect(_borrowed_armor_inspection_changed)
+	replay.borrowed_armor_changed.disconnect(_projected_inspection_changed)
+	replay.alchemy_inspection_changed.disconnect(_projected_inspection_changed)
 	replay.gui_input.disconnect(_storybook_board_input)
 	replay.focus_entered.disconnect(_storybook_board_focused)
 	replay.focus_exited.disconnect(_storybook_board_unfocused)
@@ -2776,6 +2786,13 @@ func _refresh_board() -> void:
 				tactics[status] = true
 		if not tactics.is_empty():
 			figure["tactical_statuses"] = tactics
+		if _ongoing() and unit.has("alchemy_statuses"):
+			var reactions := {}
+			for id: String in unit.alchemy_statuses:
+				if ReactionMarks.show_pending(id):
+					reactions[id] = unit.alchemy_statuses[id].expires_after_round
+			if not reactions.is_empty():
+				figure["alchemy_statuses"] = reactions
 		if visual_defeat:
 			figure["visual_defeat"] = true
 			figure["label"] = ""
@@ -2947,7 +2964,7 @@ func _refresh_board() -> void:
 		ink["focus_cell"] = _storybook_focus_cell
 	if _ongoing():
 		ink["alchemy"] = _plan.get("events", []).filter(func(event: Dictionary) -> bool:
-			return event.type == "alchemy_reaction")
+			return event.type == "alchemy_reaction" and event.get("applied", false))
 	var selected := _find(_actor_id)
 	if _ongoing() and not selected.is_empty():
 		ink["selected_cell"] = selected.position
@@ -3138,7 +3155,7 @@ func _inspect_board(cell: Vector2i) -> void:
 	_render_storybook()
 
 
-func _borrowed_armor_inspection_changed() -> void:
+func _projected_inspection_changed() -> void:
 	if _storybook_inspected_cell is Vector2i:
 		_sync_inspection()
 		_render_storybook()
@@ -3174,6 +3191,14 @@ func _sync_inspection() -> void:
 	if _board_targets().any(func(target: Dictionary) -> bool: return cell in _targetable_cells(target)):
 		target_note = "Legal target" if _is_aiming() else "Move destination"
 		target_note = "  ·  %s when %s acts" % [target_note, _name_for(_actor_id)]
+	var reaction_owner := _board.displayed_alchemy_occupant(cell)
+	var reaction_notes := PackedStringArray()
+	if not reaction_owner.is_empty():
+		var projected := _board.displayed_alchemy(reaction_owner)
+		for id: String in projected:
+			reaction_notes.append(ReactionMarks.pending_detail(id, projected[id]))
+	var reaction_note := "" if reaction_notes.is_empty() else "  ·  %s: %s" % [
+		_name_for(reaction_owner), "  ·  ".join(reaction_notes)]
 	for unit in _state.units:
 		if Board.alive(unit) and Board.occupies_cell(unit, cell):
 			var armor_note := "  ·  Armor: blocks 1 hit" if armor_id == unit.id else armor_named
@@ -3183,7 +3208,18 @@ func _sync_inspection() -> void:
 			var hp_label := "shared HP" if not footprint.is_empty() else "HP"
 			var text := "%s%s%s  ·  %s%s  %d/%d %s" % [
 				place, armor_note, shield_note, _name_for(unit.id), footprint, unit.hp, unit.max_hp, hp_label]
-			for label in _rules.status_labels(_state, unit.id):
+			var labels := _rules.status_labels(_state, unit.id)
+			for id: String in unit.get("alchemy_statuses", {}):
+				if ReactionMarks.show_pending(id):
+					var detail := ReactionMarks.pending_detail(id, unit.alchemy_statuses[id].expires_after_round)
+					var index := labels.find(detail)
+					if index >= 0:
+						labels.remove_at(index)
+			if reaction_owner == unit.id:
+				labels.append_array(reaction_notes)
+			else:
+				text += reaction_note
+			for label in labels:
 				text += "  ·  " + label
 			var focus_id: String = _rules.nominated_target(_state, unit.id)
 			if not focus_id.is_empty():
@@ -3193,15 +3229,16 @@ func _sync_inspection() -> void:
 			var show_first := not notes.is_empty()
 			if not armor_id.is_empty():
 				notes.append(armor_detail)
-			_set_inspection(text + target_note, notes, show_first)
+			_set_inspection(text + target_note, notes, show_first, not reaction_notes.is_empty())
 			return
+	place += reaction_note
 	for obstacle in _state.obstacles:
 		if obstacle.hp > 0 and Board.occupies_cell(obstacle, cell):
 			var hp_label := "shared HP" if not obstacle.get("footprint_offsets", []).is_empty() else "HP"
 			var notes := PackedStringArray([armor_detail]) if not armor_id.is_empty() else PackedStringArray()
 			_set_inspection("%s%s%s  ·  %s  %d/%d %s%s" % [
 				place, armor_named, shield_note, _name_for(obstacle.id), obstacle.hp, obstacle.max_hp, hp_label, target_note],
-				notes, false)
+				notes, false, not reaction_notes.is_empty())
 			return
 	var label: String = _tile_labels.get(cell, "")
 	if _safe_cells.has(cell) and marker.is_empty():
@@ -3209,12 +3246,14 @@ func _sync_inspection() -> void:
 	if _corpse_markers.has(cell):
 		label = "%s  ·  %s corpse" % [label, _name_for(_corpse_markers[cell].id)]
 	var notes := PackedStringArray([armor_detail]) if not armor_id.is_empty() else PackedStringArray()
-	_set_inspection("%s%s%s  ·  %s%s" % [place, armor_named, shield_note, label, target_note], notes, false)
+	_set_inspection("%s%s%s  ·  %s%s" % [place, armor_named, shield_note, label, target_note],
+		notes, false, not reaction_notes.is_empty())
 
 
-func _set_inspection(text: String, details := PackedStringArray(), show_first_detail := true) -> void:
+func _set_inspection(text: String, details := PackedStringArray(), show_first_detail := true,
+		wrap_tooltip := false) -> void:
 	_storybook_inspection = text if details.is_empty() or not show_first_detail else text + "  ·  " + details[0]
-	_board.tooltip_text = text if details.is_empty() else text + "\n" + "\n".join(details)
+	_board.set_inspection_tooltip(text if details.is_empty() else text + "\n" + "\n".join(details), wrap_tooltip)
 
 
 func _enemy_inspection_notes(id: String) -> PackedStringArray:

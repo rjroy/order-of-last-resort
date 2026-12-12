@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Run graphically from the repository root:
 ## godot --path games/company-of-unlikely-heroes --script res://tests/presentation/storybook_mixologist_reaction_scene_test.gd
-## Add `-- --case=aim` or `-- --case=cosmetic` to run one regression.
+## Add `-- --case=aim`, `-- --case=mechanical` or `-- --case=cosmetic` to focus the run.
 const Catalog := preload("res://content/catalog.gd")
 const Rules := preload("res://rules/rules.gd")
 const Driver := preload("res://tests/support/storybook_driver.gd")
@@ -11,8 +11,13 @@ const ACTOR := "alchemist"
 const POTION := "alchemist_potion"
 const RECIPIENT := "knight"
 const OTHER := "healer"
-const COSMETIC := "fine_bubbles"
 const MIN_MARK_PIXELS := 24
+const COSMETICS := [
+	{"id": "upward_rain", "label": "Upward Rain", "row": 0, "ms": [65, 65, 62, 55, 48]},
+	{"id": "cork_moon", "label": "Cork Moon", "row": 1, "ms": [49, 49, 49, 49, 49, 49, 49, 49, 49]},
+	{"id": "fine_bubbles", "label": "FINE Bubbles", "row": 2, "ms": [295, 82, 82, 82, 60]},
+	{"id": "spectral_napkin", "label": "Spectral Napkin", "row": 3, "ms": [90, 60, 86, 120, 78, 53]},
+]
 
 var rules := Rules.new()
 var scene: Node
@@ -33,7 +38,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var test_case := str(args[0]).trim_prefix("--case=") if not args.is_empty() else "all"
-	if not _check(test_case in ["all", "aim", "cosmetic"], "Use --case=aim or --case=cosmetic"):
+	if not _check(test_case in ["all", "aim", "mechanical", "cosmetic"], "Unknown case: " + test_case):
 		_finish()
 		return
 	# A fixed SubViewport exercises this layout independently of the window manager.
@@ -54,8 +59,11 @@ func _run() -> void:
 	if _check(viewport.get_visible_rect().size == Vector2(SIZE), "Layout is actually 1280x720"):
 		if test_case in ["all", "aim"]:
 			await _test_aim()
+		if test_case in ["all", "mechanical"]:
+			await _test_mechanical()
 		if test_case in ["all", "cosmetic"]:
-			await _test_cosmetic()
+			for example: Dictionary in COSMETICS:
+				await _test_cosmetic(example)
 	_finish()
 
 
@@ -105,77 +113,261 @@ func _test_aim() -> void:
 		"Reading the locked reaction neither picks a recipient nor commits the round")
 
 
-func _test_cosmetic() -> void:
-	var opening := await _open_fixture(COSMETIC, "cosmetic_fixture")
+func _test_mechanical() -> void:
+	# Two Hit motifs with opposite consequences and different triggers.
+	for example in [
+		["emergency_crust", "Emergency Crust", "Next hit: −1 damage",
+			"Absorbs 1 damage from the next hit."],
+		["handle_with_care", "Handle With Care", "Next adjacent hit: +1 damage",
+			"The next hit from an adjacent source deals 1 extra damage."],
+	]:
+		var opening := await _open_fixture(example[0], "mechanical_fixture")
+		if opening.is_empty():
+			continue
+		var reaction := await _stage_fixture(opening, example[0], example[2], true)
+		if reaction.is_empty() or not _check(reaction.applied, example[1] + ": applied in Forecast"):
+			continue
+		var pending_round := int(opening.round) + 1
+		await _check_pending(example[0], example[1], false)
+		if not _commit_round() or not _advance_to_landing():
+			continue
+		_tick_board(3.0)
+		var inspection := await _check_pending(example[0], example[1], true)
+		_check(example[3] in inspection and (
+			"through round %d" % pending_round in inspection
+			or "end of round %d" % pending_round in inspection
+			or "end of the next round" in inspection),
+			example[1] + ": inspection gives the specific trigger, consequence and expiry")
+		_check((await _draw_snapshot()).get("reactions", []).is_empty(),
+			example[1] + ": the momentary landing cue has cleared while the effect remains pending")
+		if _commit_round():
+			_tick_board(3.0)
+			await _check_pending(example[0], example[1], false)
+
+	var resisted := await _open_fixture("jelly_knees", "resisted_fixture", {
+		"id": "stiff_upper_lip", "rounds_left": 0})
+	if not resisted.is_empty():
+		var result := await _stage_fixture(resisted, "jelly_knees", "resisted", false)
+		if not result.is_empty() and _check(not result.applied, "Jelly Knees actually meets resistance") \
+				and _commit_round() and _advance_to_landing():
+			var landed := await _draw_snapshot()
+			_check(landed.get("reactions", []).is_empty(), "Resisted Jelly Knees does not flash at landing")
+			_check_heal_feedback(landed, "Resisted Jelly Knees")
+			_tick_board(3.0)
+			await _check_pending("jelly_knees", "Jelly Knees", false)
+
+	# Leave room after the Potion's two HP so Second Helping has its own
+	# visible round-end heal, separate from delivery.
+	var helping := await _open_fixture("second_helping", "round_end_fixture", {}, 3)
+	if not helping.is_empty():
+		var result := await _stage_fixture(helping, "second_helping", "Round end: +1 HP", true)
+		var plan: Dictionary = scene.get("_plan")
+		var later_heal: bool = plan.events.any(func(event: Dictionary) -> bool:
+			return event.type == "heal" and event.get("effect_timing") == "round_end" \
+				and event.get("target_id") == RECIPIENT and event.get("amount", 0) > 0)
+		if not result.is_empty() and _check(later_heal, "Uncapped fixture has a separate round-end heal") \
+				and _commit_round() and _advance_to_landing():
+			var inspection := await _check_pending("second_helping", "Second Helping", true)
+			_check("if still standing" in inspection,
+				"Uncapped Second Helping inspection still explains the standing condition")
+			_tick_board(3.0)
+			await _check_pending("second_helping", "Second Helping", false)
+	await _test_capped_second_helping()
+	await _test_jelly_knees_action_copy()
+
+	# A previously applied reaction has a round left, so a real Heal must
+	# remove it by consumption, not by an expiry at the next boundary.
+	var aftertaste := await _open_fixture("medicinal_aftertaste", "consumed_fixture", {
+		"id": "medicinal_aftertaste", "rounds_left": 1})
+	if not aftertaste.is_empty():
+		board.set_actual_draw_capture_enabled(true)
+		await _check_pending("medicinal_aftertaste", "Medicinal Aftertaste", true)
+		if _check(await driver.command(OTHER, "healer_heal", RECIPIENT), driver.error) and _commit_round():
+			_tick_board(3.0)
+			await _check_pending("medicinal_aftertaste", "Medicinal Aftertaste", false)
+
+
+func _test_capped_second_helping() -> void:
+	# The base dose fills the only missing HP; the separately scheduled
+	# Second Helping still resolves but has nothing left to restore.
+	var opening := await _open_fixture("second_helping", "capped_helping_fixture", {}, 1)
+	if opening.is_empty() or (await _stage_fixture(opening, "second_helping", "", true)).is_empty():
+		return
+	var line := (await _forecast_line("Second Helping")).to_lower()
+	_check(not line.is_empty() and "+1 hp" not in line and (
+		"full" in line or "0 hp" in line or "no hp" in line or "no healing" in line),
+		"Capped Second Helping Forecast says why it restores nothing rather than promising +1 HP")
+	var plan: Dictionary = scene.get("_plan")
+	var heals: Array = plan.events.filter(func(event: Dictionary) -> bool:
+		return event.type == "heal" and event.get("target_id") == RECIPIENT)
+	if not _check(heals.size() == 2 and heals[0].get("amount", 0) > 0
+			and heals[0].get("effect_timing") != "round_end"
+			and heals[1].get("effect_timing") == "round_end" and heals[1].get("amount") == 0,
+			"Fixture resolves base Potion healing first and capped Second Helping at round end"):
+		return
+	if not _commit_round() or not _advance_to_landing():
+		return
+	_check_heal_feedback(await _draw_snapshot(), "Capped Second Helping")
+	_tick_board(3.0)
+	await _check_pending("second_helping", "Second Helping", false)
+
+
+func _test_jelly_knees_action_copy() -> void:
+	var opening := await _open_fixture("jelly_knees", "jelly_action_fixture")
 	if opening.is_empty():
 		return
+	var reaction := await _stage_fixture(opening, "jelly_knees", "", true)
+	if not _check(reaction.get("applied", false), "Jelly Knees actually applies in the action fixture"):
+		return
+	var events: Array = (scene.get("_plan") as Dictionary).events
+	var recovery := events.find_custom(func(event: Dictionary) -> bool:
+		return event.type == "recover" and event.get("reaction_id") == "jelly_knees" \
+			and event.get("unit_id") == RECIPIENT)
+	var application := events.find(reaction)
+	_check(application >= 0 and recovery > application,
+		"Jelly Knees spends the recipient's action later in this same committed round")
+	var line := (await _forecast_line("Jelly Knees")).to_lower()
+	var getting_up := ["get up", "gets up", "getting up"].any(func(phrase): return phrase in line)
+	var action_phrases := ["next action", "before acting", "before they can act", "instead of acting"]
+	var action_timing := action_phrases.any(func(phrase): return phrase in line)
+	_check(getting_up and action_timing,
+		"Jelly Knees Forecast explains that getting up spends the recipient's next action")
+
+
+func _test_cosmetic(example: Dictionary) -> void:
+	var id: String = example.id
+	var opening := await _open_fixture(id, "cosmetic_fixture")
+	if opening.is_empty():
+		return
+	var reaction := await _stage_fixture(opening, id, "%s · no gameplay effect" % example.label, false)
+	if reaction.is_empty() or not _commit_round():
+		return
+	var before_impact := await _draw_snapshot()
+	_check(before_impact.get("reactions", []).is_empty(), id + ": no gag during windup")
+	_check(before_impact.get("recipients", []).is_empty(), id + ": no recipient flash during windup")
+	if not _advance_to_landing():
+		return
+	var landed := await _draw_snapshot()
+	_check_heal_feedback(landed, id)
+	_check_cosmetic_cel(landed, example, 0)
+	var previous_ms := 0.0
+	var start_ms := 0.0
+	for frame in example.ms.size():
+		# Sample each approved cel away from its boundary. The impact step is at
+		# most 5 ms late, less than the margin of even the shortest approved cel.
+		var sample_ms := start_ms + float(example.ms[frame]) * 0.5
+		_tick_board((sample_ms - previous_ms) / 1000.0)
+		_check_cosmetic_cel(await _draw_snapshot(), example, frame)
+		previous_ms = sample_ms
+		start_ms += float(example.ms[frame])
+	_tick_board((start_ms - previous_ms + 15.0) / 1000.0)
+	_check((await _draw_snapshot()).get("reactions", []).is_empty(),
+		id + ": gag clears when its active cels finish, without leaving a seal")
+	_tick_board(2.0)
+	_check((await _draw_snapshot()).get("reactions", []).is_empty(),
+		id + ": gag does not loop or restart without another delivery")
+	await _check_pending(id, example.label, false)
+	if id == "fine_bubbles":
+		await _test_transition(example)
+
+
+func _test_transition(example: Dictionary) -> void:
+	var opening := await _open_fixture(example.id, "cosmetic_fixture")
+	if opening.is_empty():
+		return
+	if not await driver.command(ACTOR, POTION, RECIPIENT):
+		_check(false, driver.error)
+		return
+	board.set_actual_draw_capture_enabled(true)
+	if not _commit_round() or not _advance_to_landing():
+		return
+	_check_cosmetic_cel(await _draw_snapshot(), example, 0)
+	if not (await _open_fixture("handle_with_care", "next_battle_fixture")).is_empty():
+		board.set_actual_draw_capture_enabled(true)
+		_check((await _draw_snapshot()).get("reactions", []).is_empty(),
+			"A newly mounted battle does not inherit the old recipient's active gag")
+
+
+func _check_cosmetic_cel(drawn: Dictionary, example: Dictionary, frame: int) -> void:
+	var reactions: Array = drawn.get("reactions", [])
+	_check(reactions.size() == 1 and reactions[0].get("target_id") == RECIPIENT
+		and reactions[0].get("reaction_id") == example.id and reactions[0].get("row", -1) == example.row
+		and reactions[0].get("frame", -1) == frame,
+		"%s: one recipient gag paints approved atlas row %d, cel %d" % [example.id, example.row, frame])
+
+
+func _check_heal_feedback(drawn: Dictionary, label: String) -> void:
+	var recipients: Array = drawn.get("recipients", [])
+	_check(recipients.size() == 1 and recipients[0].get("kind") == "heal"
+		and recipients[0].get("target_id") == RECIPIENT,
+		label + ": ordinary dose heal still paints exactly one flash on its recipient")
+
+
+func _check_pending(id: String, label: String, expected: bool) -> String:
+	var recipient := _unit(scene.battle_snapshot(), RECIPIENT)
+	_move_pointer(_cell_center(_unit(scene.battle_snapshot(), OTHER).position))
+	await process_frame
+	_move_pointer(_cell_center(recipient.position))
+	var drawn := await _draw_snapshot()
+	var pending: Array = drawn.get("pending_reactions", [])
+	_check(pending.size() == int(expected) and (not expected or (
+		pending[0].get("target_id") == RECIPIENT and pending[0].get("reaction_id") == id)),
+		"%s: live recipient-side mark is %s" % [label, "pending" if expected else "absent"])
+	var inspection: String = board.tooltip_text
+	_check("HP" in inspection and (label in inspection) == expected,
+		"%s: live tile inspection %s the reaction" % [label, "names" if expected else "omits"])
+	return inspection
+
+
+func _stage_fixture(opening: Dictionary, id: String, copy: String, expects_ink: bool) -> Dictionary:
 	_isolate_reaction_ink()
-	var recipient := _tile_area(_unit(opening, RECIPIENT).position)
-	var caster := _tile_area(_unit(opening, ACTOR).position)
-	var other := _tile_area(_unit(opening, OTHER).position)
+	var area := _tile_area(_unit(opening, RECIPIENT).position)
 	var clean := await _frame()
-	if not await _stage_cosmetic(opening):
-		return
+	var reaction := await _stage_dose(opening, id)
+	if reaction.is_empty():
+		return {}
 	var forecast := await _frame()
-	if not await _commit_cosmetic():
-		return
-	board.set_process(false)
-	var before_impact := await _frame()
-	if not _advance_to_reaction():
-		return
-	var committed := await _frame()
-	_tick_board(0.5)
-	var readable := await _frame()
-	_tick_board(2.25)
-	var settled := await _frame()
-	_check(_changed_pixels(forecast, clean, recipient) >= MIN_MARK_PIXELS,
-		"Staged cosmetic displays a forecast mark on the chosen recipient")
-	_check(_changed_pixels(before_impact, settled, recipient) < MIN_MARK_PIXELS,
-		"Committed seal does not display during the action windup")
-	_check(_changed_pixels(committed, settled, recipient) >= MIN_MARK_PIXELS,
-		"Committed cosmetic visibly marks the actual recipient")
-	_check(_changed_pixels(committed, forecast, recipient) >= MIN_MARK_PIXELS,
-		"Committed mark is visually distinct from forecast on the recipient's tile")
-	_check(_changed_pixels(readable, settled, recipient) >= MIN_MARK_PIXELS,
-		"Actual recipient cue is still readable after half a second")
-	_check(_changed_pixels(committed, settled, caster) < MIN_MARK_PIXELS
-		and _changed_pixels(committed, settled, other) < MIN_MARK_PIXELS,
-		"The committed recipient mark does not appear on the caster or unchosen ally")
-	_check(_changed_pixels(settled, clean, recipient) < MIN_MARK_PIXELS,
-		"Committed cosmetic clears from the board without another round or input")
-
-	# Transition while a second cue is live, not just after the first one expired.
-	opening = await _open_fixture(COSMETIC, "cosmetic_fixture")
-	if opening.is_empty():
-		return
-	_isolate_reaction_ink()
-	if not await _stage_cosmetic(opening) or not await _commit_cosmetic():
-		return
-	board.set_process(false)
-	if not _advance_to_reaction():
-		return
-	var replayed := await _frame()
-	_check(_changed_pixels(replayed, clean, recipient) >= MIN_MARK_PIXELS,
-		"Second commit starts a visible cosmetic before the battle transition")
-	var next := await _open_fixture("handle_with_care", "next_battle_fixture")
-	if next.is_empty():
-		return
-	_isolate_reaction_ink()
-	var next_frame := await _frame()
-	var next_recipient := _tile_area(_unit(next, RECIPIENT).position)
-	_check(next_recipient == recipient, "The next battle uses the same recipient tile and layout")
-	_check(_changed_pixels(next_frame, clean, next_recipient) < MIN_MARK_PIXELS,
-		"Next battle starts without the prior battle's active cosmetic")
+	_check((_changed_pixels(forecast, clean, area) >= MIN_MARK_PIXELS) == expects_ink,
+		id + ": Forecast %s reaction ink at the intended recipient" % ("paints" if expects_ink else "omits"))
+	(board.get("_figures") as CanvasItem).show()
+	board.set_actual_draw_capture_enabled(true)
+	if not copy.is_empty():
+		var text := await _read_forecast()
+		_check(not text.is_empty() and copy.to_lower() in text.to_lower(),
+			id + ": visible Forecast gives the expected result: " + copy)
+	return reaction
 
 
-func _advance_to_reaction() -> bool:
-	for _frame_index in 1000:
-		if not board.committed_reaction_marks().is_empty():
-			return true
+func _forecast_line(label: String) -> String:
+	var text := await _read_forecast()
+	for line: String in text.split("\n"):
+		if label in line:
+			return line
+	return ""
+
+
+func _read_forecast() -> String:
+	var page: Node = scene.get("_storybook_page")
+	var button := page.find_child("ForecastDetails", true, false) as Button
+	var text: Label = page.get("_forecast_text")
+	button.pressed.emit()
+	await process_frame
+	var visible_text := text.text if text.is_visible_in_tree() else ""
+	button.pressed.emit()
+	return visible_text
+
+
+func _advance_to_landing() -> bool:
+	var playback: RefCounted = board.get("_playback")
+	for _frame_index in 2000:
 		if not board.action_playback_pending():
 			break
-		_tick_board(0.01)
-	return _check(false, "Committed dose never reached its reaction marker")
+		_tick_board(0.005)
+		for beat: Dictionary in playback.presentation_beats():
+			if beat.get("kind") == "impact" and beat.get("actor_id") == ACTOR \
+					and beat.get("form_id") == POTION:
+				return true
+	return _check(false, "Committed Potion never reached its delivery beat")
 
 
 func _tick_board(delta: float) -> void:
@@ -186,7 +378,7 @@ func _tick_board(delta: float) -> void:
 func _isolate_reaction_ink() -> void:
 	# The board keeps processing its ready and action animations. Hide only their
 	# shared drawing layer: unrelated sprite frames otherwise dominate tile diffs.
-	# Forecast and committed seals remain on the live storybook ink layer.
+	# Forecast marks remain on the live storybook ink layer.
 	(board.get("_figures") as CanvasItem).hide()
 
 
@@ -201,11 +393,12 @@ func _aim(opening: Dictionary) -> bool:
 		"Aimed Potion marks at least two recipients while no command is staged")
 
 
-func _stage_cosmetic(opening: Dictionary) -> bool:
+func _stage_dose(opening: Dictionary, id: String) -> Dictionary:
 	if not await _aim(opening):
-		return false
+		return {}
 	if not await driver.target(RECIPIENT):
-		return _check(false, driver.error)
+		_check(false, driver.error)
+		return {}
 	# Escape returns to neutral but keeps the staged dose.
 	await _press_escape()
 	var planned: Dictionary = scene.get("_planned_state")
@@ -225,35 +418,30 @@ func _stage_cosmetic(opening: Dictionary) -> bool:
 		isolated.erase("chosen_target")
 		board.set_render_state(board.get("_cells"), board.get("_units"), isolated)
 	var draft: Dictionary = planned.get("overrides", {}).get(ACTOR, {})
-	return _check(scene.battle_snapshot() == opening and plan.get("valid", false)
+	if not _check(scene.battle_snapshot() == opening and plan.get("valid", false)
 		and draft.get("ability_id") == POTION and draft.get("target_id") == RECIPIENT
 		and scene.get("_actor_id") == "" and overlay.get("targets", []).is_empty()
-		and reactions.size() == 1 and reactions[0].get("reaction_id") == COSMETIC
-		and reactions[0].get("category") == "cosmetic" and reactions[0].get("target_id") == RECIPIENT
+		and reactions.size() == 1 and reactions[0].get("reaction_id") == id
+		and reactions[0].get("target_id") == RECIPIENT
 		and reactions[0].get("position") == target_cell,
-		"Potion forecasts one cosmetic on the intended unmoved recipient, without selection rings")
+		"Potion forecasts the locked %s on the intended recipient, without selection rings" % id):
+		return {}
+	return reactions[0]
 
 
-func _commit_cosmetic() -> bool:
+func _commit_round() -> bool:
 	var commit := scene.find_child("Commit", true, false) as BaseButton
 	if not _check(commit != null and commit.is_visible_in_tree() and not commit.disabled,
-			"Commit is available for the staged cosmetic"):
+			"Commit is available on the live board"):
 		return false
 	var forecast: Dictionary = (scene.get("_plan") as Dictionary).get("result")
-	for pressed in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
-		event.pressed = pressed
-		event.position = commit.get_global_rect().get_center()
-		event.global_position = event.position
-		viewport.push_input(event, true)
-		await process_frame
+	commit.pressed.emit()
+	board.set_process(false)
 	return _check(scene.battle_snapshot() == forecast and forecast.get("outcome") == "ongoing",
 		"Commit resolves the forecast and leaves a live board for the next round")
 
 
-func _open_fixture(reaction_id: String, mission_id: String) -> Dictionary:
+func _open_fixture(reaction_id: String, mission_id: String, active: Dictionary = {}, missing_hp := 2) -> Dictionary:
 	var defs := Catalog.read_default().duplicate(true)
 	defs.characters.practice_raider = defs.characters.grunt.duplicate(true)
 	defs.characters.practice_raider.behavior = "hold"
@@ -274,6 +462,11 @@ func _open_fixture(reaction_id: String, mission_id: String) -> Dictionary:
 	var opening := Rules.open_mission(defs, mission_id)
 	if not _check(not opening.is_empty(), "Test-owned reaction battle opens"):
 		return {}
+	var patient := _unit(opening, RECIPIENT)
+	patient.hp = patient.max_hp - missing_hp
+	if not active.is_empty():
+		patient.alchemy_statuses = {str(active.id): {"source_id": ACTOR,
+			"expires_after_round": int(opening.round) + int(active.rounds_left)}}
 	# Control the dose without coupling the test to a particular RNG sequence.
 	var matched := false
 	for seed_value in range(1, 1000):
@@ -356,6 +549,12 @@ func _frame() -> Image:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	return viewport.get_texture().get_image()
+
+
+func _draw_snapshot() -> Dictionary:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return board.actual_draw_snapshot()
 
 
 func _changed_pixels(a: Image, b: Image, area: Rect2i) -> int:

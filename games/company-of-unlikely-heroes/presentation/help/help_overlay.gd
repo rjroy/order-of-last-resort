@@ -12,7 +12,7 @@ const TOPICS := {
 	"Field reports": ["Read both reports and choose a route. Each report describes the next mission and only hints at what follows. The reports shown are examples.", "field-reports"],
 	"Combat controls": ["Select a hero to see their abilities. Click a legal destination for a quick Move, or choose an ability and then a marked target if it needs one. Abilities without a target stage immediately. Read the locked dose in the notes beside the abilities before choosing a recipient. If it doesn't fit, scroll over the notes or Tab to them and use Up and Down.", "battle-controls"],
 	"Battle board": ["Outside targeting, click a hero to select or retain them. Use the hero picker to switch while aiming. Choose an ability to mark only its legal targets; if several valid occupants share a cell, choose the intended occupant.", "battle-board"],
-	"Statuses and symbols": ["Reaction marks are coloured seals on the board; character statuses appear as words when you select a unit.", ""],
+	"Statuses and symbols": ["Reaction marks show what a dose can change. Inspect a character for the details of their active statuses.", ""],
 	"Commit a round": ["The draft beside the round controls shows your planned command. Open Forecast to see the whole round. Finish or cancel targeting before using Commit. Until then you can change or clear the draft.", "battle-commit"],
 	"Standing orders": ["Each hero follows their standing order every round unless you directly command that hero. Change orders using Standing orders.", ""],
 	"Direct command": ["One hero can receive a direct command for this round. Switching heroes or choosing Cancel targeting preserves a staged command. Escape backs out of the current step without discarding it. Clear selection returns to neutral when no command is staged; Clear command discards the command and returns to neutral. Other heroes follow their standing orders; the replaced order returns next round.", "battle-controls"],
@@ -23,11 +23,11 @@ const TOPICS := {
 	"Credits": ["Game designer", ""],
 }
 const SYMBOL_SECTIONS := [
-	{"heading": "Reaction marks", "body": "Alchemy reactions leave a coloured seal on the character. A green plus is beneficial, a red exclamation mark is harmful, and a purple mark is cosmetic.", "marks": [{"category": "beneficial", "reaction_id": "emergency_crust"}, {"category": "harmful", "reaction_id": "thin_skinned"}, {"category": "cosmetic", "reaction_id": "upward_rain"}]},
+	{"heading": "Reaction marks", "body": "The four marks show what a reaction can change: a hit, movement, HP, or knockdown. The same mark can help or hurt the recipient. Check Forecast for the specific consequence.", "marks": {"hit": "Hit", "move": "Movement", "heal": "HP", "knockdown": "Knockdown"}},
 	{"heading": "Beneficial reactions", "body": "Emergency Crust absorbs 1 damage from the next hit.\nSecond Helping heals 1 HP at the end of the round if the character still stands.\nCork Soles blocks the next forced move.\nStiff Upper Lip blocks the next knockdown.\nPocket Paramedic leaves the character at 1 HP after the next lethal hit.\nGood Company heals 1 HP at the end of the round if a friend stands beside them.\nDuck! reduces the next hit from more than one tile away by 1.\nMedicinal Aftertaste adds 1 HP to the next heal."},
 	{"heading": "Harmful reactions", "body": "Thin-Skinned takes 1 extra damage from the next hit.\nRepeating Lunch loses 1 HP at the end of the round if the character still stands.\nBall Bearings sends the next forced move 1 extra tile if the path is clear.\nJelly Knees knocks the character down; they spend the next turn getting up.\nNo Refills removes 1 HP from the next heal.\nStage Fright loses 1 HP at the end of the round if a foe stands beside them.\nHandle With Care takes 1 extra damage from the next adjacent hit.\nBoot Toffee blocks the next voluntary move."},
-	{"heading": "Cosmetic reactions", "body": "Upward Rain, Cork Moon, FINE Bubbles and Spectral Napkin change only the character's idle animation and have no gameplay effect.", "marks": [{"category": "cosmetic", "reaction_id": "upward_rain"}, {"category": "cosmetic", "reaction_id": "cork_moon"}, {"category": "cosmetic", "reaction_id": "fine_bubbles"}, {"category": "cosmetic", "reaction_id": "spectral_napkin"}]},
-	{"heading": "Forecast and expiry", "body": "A forecast mark shows the reaction a character is about to receive before you commit. The committed mark fades after the round plays. Most beneficial and harmful reactions expire at the end of the next round if unused. Reactions that act at the end of a round are cleared when that round ends, and Jelly Knees is cleared when the character gets up."},
+	{"heading": "Cosmetic reactions", "body": "Upward Rain, Cork Moon, FINE Bubbles and Spectral Napkin are cosmetic reactions with no gameplay effect. Forecast shows them as text only, with no board mark. The gag plays once when the dose lands."},
+	{"heading": "Forecast and expiry", "body": "In Forecast, a broken outline marks the recipient of a mechanical reaction that will take effect. A small mark stays beside the recipient only while the mechanical effect is active. Inspect the recipient for its trigger and expiry. Most reactions expire at the end of the next round if unused. Round-end reactions clear at the end of the round in which they land. Jelly Knees shows Down instead of a lasting reaction mark and clears when the character gets up."},
 	{"heading": "Reward statuses", "body": "These appear as words when you select a unit.\nBorrowed Courage reduces the next hit on a protected ally.\nBody Double sends the first attack aimed at the Daft Dodger before their next turn to their swap partner instead.\nDropped guard means the next hit deals extra damage.\nHeckling the Bard makes the target direct their next attack at the Bad Bard if able.\nReinforced Rivets absorbs 1 damage from the next hit per copy; unused protection expires with the fitting.\nInspired improves the next performed ability.\nKeep Your Head Down absorbs damage from the next hit before the character's turn ends.\nLend a Shield absorbs damage from the next hit before the character's turn ends.\nSteady Hands reduces the next hit by 1 before the character's next turn."},
 	{"heading": "Conditions", "body": "Laughing; skips next turn means the character loses their next turn to laughter and is then immune to laughter for the next round.\nHeld in place stops movement until the end of the character's turn.\nMisled sends the character's next attack to another target near the rogue.\nThe Anxious Knight's Reflecting aura normally redirects or absorbs up to 4 total attack damage per round across everyone it covers. Excess damage hits the original target.\nDown means knocked down; the character spends the next turn getting up.\nTaunted means the character's attacks are directed at the taunting hero this turn if able.\nCaught by Tripwire blocks the next voluntary move.\nJelly Knees: Down means the reaction knocked the character down; they spend the next turn getting up."},
 ]
@@ -386,27 +386,22 @@ func _add_symbol_sections(content: VBoxContainer) -> void:
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(body)
-		var marks: Array = section.get("marks", [])
+		var marks: Dictionary = section.get("marks", {})
 		if not marks.is_empty():
 			_add_gap(content, 6)
 			var row := HBoxContainer.new()
 			row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			row.add_theme_constant_override("separation", 18)
 			content.add_child(row)
-			for entry in marks:
+			for motif: String in marks:
 				var column := VBoxContainer.new()
 				column.custom_minimum_size.x = 96
 				row.add_child(column)
 				var sample := HelpSymbolMark.new()
-				sample.category = str(entry.category)
-				sample.reaction_id = str(entry.reaction_id)
-				if str(entry.reaction_id).is_empty():
-					sample.name = "SymbolSample_" + str(entry.category)
-				else:
-					sample.name = "SymbolSample_" + str(entry.category) + "_" + str(entry.reaction_id)
-				sample.custom_minimum_size = Vector2(72, 72)
+				sample.motif = motif
+				sample.name = "SymbolSample_" + motif
 				column.add_child(sample)
-				var caption_text := _caption_for(str(section.heading), str(entry.category), str(entry.reaction_id))
+				var caption_text: String = marks[motif]
 				var caption := Label.new()
 				caption.text = caption_text
 				caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -422,20 +417,6 @@ func _add_gap(content: VBoxContainer, height: int) -> void:
 	gap.custom_minimum_size.y = height
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(gap)
-
-
-func _caption_for(heading: String, category: String, reaction_id: String) -> String:
-	if heading == "Reaction marks":
-		match category:
-			"beneficial": return "Beneficial"
-			"harmful": return "Harmful"
-			_: return "Cosmetic"
-	match reaction_id:
-		"upward_rain": return "Upward Rain"
-		"cork_moon": return "Cork Moon"
-		"fine_bubbles": return "FINE Bubbles"
-		"spectral_napkin": return "Spectral Napkin"
-	return category.capitalize()
 
 
 func _add_credit_link(content: VBoxContainer, title: String, uri: String) -> void:
